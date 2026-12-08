@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Systemtools">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="assets/design.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 
 <script>var ROOT="";</script>
@@ -21,6 +22,7 @@
 <body>
 <header class="top" id="top">
   <div class="wrap">
+    <a class="iconbtn" id="homeBtn" href="/" aria-label="Zurück zur edding-Startseite" title="edding-Startseite" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
     <h1 id="title">Systemtools</h1>
     <a class="iconbtn" href="einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   </div>
@@ -51,6 +53,8 @@ function redirect() {
 }
 redirect();
 addEventListener("hashchange", redirect);
+/* Auf dem edding-Server führt der Pfeil oben links zurück zur Startseite */
+if (window.UI && UI.onServer) $("#homeBtn").hidden = false;
 
 $("#nope").innerHTML = `<ul class="nope" style="margin:0;padding-left:18px">${NOT_POSSIBLE.map(([a, b]) => `<li><b>${a}</b>: ${b}</li>`).join("")}</ul>
   <p class="muted" style="font-size:14px;margin:10px 0 0">Diese Werkzeuge gibt es in der Android-App.</p>`;

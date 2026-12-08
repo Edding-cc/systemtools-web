@@ -178,18 +178,24 @@ const settings = Object.assign({ theme: "system", oled: false, accent: "#1F3A5F"
 function hexToRgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 function luminance(hex) { return hexToRgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); }
 const mql = matchMedia("(prefers-color-scheme: dark)");
+/* Design (Holo, Neutral, Metro) wählt assets/design.js; Hell/Dunkel und Akzentfarbe gelten für Neutral und Metro */
+const DESIGN = window.UI ? UI.design : "neutral";
+const DEFAULT_ACCENT = "#1F3A5F";
 function applyTheme() {
   const r = document.documentElement;
-  if (settings.theme === "system") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", settings.theme);
-  const dark = settings.theme === "dark" || (settings.theme === "system" && mql.matches);
+  const holo = DESIGN === "holo";
+  const theme = holo ? "dark" : settings.theme;
+  if (theme === "system") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", theme);
+  const dark = theme === "dark" || (theme === "system" && mql.matches);
   r.dataset.dark = dark ? "1" : "0";
-  r.classList.toggle("oled", !!settings.oled);
+  r.classList.toggle("oled", !!settings.oled && !holo);
+  // Holo hat feste Farben; Metro nimmt ohne eigene Wahl das Windows-Phone-Blau
+  let ui = holo ? "#7cf7ff" : DESIGN === "metro" && settings.accent.toUpperCase() === DEFAULT_ACCENT ? "#1BA1E2" : settings.accent;
   // Im Dark-Mode dunkle Akzentfarben aufhellen, sonst verschwinden Knöpfe im Hintergrund
-  let ui = settings.accent;
-  if (dark && luminance(ui) < .18) { const [h, s] = rgbToHsl(hexToRgb(ui)); ui = hslToHex(h, Math.min(s, 70), 72); }
+  if (dark && !holo && DESIGN !== "metro" && luminance(ui) < .18) { const [h, s] = rgbToHsl(hexToRgb(ui)); ui = hslToHex(h, Math.min(s, 70), 72); }
   r.style.setProperty("--accent", ui);
   r.style.setProperty("--on-accent", luminance(ui) > .4 ? "#111" : "#fff");
-  const mt = $('meta[name="theme-color"]'); if (mt) mt.content = settings.accent;
+  const mt = $('meta[name="theme-color"]'); if (mt) mt.content = holo ? "#120f2b" : DESIGN === "metro" ? (dark ? "#000000" : "#ffffff") : settings.accent;
 }
 mql.addEventListener?.("change", applyTheme);
 function saveSettings() { store.set("settings", settings); applyTheme(); }

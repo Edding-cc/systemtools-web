@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Systemtools">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -40,6 +41,7 @@
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/rangliste.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -144,6 +146,7 @@ function win() {
   if (rec) { best[lv] = s; store.set("ms.best", best); $("#mBest").textContent = s + " s"; }
   $("#mTime").textContent = s;
   $("#mMsg").textContent = "Gewonnen in " + s + " s" + (rec ? " – neue Bestzeit!" : "");
+  window.LBC && LBC.submit("minesweeper." + lv, s, null, "Minesweeper", ["Leicht 9×9", "Mittel 10×14", "Schwer 12×18"][lv]);
 }
 function tap(i) {
   if (over) return;
