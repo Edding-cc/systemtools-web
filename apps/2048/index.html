@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Systemtools">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .stats{display:flex;gap:8px;margin-bottom:12px}
@@ -35,6 +36,7 @@
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/rangliste.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -82,7 +84,7 @@ const KEYS = { ArrowLeft: "left", ArrowUp: "up", ArrowRight: "right", ArrowDown:
 
 const N = 4, board = $("#b2");
 let st = store.get("g2048", null), prev = null, best = store.get("g2048.best", 0);
-const acHue = rgbToHsl(hexToRgb(settings.accent))[0];
+const acHue = rgbToHsl(hexToRgb(window.UI ? UI.c.ac : "#1F3A5F"))[0];
 
 const fresh = () => ({ g: Array(N * N).fill(0), s: 0, won: false });
 const empty = g => g.reduce((e, v, i) => (v || e.push(i), e), []);
@@ -123,7 +125,7 @@ function move(d) {
   if (st.s > best) { best = st.s; store.set("g2048.best", best); }
   let msg = "";
   if (!st.won && maxTile() >= 2048) { st.won = true; msg = "2048 erreicht! Du kannst weiterspielen."; }
-  if (!canMove(g)) msg = "Keine Züge mehr. Endstand: " + st.s;
+  if (!canMove(g)) { msg = "Keine Züge mehr. Endstand: " + st.s; window.LBC && LBC.submit("2048", st.s, null, "2048", ""); }
   $("#gMsg").textContent = msg;
   save(); render(pops);
 }

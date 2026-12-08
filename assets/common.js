@@ -174,26 +174,28 @@ const NOT_POSSIBLE = [
 ];
 
 /* ---------- Einstellungen / Theme ---------- */
-const settings = Object.assign({ theme: "system", oled: false, accent: "#1F3A5F" }, store.get("settings", {}));
+const settings = Object.assign({}, store.get("settings", {}));
 function hexToRgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 function luminance(hex) { return hexToRgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); }
 const mql = matchMedia("(prefers-color-scheme: dark)");
+/* Design (Holo, Neutral, Metro), Akzentfarbe und Hell/Dunkel kommen zentral aus assets/design.js
+   und werden auf der edding-Startseite eingestellt. Hier nur in die CSS-Variablen dieser App übertragen. */
+const DESIGN = window.UI ? UI.design : "neutral";
 function applyTheme() {
   const r = document.documentElement;
-  if (settings.theme === "system") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", settings.theme);
-  const dark = settings.theme === "dark" || (settings.theme === "system" && mql.matches);
-  r.dataset.dark = dark ? "1" : "0";
-  r.classList.toggle("oled", !!settings.oled);
-  // Im Dark-Mode dunkle Akzentfarben aufhellen, sonst verschwinden Knöpfe im Hintergrund
-  let ui = settings.accent;
-  if (dark && luminance(ui) < .18) { const [h, s] = rgbToHsl(hexToRgb(ui)); ui = hslToHex(h, Math.min(s, 70), 72); }
-  r.style.setProperty("--accent", ui);
-  r.style.setProperty("--on-accent", luminance(ui) > .4 ? "#111" : "#fff");
-  const mt = $('meta[name="theme-color"]'); if (mt) mt.content = settings.accent;
+  if (!window.UI) return;
+  const c = UI.c;
+  r.setAttribute("data-theme", c.dark ? "dark" : "light");
+  r.dataset.dark = c.dark ? "1" : "0";
+  r.classList.toggle("oled", UI.oled && DESIGN === "neutral" && c.dark);
+  const map = { "--bg": c.bg, "--surface": c.sf, "--surface-2": c.sf2, "--text": c.tx, "--muted": c.mu, "--border": c.bd,
+    "--accent": c.ac, "--on-accent": c.onac, "--accent-soft": c.acs, "--ok": c.ok, "--err": c.err, "--link": c.link };
+  for (const k in map) r.style.setProperty(k, map[k]);
+  const mt = $('meta[name="theme-color"]'); if (mt) mt.content = c.bg;
 }
-mql.addEventListener?.("change", applyTheme);
-function saveSettings() { store.set("settings", settings); applyTheme(); }
 applyTheme();
+if (window.UI) UI.on(applyTheme);
+function saveSettings() { store.set("settings", settings); }
 function rgbToHsl([r, g, b]) {
   r /= 255; g /= 255; b /= 255;
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;

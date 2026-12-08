@@ -1,0 +1,179 @@
+/* edding – Ranglisten-Anbindung für die Spiele. Reines ES5 (läuft auch im IE11 auf Windows Phone 8.1).
+   Identische Kopie in systemtools-web und WP-web.apps. Braucht design.js (UI.onServer).
+
+   Nur auf dem eigenen Server aktiv (Schnittstelle /api/lb.php). Auf GitHub Pages passiert nichts.
+   Der Nickname gilt für alle Spiele beider App-Sammlungen auf diesem Gerät:
+     lb.token  Geräte-Schlüssel (der Server speichert nur dessen Hash)
+     lb.name   zuletzt bekannter Nickname (nur zur Anzeige)
+     lb.ask    "0" = nach Spielende nicht mehr nach einem Nickname fragen
+
+   Spiele rufen nach einem gewerteten Ergebnis auf:
+     LBC.submit("tetris", 12345, null, "Tetris", "")
+     LBC.submit("memory.8", züge, sekunden, "Memory", "16 Karten") */
+(function (w, d) {
+  "use strict";
+  var API = "/api/lb.php";
+  var enabled = !!(w.UI && w.UI.onServer && w.XMLHttpRequest);
+
+  function ls(k, v) {
+    try {
+      if (v === undefined) { return w.localStorage.getItem(k); }
+      if (v === null) { w.localStorage.removeItem(k); } else { w.localStorage.setItem(k, v); }
+    } catch (e) {}
+    return null;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function post(params, cb) {
+    var x = new XMLHttpRequest(), body = [], k;
+    for (k in params) { if (Object.prototype.hasOwnProperty.call(params, k) && params[k] != null) { body.push(k + "=" + encodeURIComponent(params[k])); } }
+    x.open("POST", API, true);
+    x.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    x.timeout = 10000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) { return; }
+      var data = null;
+      try { data = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 200 && data) { cb(null, data, 200); }
+      else { cb((data && data.error) || (x.status ? "Fehler " + x.status : "Server nicht erreichbar"), null, x.status); }
+    };
+    x.ontimeout = function () { cb("Zeitüberschreitung", null, 0); };
+    x.send(body.join("&"));
+  }
+  var NAME_RE = /^[^\s<>"'&;\\\/]{1}[^<>"'&;\\\/]{0,14}[^\s<>"'&;\\\/]$/;
+  function nameError(n) {
+    if (n.length < 2 || n.length > 16) { return "Der Nickname braucht 2 bis 16 Zeichen."; }
+    if (!NAME_RE.test(n) || /\s\s/.test(n)) { return "Erlaubt sind Buchstaben, Ziffern, Leerzeichen sowie _ . -"; }
+    return "";
+  }
+
+  /* ---------- Fenster unten am Bildschirm ---------- */
+  var BASE_CSS = "#lbPanel{position:fixed;left:12px;right:12px;bottom:12px;z-index:80;max-width:440px;margin:0 auto;padding:16px 16px 12px;" +
+    "box-shadow:0 12px 40px rgba(0,0,0,.45)}#lbPanel h3{margin:0 24px 6px 0;font-size:17px}#lbPanel p{margin:0 0 10px;font-size:15px}" +
+    "#lbPanel .lb-x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;cursor:pointer;font-size:22px;line-height:40px;color:inherit;padding:0}" +
+    "#lbPanel .lb-err{font-size:14px;min-height:20px;margin:6px 0 0}#lbPanel .lb-row{margin-top:10px}#lbPanel .lb-row .btn{margin:0 8px 6px 0}" +
+    "#lbPanel label.lb-ask{display:block;font-size:14px;margin-top:4px;cursor:pointer}#lbPanel label.lb-ask input{width:auto;margin-right:6px;vertical-align:middle}" +
+    "#lbPanel .lb-rank{font-size:40px;font-weight:700;line-height:1.1}";
+  var panel = null, closeTimer = 0;
+  function ensureCss() {
+    if (d.getElementById("lbcss")) { return; }
+    var s = d.createElement("style"); s.id = "lbcss";
+    if (s.styleSheet) { s.styleSheet.cssText = BASE_CSS; } else { s.appendChild(d.createTextNode(BASE_CSS)); }
+    d.getElementsByTagName("head")[0].appendChild(s);
+  }
+  function close() {
+    clearTimeout(closeTimer);
+    if (panel && panel.parentNode) { panel.parentNode.removeChild(panel); }
+    panel = null;
+  }
+  function open(html) {
+    ensureCss(); close();
+    panel = d.createElement("div");
+    panel.id = "lbPanel"; panel.className = "card lb-panel";
+    panel.setAttribute("role", "dialog"); panel.setAttribute("aria-live", "polite");
+    panel.innerHTML = '<button type="button" class="lb-x" aria-label="Schließen">×</button>' + html;
+    d.body.appendChild(panel);
+    panel.getElementsByTagName("button")[0].onclick = close;
+    return panel;
+  }
+  function $p(sel) { return panel ? panel.querySelector(sel) : null; }
+
+  function rankLink(game) {
+    return "/ranglisten/" + (game ? "#" + encodeURIComponent(game) : "");
+  }
+
+  function showResult(r, game, variant) {
+    open("<h3>" + esc(game) + (variant ? " · " + esc(variant) : "") + "</h3>" +
+      '<p><span class="lb-rank">Platz ' + r.rank + "</span></p>" +
+      "<p>" + (r.improved ? "Neuer Bestwert für " + esc(r.name) + " eingetragen." : "Dein Bestwert (" + esc(r.name) + ") bleibt vorn.") + "</p>" +
+      '<div class="lb-row"><a class="btn tonal" href="' + rankLink(game) + '">Rangliste ansehen</a></div>');
+    closeTimer = setTimeout(close, 9000);
+  }
+
+  function send(board, value, tiebreak, game, variant, quiet) {
+    var token = ls("lb.token");
+    post({ a: "submit", token: token, board: board, value: value, tiebreak: tiebreak }, function (err, r, status) {
+      if (err) {
+        if (status === 401) { ls("lb.token", null); ls("lb.name", null); ask(board, value, tiebreak, game, variant); return; }
+        if (!quiet) { open("<h3>Rangliste</h3><p>Ergebnis nicht eingetragen: " + esc(err) + "</p>"); closeTimer = setTimeout(close, 6000); }
+        return;
+      }
+      ls("lb.name", r.name);
+      showResult(r, game, variant);
+    });
+  }
+
+  function ask(board, value, tiebreak, game, variant) {
+    open("<h3>In die Rangliste eintragen?</h3>" +
+      "<p>Wähle einen Nickname. Er gilt für alle Spiele auf diesem Gerät und kann von niemand anderem benutzt werden.</p>" +
+      '<input type="text" id="lbName" maxlength="16" autocomplete="nickname" autocapitalize="off" spellcheck="false" placeholder="Nickname" aria-label="Nickname">' +
+      '<p class="lb-err err" id="lbErr"></p>' +
+      '<div class="lb-row"><button type="button" class="btn" id="lbGo">Eintragen</button><button type="button" class="btn text" id="lbNo">Nicht jetzt</button></div>' +
+      '<label class="lb-ask"><input type="checkbox" id="lbNever"> Nicht mehr fragen</label>');
+    var inp = $p("#lbName"), errEl = $p("#lbErr"), go = $p("#lbGo");
+    function fail(m) { errEl.innerHTML = esc(m); go.disabled = false; }
+    function submitName() {
+      var n = String(inp.value || "").replace(/^\s+|\s+$/g, ""), e = nameError(n);
+      if (e) { fail(e); return; }
+      go.disabled = true; errEl.innerHTML = "";
+      post({ a: "register", name: n }, function (err, r, status) {
+        if (err) { fail(status === 409 ? "„" + n + "“ ist schon vergeben. Bitte einen anderen wählen." : err); return; }
+        ls("lb.token", r.token); ls("lb.name", r.name);
+        send(board, value, tiebreak, game, variant);
+      });
+    }
+    go.onclick = submitName;
+    inp.onkeydown = function (e) { e = e || w.event; if (e.stopPropagation) { e.stopPropagation(); } if (e.keyCode === 13) { submitName(); } };
+    $p("#lbNo").onclick = function () { if ($p("#lbNever").checked) { ls("lb.ask", "0"); } close(); };
+  }
+
+  /* Ergebnis melden. tiebreak: null, wenn die Rangliste keinen Zweitwert hat. */
+  function submit(board, value, tiebreak, game, variant) {
+    if (!enabled || !(value > 0)) { return; }
+    value = Math.round(value);
+    if (tiebreak != null) { tiebreak = Math.max(0, Math.round(tiebreak)); }
+    if (ls("lb.token")) { send(board, value, tiebreak, game, variant); }
+    else if (ls("lb.ask") !== "0") { ask(board, value, tiebreak, game, variant); }
+  }
+
+  /* Abschnitt für die Einstellungen: Nickname anzeigen, festlegen, ändern; Nachfrage ein/aus */
+  function settings(el) {
+    if (!el) { return; }
+    if (!enabled) { el.innerHTML = '<p class="muted">Ranglisten gibt es nur, wenn die Apps vom edding-Server geladen werden.</p>'; return; }
+    function draw(name, msg) {
+      var token = ls("lb.token");
+      el.innerHTML = (token ? "<p>Dein Nickname: <b>" + esc(name || ls("lb.name") || "…") + "</b></p>" : "<p>Noch kein Nickname auf diesem Gerät.</p>") +
+        '<input type="text" id="lbSetName" maxlength="16" autocapitalize="off" spellcheck="false" placeholder="' + (token ? "Neuer Nickname" : "Nickname") + '" aria-label="Nickname">' +
+        '<p class="err" id="lbSetErr" style="font-size:14px;min-height:20px;margin:6px 0">' + esc(msg || "") + "</p>" +
+        '<div class="row"><button type="button" class="btn" id="lbSetGo">' + (token ? "Ändern" : "Festlegen") + "</button>" +
+        '<a class="btn text" href="/ranglisten/">Ranglisten ansehen</a></div>' +
+        '<label class="switch"><span>Nach Spielende fragen, ob das Ergebnis eingetragen werden soll</span>' +
+        '<input type="checkbox" id="lbSetAsk"' + (ls("lb.ask") === "0" ? "" : " checked") + "></label>";
+      var inp = el.querySelector("#lbSetName"), b = el.querySelector("#lbSetGo"), er = el.querySelector("#lbSetErr");
+      el.querySelector("#lbSetAsk").onchange = function () { ls("lb.ask", this.checked ? null : "0"); };
+      b.onclick = function () {
+        var n = String(inp.value || "").replace(/^\s+|\s+$/g, ""), e = nameError(n);
+        if (e) { er.innerHTML = esc(e); return; }
+        b.disabled = true;
+        var p = token ? { a: "rename", token: token, name: n } : { a: "register", name: n };
+        post(p, function (err, r, status) {
+          b.disabled = false;
+          if (err) {
+            if (status === 401) { ls("lb.token", null); draw(null, "Dieses Gerät ist nicht mehr bekannt. Bitte neu festlegen."); return; }
+            er.innerHTML = esc(status === 409 ? "„" + n + "“ ist schon vergeben." : err); return;
+          }
+          if (r.token) { ls("lb.token", r.token); }
+          ls("lb.name", r.name); draw(r.name);
+        });
+      };
+    }
+    draw();
+    var token = ls("lb.token");
+    if (token) { post({ a: "me", token: token }, function (err, r, status) { if (r) { ls("lb.name", r.name); draw(r.name); } else if (status === 401) { ls("lb.token", null); draw(); } }); }
+  }
+
+  w.LBC = { enabled: enabled, submit: submit, settings: settings, close: close };
+})(window, document);

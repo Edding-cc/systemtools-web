@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Systemtools">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -56,6 +57,7 @@ html.fs #kPal button{width:40px;height:40px;margin-bottom:4px}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/rangliste.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -165,6 +167,7 @@ function check() {
     over = true; st.wins++; if (!pos && (!st.best || rows.length < st.best)) st.best = rows.length;
     store.set("code.stats", st);
     $("#kMsg").textContent = "Geknackt in " + rows.length + (rows.length === 1 ? " Zug!" : " Zügen!");
+    if (!pos) window.LBC && LBC.submit("codeknacken." + (rep ? 1 : 0), rows.length, null, "Code knacken", rep ? "Farben doppelt erlaubt" : "ohne doppelte Farben");
   } else if (rows.length >= TRIES) {
     over = true; $("#kMsg").textContent = "Leider nicht geknackt – so lautete der Code:";
   }

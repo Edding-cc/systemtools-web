@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Systemtools">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .swatches{display:flex;flex-wrap:wrap;gap:10px}
@@ -44,16 +45,19 @@ function tonalPalette(hex, satScale = 1) {
   const [h, s] = rgbToHsl(hexToRgb(hex));
   return [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100].map(t => [t, hslToHex(h, Math.min(100, s * satScale), t)]);
 }
+/* Erzeugt Farbtöne zu einer beliebigen Farbe. Die Akzentfarbe der Apps selbst wird zentral
+   auf der edding-Startseite eingestellt; dieses Werkzeug ändert sie nicht. */
+let cur = window.UI ? UI.accent : "#1F3A5F";
 function viewPalette(app) {
   app.innerHTML = `
-    <div class="hint">Die Systemfarbe deines Handys kann eine Webseite nicht ändern. Hier wählst du die Akzentfarbe dieser Web-App und bekommst die passenden Farbtöne im Stil von Material You. Tippe auf einen Farbton, um den Hex-Wert zu kopieren.</div>
+    <div class="hint">Wähle eine Farbe und bekomm die passenden Farbtöne im Stil von Material You. Tippe auf einen Farbton, um den Hex-Wert zu kopieren. Die Akzentfarbe der Apps selbst stellst du zentral auf der edding-Startseite ein.</div>
     <div class="card">
-      <h3>Akzentfarbe</h3>
+      <h3>Grundfarbe</h3>
       <div class="swatches" id="sw">${PRESETS.map(([n, c]) => `<button class="sw" style="background:${c}" data-c="${c}" title="${n}" aria-label="${n}"></button>`).join("")}</div>
       <div class="row" style="margin-top:12px">
         <input type="color" id="pick" style="width:56px;height:44px;border:0;background:none;flex:none" aria-label="Eigene Farbe">
         <input type="text" id="hex" class="mono" maxlength="7" aria-label="Hex-Wert" style="max-width:140px">
-        <button class="btn text" id="reset">Zurücksetzen</button>
+        <button class="btn text" id="reset">Aktuelle Akzentfarbe</button>
       </div>
     </div>
     <div class="card"><h3>Primär</h3><div class="tones" id="tP"></div></div>
@@ -61,16 +65,16 @@ function viewPalette(app) {
     <div class="card"><h3>Neutral</h3><div class="tones" id="tN"></div></div>`;
   const tones = (el, list) => $(el).innerHTML = list.map(([t, c]) => `<button class="tone" style="background:${c};color:${t > 50 ? "#000" : "#fff"}" data-c="${c}" title="${c}">${t}</button>`).join("");
   const draw = () => {
-    const c = settings.accent;
+    const c = cur;
     $("#pick").value = c.toLowerCase(); $("#hex").value = c.toUpperCase();
     $$("#sw .sw").forEach(b => b.setAttribute("aria-pressed", b.dataset.c.toLowerCase() === c.toLowerCase()));
     tones("#tP", tonalPalette(c)); tones("#tS", tonalPalette(c, .35)); tones("#tN", tonalPalette(c, .08));
   };
-  const set = c => { settings.accent = c; saveSettings(); draw(); };
+  const set = c => { cur = c; draw(); };
   $("#sw").onclick = e => { const b = e.target.closest(".sw"); if (b) set(b.dataset.c); };
   $("#pick").oninput = e => set(e.target.value);
   $("#hex").onchange = e => { let v = e.target.value.trim(); if (!v.startsWith("#")) v = "#" + v; if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) set(v.length === 4 ? "#" + v.slice(1).replace(/./g, "$&$&") : v); else { toast("Ungültiger Hex-Wert"); draw(); } };
-  $("#reset").onclick = () => set("#1F3A5F");
+  $("#reset").onclick = () => set(window.UI ? UI.accent : "#1F3A5F");
   app.addEventListener("click", e => { const t = e.target.closest(".tone"); if (t) copy(t.dataset.c.toUpperCase()); });
   draw();
 }

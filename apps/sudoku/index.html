@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Systemtools">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -48,6 +49,7 @@
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/rangliste.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -212,6 +214,7 @@ function check() {
   const bk = store.get("sudoku.best", {}), rec = !bk[st.lvl] || st.t < bk[st.lvl];
   if (rec) { bk[st.lvl] = st.t; store.set("sudoku.best", bk); }
   $("#sMsg").textContent = "Gelöst in " + fmtDur(st.t) + (rec ? " – neue Bestzeit!" : "");
+  window.LBC && LBC.submit("sudoku." + st.lvl, Math.max(1, Math.round(st.t / 1000)), null, "Sudoku", ["Leicht", "Mittel", "Schwer"][st.lvl]);
 }
 
 $("#sPad2").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-d="${d}">${d}</button>`).join("") + '<button data-d="0" class="tonal" aria-label="Löschen">⌫</button>';
