@@ -110,7 +110,10 @@ html.fs{--fs-gain:61px}
 #fsExit svg{width:20px;height:20px}
 html.fs #fsExit{display:grid}
 html.fs header.top,html.fs .help{display:none!important}
-html.fs main.wrap{padding-top:6px;padding-bottom:8px}
+/* Inhalt im Vollbild senkrecht mittig, Abstand zu Kameraaussparung/abgerundeten Ecken (safe-area), schmalere Ränder */
+html.fs main.wrap{padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));margin-top:var(--fs-center,0px)}
+/* Beim Ausmessen (availHeight/centerFs) zählt der Zentrier-Abstand nicht mit */
+html.fs.fs-measure main.wrap{margin-top:0}
 html.fs h2{margin-top:12px}
 html.fs .stats{margin-bottom:6px}
 html.fs .stats>div{padding:3px 4px}
@@ -118,3 +121,11 @@ html.fs .stats b{font-size:17px}
 html.fs .stats span{font-size:11px}
 html.fs .chips button{min-height:32px;padding:4px 12px;font-size:13px}
 html.fs .ctl button{min-height:48px}
+/* Lange, schmale Bildschirme (ab ca. 19:9 hochkant): mehr Platz für größere Bedienelemente */
+@media (max-aspect-ratio:10/19){
+  html.fs .stats b{font-size:20px}
+  html.fs .stats span{font-size:12px}
+  html.fs .stats>div{padding:6px 4px}
+  html.fs .ctl button{min-height:58px}
+  html.fs .chips button{min-height:38px}
+}

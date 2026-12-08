@@ -352,13 +352,21 @@ let fsOn = isApp && !!store.get("fs", false);
 const isFs = () => fsOn;
 if (isApp) document.documentElement.classList.toggle("fs", fsOn);
 // Nutzbare Inhaltsbreite für Spielfelder (Breite von <main> ohne Innenabstand)
-function contentWidth() { const m = $("main"); return Math.max(160, (m ? m.clientWidth : Math.min(innerWidth, 760)) - 32); }
+function contentWidth() {
+  const m = $("main");
+  if (!m) return Math.max(160, Math.min(innerWidth, 760) - 32);
+  const cs = getComputedStyle(m);
+  return Math.max(160, m.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
+}
 // Höhe, die ein Spielfeld bekommen darf: Fensterhöhe minus alles andere auf der Seite (.fsx darf darunter liegen)
 function availHeight(board) {
   const vh = innerHeight;
   if (!board || !document.body) return vh;
+  // Mindesthöhe der Vollbild-Zentrierung beim Messen abschalten, sonst zählt der Leerraum als "belegt"
+  const root = document.documentElement; root.classList.add("fs-measure");
   let other = document.body.offsetHeight - board.offsetHeight;
   $$(".fsx").forEach(x => { const cs = getComputedStyle(x); other -= x.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0); });
+  root.classList.remove("fs-measure");
   return Math.max(120, vh - other - 4);
 }
 // Breite eines Spielfelds mit Seitenverhältnis aspect (Höhe/Breite); im Vollbild zusätzlich höhenbegrenzt
@@ -375,6 +383,16 @@ function fitBoards() {
   });
 }
 addEventListener("resize", fitBoards);
+// Im Vollbild den Inhalt senkrecht mittig setzen (freie Höhe je zur Hälfte oben und unten)
+function centerFs() {
+  const root = document.documentElement;
+  if (!fsOn || !document.body) { root.style.removeProperty("--fs-center"); return; }
+  root.classList.add("fs-measure");
+  const h = document.body.offsetHeight;
+  root.classList.remove("fs-measure");
+  root.style.setProperty("--fs-center", Math.max(0, Math.floor((innerHeight - h) / 2)) + "px");
+}
+addEventListener("resize", centerFs);
 const relayout = () => dispatchEvent(new Event("resize"));
 function toggleFs() {
   fsOn = !fsOn; store.set("fs", fsOn);
@@ -400,5 +418,7 @@ function initFs() {
   b.onclick = x.onclick = toggleFs;
   // Verlässt der Browser das echte Vollbild (z. B. per Zurück-Taste), bleibt der App-Vollbildmodus erhalten
   if (fsOn) { relayout(); setTimeout(relayout, 50); }
+  // Ändert ein Spiel seinen Inhalt (Meldungen, neue Runde), neu zentrieren; der Zentrier-Abstand selbst ändert die Größe von <main> nicht
+  if (m && window.ResizeObserver) { let q = 0; new ResizeObserver(() => { cancelAnimationFrame(q); q = requestAnimationFrame(centerFs); }).observe(m); }
 }
 if (document.body) initFs(); else addEventListener("DOMContentLoaded", initFs);
