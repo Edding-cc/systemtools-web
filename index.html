@@ -28,7 +28,11 @@
   </div>
 </header>
 <main class="wrap" id="app">
-  <p class="sub">Werkzeuge für dein System, direkt im Browser</p>
+  <nav class="areas" id="areas" role="tablist" aria-label="Bereiche">
+    <a href="?bereich=tools" data-a="tools" role="tab">Tools &amp; Nützliches</a>
+    <a href="?bereich=spiele" data-a="spiele" role="tab">Unterhaltung &amp; Spiele</a>
+  </nav>
+  <p class="sub" id="areaSub">Werkzeuge für dein System, direkt im Browser</p>
   <div class="card row" id="installCard" style="justify-content:space-between;align-items:center;gap:12px" hidden>
     <span>Systemtools als App installieren: eigenes Symbol, ohne Browserleiste, auch offline.</span>
     <button class="btn" id="installBtn">Installieren</button>
@@ -36,8 +40,10 @@
   <input class="search" id="q" type="search" placeholder="Suchen …" aria-label="Werkzeuge durchsuchen">
   <div id="groups"></div>
   <p class="muted" id="noHit" hidden>Kein Werkzeug gefunden.</p>
-  <h2>In der Web-Version nicht möglich</h2>
-  <div class="card" id="nope"></div>
+  <div id="nopeBox">
+    <h2>In der Web-Version nicht möglich</h2>
+    <div class="card" id="nope"></div>
+  </div>
 </main>
 
 <script>
@@ -59,10 +65,32 @@ if (window.UI && UI.onServer) $("#homeBtn").hidden = false;
 $("#nope").innerHTML = `<ul class="nope" style="margin:0;padding-left:18px">${NOT_POSSIBLE.map(([a, b]) => `<li><b>${a}</b>: ${b}</li>`).join("")}</ul>
   <p class="muted" style="font-size:14px;margin:10px 0 0">Diese Werkzeuge gibt es in der Android-App.</p>`;
 
+/* Zwei Bereiche: Tools & Nützliches, Unterhaltung & Spiele. Gewählt über ?bereich=… (z. B. von der
+   edding-Startseite), sonst der zuletzt benutzte. Beim Suchen werden beide Bereiche durchsucht. */
+const AREAS = {
+  tools: { groups: ["Werkzeuge", "Alltag", "Technik & Lernen"], sub: "Werkzeuge, Rechner und Helfer für den Alltag, direkt im Browser" },
+  spiele: { groups: ["Spiele", "Unterhaltung"], sub: "Spiele und Unterhaltung, viele mit Ranglisten auf dem edding-Server" }
+};
+const areaOf = g => AREAS.spiele.groups.includes(g) ? "spiele" : "tools";
+let area = new URLSearchParams(location.search).get("bereich");
+if (!AREAS[area]) area = store.get("area", "tools");
+if (!AREAS[area]) area = "tools";
+const setArea = (a, push) => {
+  area = a; store.set("area", a);
+  $$("#areas a").forEach(x => { const on = x.dataset.a === a; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
+  // Metro-Pivot auf schmalen Bildschirmen: gewählten Bereich an den Anfang rollen
+  const cur = $(`#areas a[data-a="${a}"]`); $("#areas").scrollLeft = cur ? cur.offsetLeft - $("#areas").offsetLeft : 0;
+  $("#areaSub").textContent = AREAS[a].sub;
+  $("#nopeBox").hidden = a !== "tools";
+  if (push) history.replaceState(null, "", "?bereich=" + a);
+  draw($("#q").value);
+};
+$("#areas").onclick = e => { const a = e.target.closest("a[data-a]"); if (!a) return; e.preventDefault(); setArea(a.dataset.a, true); };
+
 const box = $("#groups");
 const draw = q => {
   q = q.trim().toLowerCase();
-  const hits = TOOLS.filter(t => !q || (t.title + " " + t.desc).toLowerCase().includes(q));
+  const hits = TOOLS.filter(t => q ? (t.title + " " + t.desc).toLowerCase().includes(q) : areaOf(t.group) === area);
   box.innerHTML = GROUPS.map(g => {
     const items = hits.filter(t => t.group === g);
     if (!items.length) return "";
@@ -74,7 +102,7 @@ const instDraw = () => { $("#installCard").hidden = !install.prompt || install.s
 $("#installBtn").onclick = () => installApp();
 install.subs.add(instDraw); instDraw();
 $("#q").oninput = e => draw(e.target.value);
-draw("");
+setArea(area, false);
 })();
 </script>
 </body>

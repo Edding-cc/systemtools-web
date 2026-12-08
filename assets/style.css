@@ -130,6 +130,19 @@ html.fs .ctl button{min-height:48px}
   html.fs .chips button{min-height:38px}
 }
 
+/* Bereiche auf der Startseite: Tools & Nützliches | Unterhaltung & Spiele */
+.areas{display:flex;gap:8px;margin:4px 0 6px;overflow-x:auto;scrollbar-width:none}
+.areas::-webkit-scrollbar{display:none}
+.areas a{flex:1 1 0;text-align:center;white-space:nowrap;padding:11px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none;font-weight:600}
+.areas a.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+html.d-holo .areas a{border-radius:999px;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+html.d-holo .areas a.on{background:var(--holo);color:var(--h-hi);border-color:transparent;box-shadow:0 0 22px -6px rgba(var(--h-hc-rgb),.8)}
+@media (hover:hover){html.d-holo .areas a:not(.on):hover{background:rgba(255,255,255,.1)}}
+/* Metro: wie ein Pivot unter Windows Phone */
+html.d-metro .areas{gap:22px;margin:0 0 8px}
+html.d-metro .areas a{flex:none;padding:0;border:0;background:none;color:var(--muted);font-family:"Segoe UI Light","Segoe WP Light","Segoe UI",sans-serif;font-weight:300;font-size:26px;text-transform:lowercase;opacity:.6}
+html.d-metro .areas a.on{background:none;color:var(--text);opacity:1}
+
 /* Design-Umschalter (assets/design.js) und Ranglisten-Fenster (assets/rangliste.js) */
 .ui-switch{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:999px;overflow:hidden;background:var(--surface)}
 .ui-switch button{border:0;background:none;padding:8px 16px;cursor:pointer;min-height:40px}
@@ -248,8 +261,8 @@ html.d-metro .toast{background:var(--accent);color:var(--on-accent)}
 /* ---------- Eindrücken beim Drücken (alle Designs) ----------
    Eigene scale-Eigenschaft statt transform: verträgt sich mit vorhandenen Transformationen.
    :where() hält die Spezifität bei null, damit einzelne Apps es überschreiben können. */
-:where(button,.btn,.iconbtn,.tool,.sw,.tone,.ui-switch button,.seg button,.chips button,[role="button"]){transition:scale .12s ease-out,background-color .2s,color .2s,box-shadow .2s,border-color .2s,filter .2s}
-:where(button,.btn,.iconbtn,.sw,.tone,.ui-switch button,.seg button,.chips button,[role="button"]):active:not(:disabled){scale:.94}
+:where(button,.btn,.iconbtn,.tool,.sw,.tone,.ui-switch button,.seg button,.chips button,.areas a,[role="button"]){transition:scale .12s ease-out,background-color .2s,color .2s,box-shadow .2s,border-color .2s,filter .2s}
+:where(button,.btn,.iconbtn,.sw,.tone,.ui-switch button,.seg button,.chips button,.areas a,[role="button"]):active:not(:disabled){scale:.94}
 :where(.tool,.card.press):active{scale:.98}
 html.d-holo :where(button,.btn,.tool):active:not(:disabled){filter:brightness(.88)}
 html.d-neutral :where(.btn,.tool):active{box-shadow:inset 0 2px 6px rgba(0,0,0,.18)}
