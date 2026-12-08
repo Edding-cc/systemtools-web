@@ -43,12 +43,8 @@
       <div id="lbSet"></div>
     </div>
     <div class="card">
-      <h3>Hell und dunkel</h3>
-      <div class="seg" role="group" aria-label="Design">
-        ${[["system","System"],["light","Hell"],["dark","Dunkel"]].map(([v, l]) => `<button data-v="${v}" aria-pressed="${settings.theme === v}">${l}</button>`).join("")}
-      </div>
-      <label class="switch" style="margin-top:8px"><span>OLED-Schwarz im Dark-Mode (reiner schwarzer Hintergrund)</span><input type="checkbox" id="oled" ${settings.oled ? "checked" : ""}></label>
-      <p class="muted" style="font-size:14px;margin:4px 0 0">Gilt für die Designs Neutral und Metro, Holo ist immer dunkel. Die Akzentfarbe stellst du im Werkzeug <a href="../tools/palette/">Farbe &amp; Palette</a> ein.</p>
+      <h3>Farben</h3>
+      <p class="muted" style="font-size:14px;margin:0" id="palNote"></p>
     </div>
     <div class="card">
       <h3>Als App installieren</h3>
@@ -62,10 +58,10 @@
     </div>`;
   UI.switcher($("#designSw"));
   LBC.settings($("#lbSet"));
-  $$(".card:nth-child(3) .seg button", app).forEach(b => b.onclick = () => {
-    settings.theme = b.dataset.v; saveSettings();
-    $$(".card:nth-child(3) .seg button", app).forEach(x => x.setAttribute("aria-pressed", x === b));
-  });
+  // Akzentfarbe und Hell/Dunkel gelten für alle Seiten und werden nur auf der edding-Startseite eingestellt
+  $("#palNote").innerHTML = UI.onServer
+    ? 'Akzentfarbe, Hell/Dunkel und OLED-Schwarz stellst du für alle Seiten zentral auf der <a href="/">edding-Startseite</a> ein.'
+    : "Akzentfarbe und Hell/Dunkel werden zentral auf der edding-Startseite eingestellt. Hier gelten die Standardfarben.";
   const instDraw = () => {
     const t = $("#instText"), b = $("#instBtn");
     b.hidden = !install.prompt || install.standalone;
@@ -76,7 +72,6 @@
   };
   $("#instBtn").onclick = () => installApp();
   install.subs.add(instDraw); instDraw();
-  $("#oled").onchange = e => { settings.oled = e.target.checked; saveSettings(); };
   $("#wipe").onclick = () => {
     if (!confirm("Alle gespeicherten Einstellungen, Verknüpfungen und Verläufe löschen?")) return;
     try { Object.keys(localStorage).filter(k => k.startsWith("st.")).forEach(k => localStorage.removeItem(k)); } catch {}

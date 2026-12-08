@@ -1,7 +1,7 @@
 /* Service Worker: macht Systemtools installierbar und offline nutzbar.
    Eigene Dateien: erst Netz, bei Fehler aus dem Cache (Updates kommen sofort an).
    Fremde Adressen (CDN, Sprachmodelle, Speedtest, IP-Abfrage) werden nicht angefasst. */
-const CACHE = "st-app-v3";
+const CACHE = "st-app-v4";
 const PRECACHE = [
   "./",
   "einstellungen/",

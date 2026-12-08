@@ -84,7 +84,7 @@ const KEYS = { ArrowLeft: "left", ArrowUp: "up", ArrowRight: "right", ArrowDown:
 
 const N = 4, board = $("#b2");
 let st = store.get("g2048", null), prev = null, best = store.get("g2048.best", 0);
-const acHue = rgbToHsl(hexToRgb(settings.accent))[0];
+const acHue = rgbToHsl(hexToRgb(window.UI ? UI.c.ac : "#1F3A5F"))[0];
 
 const fresh = () => ({ g: Array(N * N).fill(0), s: 0, won: false });
 const empty = g => g.reduce((e, v, i) => (v || e.push(i), e), []);

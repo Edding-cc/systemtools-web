@@ -105,7 +105,7 @@ function viewFps(app) {
     const cs = getComputedStyle(document.documentElement);
     ctx.strokeStyle = cs.getPropertyValue("--border"); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, h - med / max * h); ctx.lineTo(w, h - med / max * h); ctx.stroke();
-    ctx.strokeStyle = document.documentElement.dataset.dark === "1" ? "#fff" : settings.accent; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = document.documentElement.dataset.dark === "1" ? "#fff" : (window.UI ? UI.c.ac : "#1F3A5F"); ctx.lineWidth = 1.5;
     ctx.beginPath();
     deltas.forEach((d, i) => { const x = i / (240 - 1) * w, y = h - d / max * h; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.stroke();
