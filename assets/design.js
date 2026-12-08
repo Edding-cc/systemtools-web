@@ -281,16 +281,23 @@
           '><input type="color" value="' + P.accent.toLowerCase() + '" aria-label="Eigene Farbe"><span aria-hidden="true">+</span></label>';
       }
       h += "</div></div>";
-      h += '<div class="ui-row"><span class="ui-lbl">Hell und dunkel</span><div class="ui-switch ui-theme" role="group" aria-label="Hell und dunkel">';
-      var th = [["system", "System"], ["light", "Hell"], ["dark", "Dunkel"]];
-      for (i = 0; i < th.length; i++) {
-        h += '<button type="button" data-t="' + th[i][0] + '" aria-pressed="' + (P.theme === th[i][0] ? "true" : "false") + '">' + th[i][1] + "</button>";
+      // Nur zeigen, was im aktiven Design etwas bewirkt: Holo ist immer dunkel,
+      // OLED-Schwarz gibt es nur im dunklen Neutral-Design (Metro ist dunkel ohnehin schwarz).
+      if (design !== "holo") {
+        h += '<div class="ui-row"><span class="ui-lbl">Hell und dunkel</span><div class="ui-switch ui-theme" role="group" aria-label="Hell und dunkel">';
+        var th = [["system", "System"], ["light", "Hell"], ["dark", "Dunkel"]];
+        for (i = 0; i < th.length; i++) {
+          h += '<button type="button" data-t="' + th[i][0] + '" aria-pressed="' + (P.theme === th[i][0] ? "true" : "false") + '">' + th[i][1] + "</button>";
+        }
+        h += "</div></div>";
       }
-      h += "</div></div>";
-      h += '<div class="ui-row"><span class="ui-lbl">OLED-Schwarz</span><div class="ui-switch ui-oledsw" role="group" aria-label="OLED-Schwarz">' +
-        '<button type="button" data-o="0" aria-pressed="' + !P.oled + '">Aus</button><button type="button" data-o="1" aria-pressed="' + P.oled + '">An</button></div></div>';
-      h += '<p class="ui-note">' + (design === "holo" ? "Holo ist immer dunkel und schillert im Farbton der Akzentfarbe. " : "") +
-        "OLED-Schwarz gilt für das dunkle Neutral-Design. Die Farben gelten für alle Seiten des Servers.</p>";
+      if (design === "neutral" && C.dark) {
+        h += '<div class="ui-row"><span class="ui-lbl">OLED-Schwarz</span><div class="ui-switch ui-oledsw" role="group" aria-label="OLED-Schwarz">' +
+          '<button type="button" data-o="0" aria-pressed="' + !P.oled + '">Aus</button><button type="button" data-o="1" aria-pressed="' + P.oled + '">An</button></div></div>';
+      }
+      h += '<p class="ui-note">' + (design === "holo" ? "Holo ist immer dunkel und schillert im Farbton der Akzentfarbe. " :
+        design === "neutral" && C.dark ? "OLED-Schwarz macht den Hintergrund rein schwarz. " : "") +
+        "Die Farben gelten für alle Seiten des Servers.</p>";
       el.innerHTML = h;
       var b = el.getElementsByTagName("button");
       for (i = 0; i < b.length; i++) {
@@ -307,6 +314,8 @@
       }
     }
     draw();
+    // Folgt "System" der Hell/Dunkel-Umstellung des Geräts, OLED ein- oder ausblenden
+    listeners.push(function () { draw(); });
   }
 
   /* ---------- Eindrücken beim Antippen ----------
