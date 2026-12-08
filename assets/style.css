@@ -142,7 +142,7 @@ html.d-holo .ui-switch button{border-radius:999px;color:var(--text)}
 html.d-holo .ui-switch button[aria-pressed="true"]{background:var(--holo);color:var(--h-hi);box-shadow:0 0 16px -4px rgba(var(--h-hc-rgb),.7)}
 .ui-switch button[aria-pressed="true"] .ui-std{color:inherit;opacity:.7}
 html.d-holo #lbPanel{box-shadow:0 20px 60px -10px rgba(0,0,0,.8),0 0 40px -14px rgba(var(--h-hc-rgb),.6)}
-html.d-holo #lbPanel .lb-rank{color:transparent;background:linear-gradient(180deg,#fff,#ffe27a 60%,#c9961f);-webkit-background-clip:text;background-clip:text}
+html.d-holo #lbPanel .lb-rank{display:inline-block;padding-bottom:.15em;margin-bottom:-.15em;color:transparent;background:linear-gradient(180deg,#fff,#ffe27a 60%,#c9961f);-webkit-background-clip:text;background-clip:text}
 html.d-metro .ui-switch{border:0;background:none;gap:8px;overflow:visible}
 html.d-metro .ui-switch button{border:2px solid var(--text);text-transform:lowercase}
 html.d-metro .ui-switch button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:400}
@@ -163,7 +163,7 @@ html.d-holo body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-appl
 html.d-holo header.top{background:rgba(var(--h-hi-rgb),.74);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
 html.d-holo header.top.scrolled{border-bottom-color:rgba(255,255,255,.08)}
 html.d-holo header.top.scrolled::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--h-hc-rgb),.5),rgba(var(--h-hp-rgb),.5),transparent)}
-html.d-holo header.top h1{font-weight:800;letter-spacing:-.015em;color:transparent;background:linear-gradient(180deg,#fff 0%,var(--h-ht) 35%,#a9acdf 55%,#e3e6ff 80%,#fff 100%);-webkit-background-clip:text;background-clip:text}
+html.d-holo header.top h1{padding-bottom:.15em;margin-bottom:-.15em;font-weight:800;letter-spacing:-.015em;color:transparent;background:linear-gradient(180deg,#fff 0%,var(--h-ht) 35%,#a9acdf 55%,#e3e6ff 80%,#fff 100%);-webkit-background-clip:text;background-clip:text}
 html.d-holo a{color:var(--h-hl)}
 html.d-holo a.tool{color:var(--text)}
 html.d-holo .tool,html.d-holo .card{border:1px solid transparent;
