@@ -253,3 +253,6 @@ html.d-metro .toast{background:var(--accent);color:var(--on-accent)}
 :where(.tool,.card.press):active{scale:.98}
 html.d-holo :where(button,.btn,.tool):active:not(:disabled){filter:brightness(.88)}
 html.d-neutral :where(.btn,.tool):active{box-shadow:inset 0 2px 6px rgba(0,0,0,.18)}
+
+/* Holo-Grundfarben als Rückfall, falls design.js (noch) fehlt; design.js überschreibt sie am <html> */
+:root{--h-hc:#7cf7ff;--h-hp:#ff7ad9;--h-hg:#ffe27a;--h-hv:#8a7dff;--h-hv2:#c9b8ff;--h-hp2:#ff9ee4;--h-hl:#9cf9ff;--h-hi:#120f2b;--h-hi2:#2a2468;--h-hi3:#1d1a4a;--h-hs:#1b1740;--h-hs2:#262158;--h-hs3:#221d4c;--h-hs4:#17133a;--h-hb:#36306e;--h-hsoft:#2f2a6e;--h-hcard:#2b2570;--h-ht:#eef0ff;--h-ht2:#d9dbff;--h-hm:#a5a8d6;--h-hf:#7c7eb3;--h-tt1:#2449c9;--h-tg1:#5aa2ff;--h-tt2:#5a3d0a;--h-tg2:#ffd257;--h-tt3:#8f1569;--h-tg3:#ff6fd0;--h-tt4:#11663f;--h-tg4:#45e59a;--h-tt5:#0f5e6b;--h-tg5:#4fe3f0;--h-tt6:#4a24a8;--h-tg6:#a88bff;--h-l1:#5b3dff;--h-l2:#ff3fb8;--h-l3:#1fd6e6;--h-hc-rgb:124,247,255;--h-hp-rgb:255,122,217;--h-hg-rgb:255,226,122;--h-hv-rgb:138,125,255;--h-hi-rgb:18,15,43;--h-hm-rgb:165,168,214;--h-hs-rgb:27,23,64}
