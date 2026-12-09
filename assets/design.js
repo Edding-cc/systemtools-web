@@ -87,12 +87,17 @@
 
   var chosen = ls("ui.design");
   if (!has(ALLOWED[device], chosen)) { chosen = null; }
-  var design = chosen || DEFAULT[device];
+  /* Eigene Seiten können ein Standarddesign mitbringen (data-default-design): gilt, solange der Besucher
+     selbst keins gewählt hat. Die Vorschau in der Verwaltung erzwingt eins (data-force-design).
+     Beides ändert die gespeicherte Wahl und das Cookie nicht. */
+  var pageDef = root.getAttribute("data-default-design"), force = root.getAttribute("data-force-design");
+  var borrowed = (!chosen && has(ALLOWED[device], pageDef)) || has(ALLOWED[device], force);
+  var design = has(ALLOWED[device], force) ? force : chosen || (has(ALLOWED[device], pageDef) ? pageDef : DEFAULT[device]);
 
   function setCookie(v) {
     try { d.cookie = "design=" + v + "; path=/; max-age=31536000; SameSite=Lax"; } catch (e) {}
   }
-  setCookie(design);
+  if (!borrowed) { setCookie(design); }
 
   var P = {};
   function readPalette() {
@@ -222,7 +227,8 @@
   }
 
   function set(v) {
-    ls("ui.design", !v || v === DEFAULT[device] ? null : v);
+    /* Auf Seiten mit eigenem Standarddesign die Wahl immer merken, sonst greift wieder das Seiten-Design */
+    ls("ui.design", !v || (v === DEFAULT[device] && !pageDef) ? null : v);
     setCookie(v || DEFAULT[device]);
     try { w.sessionStorage.removeItem("ui.redirect"); } catch (e) {}
     if (page) { w.location.replace(root.getAttribute("data-page-home") || "/"); } else { w.location.reload(); }
