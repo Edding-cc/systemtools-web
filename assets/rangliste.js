@@ -3,7 +3,9 @@
 
    Nur auf dem eigenen Server aktiv (Schnittstelle /api/lb.php). Auf GitHub Pages passiert nichts.
    Der Nickname gilt für alle Spiele beider App-Sammlungen auf diesem Gerät:
-     lb.token  Geräte-Schlüssel (der Server speichert nur dessen Hash)
+     lb.token  Geräte-Schlüssel (der Server speichert nur dessen Hash). Der Server legt ihn zusätzlich in
+               ein HttpOnly-Cookie; löscht der Browser den lokalen Speicher (Safari nach 7 Tagen), holt
+               a=me ihn von dort zurück. Für weitere Geräte/Adressen gibt es einen Übertragungscode.
      lb.name   zuletzt bekannter Nickname (nur zur Anzeige)
      lb.ask    "0" = nach Spielende nicht mehr nach einem Nickname fragen
 
@@ -101,9 +103,31 @@
         if (!quiet) { open("<h3>Rangliste</h3><p>Ergebnis nicht eingetragen: " + esc(err) + "</p>"); closeTimer = setTimeout(close, 6000); }
         return;
       }
+      if (r.token) { ls("lb.token", r.token); }
       ls("lb.name", r.name);
       showResult(r, game, variant);
     });
+  }
+
+  /* Eingabe für einen Übertragungscode in el; done(name) nach Erfolg */
+  function claimForm(el, done) {
+    el.innerHTML = '<input type="text" class="lb-code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. K7MP-Q2XA" aria-label="Übertragungscode" style="text-transform:uppercase;letter-spacing:.1em">' +
+      '<p class="lb-err err" style="font-size:14px;min-height:20px;margin:6px 0"></p>' +
+      '<div class="lb-row row"><button type="button" class="btn">Übernehmen</button></div>';
+    var inp = el.getElementsByTagName("input")[0], er = el.getElementsByTagName("p")[0], b = el.getElementsByTagName("button")[0];
+    function go() {
+      var c = String(inp.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (c.length !== 8) { er.innerHTML = "Der Code hat 8 Zeichen."; return; }
+      b.disabled = true; er.innerHTML = "";
+      post({ a: "claim", code: c }, function (err, r) {
+        b.disabled = false;
+        if (err) { er.innerHTML = esc(err); return; }
+        ls("lb.token", r.token); ls("lb.name", r.name); ls("lb.ask", null);
+        done(r.name);
+      });
+    }
+    b.onclick = go;
+    inp.onkeydown = function (e) { e = e || w.event; if (e.stopPropagation) { e.stopPropagation(); } if (e.keyCode === 13) { go(); } };
   }
 
   function ask(board, value, tiebreak, game, variant) {
@@ -112,7 +136,8 @@
       '<input type="text" id="lbName" maxlength="16" autocomplete="nickname" autocapitalize="off" spellcheck="false" placeholder="Nickname" aria-label="Nickname">' +
       '<p class="lb-err err" id="lbErr"></p>' +
       '<div class="lb-row"><button type="button" class="btn" id="lbGo">Eintragen</button><button type="button" class="btn text" id="lbNo">Nicht jetzt</button></div>' +
-      '<label class="lb-ask"><input type="checkbox" id="lbNever"> Nicht mehr fragen</label>');
+      '<label class="lb-ask"><input type="checkbox" id="lbNever"> Nicht mehr fragen</label>' +
+      '<p style="margin:10px 0 0;font-size:14px"><a href="#" id="lbHave">Ich habe schon einen Nickname (Code eingeben)</a></p>');
     var inp = $p("#lbName"), errEl = $p("#lbErr"), go = $p("#lbGo");
     function fail(m) { errEl.innerHTML = esc(m); go.disabled = false; }
     function submitName() {
@@ -128,6 +153,11 @@
     go.onclick = submitName;
     inp.onkeydown = function (e) { e = e || w.event; if (e.stopPropagation) { e.stopPropagation(); } if (e.keyCode === 13) { submitName(); } };
     $p("#lbNo").onclick = function () { if ($p("#lbNever").checked) { ls("lb.ask", "0"); } close(); };
+    $p("#lbHave").onclick = function () {
+      open("<h3>Nickname übernehmen</h3><p>Auf dem Gerät mit deinem Nickname unter Einstellungen → Rangliste „Auf weiterem Gerät nutzen“ antippen und den Code hier eingeben.</p><div id=\"lbClaim\"></div>");
+      claimForm($p("#lbClaim"), function () { send(board, value, tiebreak, game, variant); });
+      return false;
+    };
   }
 
   /* Ergebnis melden. tiebreak: null, wenn die Rangliste keinen Zweitwert hat. */
@@ -135,8 +165,11 @@
     if (!enabled || !(value > 0)) { return; }
     value = Math.round(value);
     if (tiebreak != null) { tiebreak = Math.max(0, Math.round(tiebreak)); }
-    if (ls("lb.token")) { send(board, value, tiebreak, game, variant); }
-    else if (ls("lb.ask") !== "0") { ask(board, value, tiebreak, game, variant); }
+    if (ls("lb.token")) { send(board, value, tiebreak, game, variant); return; }
+    post({ a: "me" }, function (err, r) {
+      if (r && r.token) { ls("lb.token", r.token); ls("lb.name", r.name); send(board, value, tiebreak, game, variant); }
+      else if (ls("lb.ask") !== "0") { ask(board, value, tiebreak, game, variant); }
+    });
   }
 
   /* Abschnitt für die Einstellungen: Nickname anzeigen, festlegen, ändern; Nachfrage ein/aus */
@@ -151,9 +184,27 @@
         '<div class="row"><button type="button" class="btn" id="lbSetGo">' + (token ? "Ändern" : "Festlegen") + "</button>" +
         '<a class="btn text" href="/ranglisten/">Ranglisten ansehen</a></div>' +
         '<label class="switch"><span>Nach Spielende fragen, ob das Ergebnis eingetragen werden soll</span>' +
-        '<input type="checkbox" id="lbSetAsk"' + (ls("lb.ask") === "0" ? "" : " checked") + "></label>";
+        '<input type="checkbox" id="lbSetAsk"' + (ls("lb.ask") === "0" ? "" : " checked") + "></label>" +
+        (token
+          ? '<p style="margin:14px 0 6px"><b>Auf weiterem Gerät nutzen</b></p><p class="muted" style="margin:0 0 8px">Erzeugt einen Code, mit dem du diesen Nickname auf einem anderen Gerät oder Browser übernimmst.</p>' +
+            '<div class="row"><button type="button" class="btn tonal" id="lbLink">Code erzeugen</button></div><div id="lbLinkOut"></div>'
+          : '<p style="margin:14px 0 6px"><b>Schon einen Nickname?</b></p><p class="muted" style="margin:0 0 8px">Auf dem anderen Gerät unter Einstellungen → Rangliste einen Code erzeugen und hier eingeben.</p><div id="lbClaimSet"></div>');
       var inp = el.querySelector("#lbSetName"), b = el.querySelector("#lbSetGo"), er = el.querySelector("#lbSetErr");
       el.querySelector("#lbSetAsk").onchange = function () { ls("lb.ask", this.checked ? null : "0"); };
+      if (token) {
+        el.querySelector("#lbLink").onclick = function () {
+          var lb = this, out = el.querySelector("#lbLinkOut");
+          lb.disabled = true;
+          post({ a: "link", token: token }, function (err, r) {
+            lb.disabled = false;
+            out.innerHTML = err ? '<p class="err">' + esc(err) + "</p>"
+              : '<p style="font-size:28px;font-weight:700;letter-spacing:.12em;margin:10px 0 4px">' + esc(r.code) + "</p>" +
+                '<p class="muted" style="margin:0">Gilt ' + r.minutes + " Minuten und nur einmal. Auf dem anderen Gerät unter Einstellungen → Rangliste → „Schon einen Nickname?“ eingeben.</p>";
+          });
+        };
+      } else {
+        claimForm(el.querySelector("#lbClaimSet"), function (n) { draw(n); });
+      }
       b.onclick = function () {
         var n = String(inp.value || "").replace(/^\s+|\s+$/g, ""), e = nameError(n);
         if (e) { er.innerHTML = esc(e); return; }
@@ -171,8 +222,11 @@
       };
     }
     draw();
-    var token = ls("lb.token");
-    if (token) { post({ a: "me", token: token }, function (err, r, status) { if (r) { ls("lb.name", r.name); draw(r.name); } else if (status === 401) { ls("lb.token", null); draw(); } }); }
+    /* Mit Schlüssel: Namen auffrischen. Ohne: beim Server nachfragen, ob das Cookie den Schlüssel noch kennt. */
+    post({ a: "me", token: ls("lb.token") }, function (err, r, status) {
+      if (r) { if (r.token) { ls("lb.token", r.token); } ls("lb.name", r.name); draw(r.name); }
+      else if (status === 401 && ls("lb.token")) { ls("lb.token", null); draw(); }
+    });
   }
 
   w.LBC = { enabled: enabled, submit: submit, settings: settings, close: close };
