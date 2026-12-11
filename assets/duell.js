@@ -16,7 +16,7 @@
    Duell.cpu()       -> true gegen das Gerät · Duell.live() -> Runde läuft */
 (function (w, d) {
   "use strict";
-  var o, cfg, arena, halves = [], scoreEl = [], banner = [], pts = [0, 0], live = false, timer = null, stats;
+  var o, cfg, arena, cv = null, halves = [], scoreEl = [], banner = [], pts = [0, 0], live = false, timer = null, stats;
   var COL = ["#2f7df6", "#e8455a"];
 
   function css() {
@@ -39,7 +39,10 @@
       ".du-end p{font-size:28px;font-weight:800;margin:0 0 22px}.du-end button{display:inline-block;margin:6px;min-width:140px;height:46px;border:0;border-radius:23px;font-size:17px;font-weight:700;cursor:pointer}" +
       ".du-end .go{background:#7cf0ff;color:#0d0f1a}.du-end .no{background:#2a3048;color:#fff}" +
       ".du-set .du-row{margin:0 0 12px}.du-set .du-row>span{display:block;font-size:14px;margin:0 0 6px;opacity:.75}" +
-      ".du-set .du-ch{display:inline-block;margin:0 6px 6px 0;padding:8px 14px;min-height:40px}";
+      ".du-set .du-ch{display:inline-block;margin:0 6px 6px 0;padding:8px 14px;min-height:40px}" +
+      ".du-cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block}" +
+      ".du-arena.full .du-half{pointer-events:none;background:none}.du-arena.full .du-bar{background:rgba(22,26,43,.6);height:44px;margin-top:-22px}" +
+      ".du-arena.full .du-sc{top:4px;font-size:26px;line-height:32px}.du-arena.full .du-x{top:4px;height:34px}";
     var txt = s.textContent; s.textContent = "";
     if (s.styleSheet) { s.styleSheet.cssText = txt; } else { s.appendChild(d.createTextNode(txt)); }
     d.getElementsByTagName("head")[0].appendChild(s);
@@ -79,7 +82,8 @@
   function open() {
     var i, h, bar;
     pts = [0, 0];
-    arena = d.createElement("div"); arena.className = "du-arena " + cfg.mode;
+    arena = d.createElement("div"); arena.className = "du-arena " + cfg.mode + (o.full ? " full" : "");
+    if (o.full) { cv = d.createElement("canvas"); cv.className = "du-cv"; arena.appendChild(cv); }
     for (i = 1; i >= 0; i--) {
       h = d.createElement("div"); h.className = "du-half s" + i; halves[i] = h;
       banner[i] = d.createElement("div"); banner[i].className = "du-ban"; h.appendChild(banner[i]);
@@ -100,7 +104,7 @@
     if (o.stop) { o.stop(); }
     try { if (d.fullscreenElement && d.exitFullscreen) { d.exitFullscreen(); } } catch (e) {}
     if (arena && arena.parentNode) { arena.parentNode.removeChild(arena); }
-    arena = null; drawSetup();
+    arena = null; cv = null; drawSetup();
   }
   function say(seat, t) { if (banner[seat]) { banner[seat].textContent = t || ""; } }
   function sayBoth(t0, t1) { say(0, t0); say(1, t1 === undefined ? t0 : t1); }
@@ -142,6 +146,10 @@
       drawSetup();
     },
     half: function (seat) { return halves[seat]; },
+    /* Spiele mit einem Spielfeld über den ganzen Bildschirm (Option full: true) */
+    canvas: function () { return cv; },
+    arena: function () { return arena; },
+    level: function () { return cfg.level; },
     cpu: function () { return cfg.mode === "cpu"; },
     live: function () { return live && !!arena; },
     say: say,
