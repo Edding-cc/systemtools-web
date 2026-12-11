@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schiffe versenken · Systemtools</title>
+<meta name="description" content="Systemtools – Werkzeuge für dein Gerät, direkt im Browser.">
+<meta name="theme-color" content="#1F3A5F">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Systemtools">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.ctl{display:flex;gap:8px;margin-bottom:8px;user-select:none;-webkit-user-select:none}
+.ctl button{flex:1;min-height:52px;border:0;border-radius:14px;font-size:17px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--text);padding:0;touch-action:manipulation}
+.ctl button.ac{background:var(--accent);color:var(--on-accent)}
+.ctl button:disabled{opacity:.45;cursor:default}
+.msg{text-align:center;min-height:1.5em;margin:0 0 8px;font-weight:600}
+.sv-t{font-size:14px;color:var(--muted);margin:0 auto 4px;text-align:center}
+.board{margin:0 auto 12px;touch-action:manipulation;user-select:none;-webkit-user-select:none;position:relative;text-align:center}
+.board canvas{display:inline-block;cursor:pointer;border-radius:10px}
+#svSetup .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}
+#svSetup .btn{min-height:40px;padding:8px 14px}
+#svCover{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg);text-align:center;padding:24px}
+#svCover p{font-size:22px;font-weight:700;margin:0}
+.muted{color:var(--muted)}
+</style>
+<script>var ROOT="../../";</script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/mehrspieler.js"></script>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="iconbtn" href="../../" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 id="title">Schiffe versenken</h1>
+    <a class="iconbtn" href="../../einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
+</header>
+<main class="wrap" id="app">
+  <div id="mp"></div>
+  <p class="msg" id="svMsg" role="status"></p>
+  <div id="svSetup">
+    <div class="row" id="svShips"></div>
+    <div class="row"><button type="button" class="btn tonal" id="svRot">Waagerecht</button><button type="button" class="btn tonal" id="svRand">Zufällig</button><button type="button" class="btn text" id="svClear">Leeren</button></div>
+  </div>
+  <div id="svFoeWrap" style="display:none"><p class="sv-t">Gegnerisches Feld – hier schießt du</p><div class="board" id="svFoe"><canvas id="cvFoe" aria-label="Gegnerisches Feld"></canvas></div></div>
+  <p class="sv-t" id="svOwnTitle">Deine Flotte</p>
+  <div class="board" id="svOwn"><canvas id="cvOwn" aria-label="Eigene Flotte"></canvas></div>
+  <div class="ctl c2"><button id="svDone" class="ac">Fertig</button><button id="svNew">Neues Spiel</button></div>
+  <p class="muted" style="font-size:14px;text-align:center" id="svStat"></p>
+  <p class="muted help" style="font-size:14px">Setze 5 Schiffe (5, 4, 3, 3 und 2 Felder): Schiff wählen, Richtung einstellen, auf das Feld tippen. Antippen nimmt ein Schiff wieder auf. Schiffe dürfen sich nicht berühren, auch nicht schräg. Wer trifft, schießt noch einmal; wer zuerst alle Schiffe versenkt, gewinnt.</p>
+</main>
+<div id="svCover" style="display:none"><p id="svCoverTx"></p><button type="button" class="btn" id="svCoverGo">Ich bin bereit</button></div>
+<script src="schiffe.js"></script>
+</body>
+</html>

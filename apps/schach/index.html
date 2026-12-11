@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schach · Systemtools</title>
+<meta name="description" content="Systemtools – Werkzeuge für dein Gerät, direkt im Browser.">
+<meta name="theme-color" content="#1F3A5F">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Systemtools">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.ctl{display:flex;gap:8px;margin-bottom:8px;user-select:none;-webkit-user-select:none}
+.ctl button{flex:1;min-height:52px;border:0;border-radius:14px;font-size:17px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--text);padding:0;touch-action:manipulation}
+.ctl button.ac{background:var(--accent);color:var(--on-accent)}
+.ctl button:disabled{opacity:.45;cursor:default}
+.msg{text-align:center;min-height:1.5em;margin:0 0 8px;font-weight:600}
+#chMoves{background:var(--surface-2)}
+#chPromo{text-align:center;margin:0 0 10px}
+.muted{color:var(--muted)}
+#chBoard{margin:0 auto 10px;font-size:0;line-height:0;border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#chBoard .sq{display:inline-block;vertical-align:top;position:relative;text-align:center;cursor:pointer;font-family:"Segoe UI Symbol","Noto Sans Symbols2","Noto Sans Symbols","DejaVu Sans","Apple Symbols",serif}
+#chBoard .lt{background:#e4e8ee}#chBoard .dk{background:#8797ad}
+#chBoard .lm{background-image:linear-gradient(rgba(255,214,0,.42),rgba(255,214,0,.42))}
+#chBoard .se{box-shadow:inset 0 0 0 3px #ffb300}
+#chBoard .ck{background-image:radial-gradient(circle,rgba(230,40,40,.85) 0,rgba(230,40,40,.45) 45%,transparent 72%)}
+#chBoard .pc{position:relative;z-index:1}
+#chBoard .pc.W{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,0 0 2px #000,1px 1px 0 #222,-1px -1px 0 #222,1px -1px 0 #222,-1px 1px 0 #222}
+#chBoard .pc.B{color:#151515;text-shadow:0 0 1px #fff,0 0 2px rgba(255,255,255,.6)}
+#chBoard .dot{position:absolute;left:50%;top:50%;width:26%;height:26%;margin:-13% 0 0 -13%;border-radius:50%;background:rgba(20,30,45,.38);z-index:2}
+#chBoard .cap{position:absolute;left:4%;top:4%;right:4%;bottom:4%;border-radius:50%;border:4px solid rgba(20,30,45,.38);z-index:2}
+#chBoard .rk,#chBoard .fl{position:absolute;font:600 10px/1 sans-serif;color:#2b3442;opacity:.75;z-index:2}
+#chBoard .rk{left:3px;top:3px}#chBoard .fl{right:3px;bottom:3px}
+.ch-pc{font-family:"Segoe UI Symbol","Noto Sans Symbols2","Noto Sans Symbols","DejaVu Sans","Apple Symbols",serif;font-size:34px;line-height:1;min-width:56px;margin:0 4px 6px}
+.ch-pc.W{color:#fff;text-shadow:0 0 1px #000,1px 1px 0 #222,-1px -1px 0 #222,1px -1px 0 #222,-1px 1px 0 #222}.ch-pc.B{color:#151515}
+#chMoves{font-size:14px;max-height:4.5em;overflow:auto;margin:0 0 10px;padding:6px 10px;border-radius:10px}
+</style>
+<script>var ROOT="../../";</script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/mehrspieler.js"></script>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="iconbtn" href="../../" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 id="title">Schach</h1>
+    <a class="iconbtn" href="../../einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
+</header>
+<main class="wrap" id="app">
+  <div id="mp"></div>
+  <p class="msg" id="chMsg" role="status"></p>
+  <div id="chPromo" style="display:none"><p style="margin:0 0 6px">Umwandeln in:</p><div id="chPromoRow"></div></div>
+  <div id="chBoard" aria-label="Schachbrett"></div>
+  <p id="chMoves"></p>
+  <div class="ctl"><button id="chNew" class="ac">Neues Spiel</button><button id="chUndo">Zug zurück</button><button id="chFlip">Brett drehen</button></div>
+  <p class="muted" style="font-size:14px;text-align:center" id="chStat"></p>
+  <p class="muted help" style="font-size:14px">Figur antippen, dann das Zielfeld. Mögliche Züge sind markiert. Rochade: König zwei Felder Richtung Turm ziehen. Gegen das Gerät wechselt bei jedem neuen Spiel die Farbe. Züge werden deutsch notiert (K König, D Dame, T Turm, L Läufer, S Springer).</p>
+</main>
+<script src="schach.js"></script>
+</body>
+</html>

@@ -10,10 +10,13 @@
        levels: [["easy", "Leicht"], ["hard", "Unschlagbar"]], level: "hard",
        start: function (cfg) {},   // neues Spiel. cfg.mode: "cpu" (cfg.level) | "local" | "online"
                                    // online: cfg.me (0/1), cfg.first (wer beginnt), cfg.names, cfg.moves (bisherige Züge [{p, d}])
-       remote: function (d) {}     // Zug des Gegners (online)
+       remote: function (d) {},    // Zug des Gegners (online)
+       own: function (d) {},       // optional: eigener Zug, wie ihn der Server bestätigt hat (Schiffe: mit Ergebnis)
+       state: function (st) {}     // optional: jeder neue Stand vom Server (z. B. st.ready bei Schiffe versenken)
      });
      MP.send(d)       eigenen Zug senden (nur online, nur wenn man dran ist)
      MP.end(w)        Spielende melden: Sitz des Gewinners (0/1) oder -1 für unentschieden
+     MP.setup(f, cb)  Schiffe versenken: eigene Flotte an den Server (cb(fehler))
      MP.online()      true während eines Online-Spiels
      MP.myTurn()      online: bin ich dran?   MP.seat() eigener Sitz   MP.first() wer begonnen hat */
 (function (w, d) {
@@ -77,7 +80,7 @@
     ".mp-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}" +
     ".mp-res{font-size:20px;font-weight:700;margin:0 0 4px}.mp-err{font-size:14px;margin:2px 0}.mp-err:empty{display:none}";
   function colors(c) {
-    return "html.d-metro .mp .mp-on,html.d-metro .mp .mp-on:active{background:" + c.ac + ";border-color:" + c.ac + ";color:" + c.onac + "}" +
+    return "html.d-metro .mp-on,html.d-metro .mp-on:active{background:" + c.ac + ";border-color:" + c.ac + ";color:" + c.onac + "}" +
       ".mp-vs .on{background:" + c.acs + "}.mp-dot.ok{background:" + c.ok + "}.mp-dot.away{background:" + c.err + "}.mp-err{color:" + c.err + "}" +
       ".mp-up{color:" + c.ok + "}.mp-down{color:" + c.err + "}.mp-code{color:" + c.link + "}";
   }
@@ -224,6 +227,7 @@
       for (i = 0; i < r.moves.length; i++) { if (r.moves[i].p !== r.me) { o.remote(r.moves[i].d); } }
       seq = Math.max(seq, r.seq);
     }
+    if (o.state) { o.state(r); }
     if (r.next && r.next !== r.room) { enter(r.next); return; }   // Revanche angenommen
     drawGame();
   }
@@ -270,12 +274,13 @@
 
   /* ---------- Ansicht: laufendes / beendetes Spiel ---------- */
   function drawGame() {
-    var me = st.me, op = 1 - me, done = st.status === "done", h, res = "", turnMe = st.turn === me && !done;
+    var me = st.me, op = 1 - me, done = st.status === "done", h, res = "", turnMe = st.turn === me && !done && st.phase !== "setup";
     var name = function (s) { return esc(st.names[s] || "?") + "</b><span>" + (st.elo[s] != null ? st.elo[s] + " Elo" : "") + "</span>"; };
     h = '<div class="mp-vs"><div class="' + (turnMe ? "on" : "") + '"><b>' + name(me) + '</div><i>gegen</i><div class="' + (!turnMe && !done ? "on" : "") + '">' +
       '<b><span class="mp-dot ' + (st.away != null && st.away > 15 ? "away" : "ok") + '"></span>' + name(op) + "</div></div>";
     if (!done) {
-      h += '<p class="mp-note">' + (turnMe ? "Du bist dran." : esc(st.names[op]) + " ist dran …") + "</p>";
+      h += '<p class="mp-note">' + (st.phase === "setup" ? (st.ready[me] ? "Warte, bis " + esc(st.names[op]) + " die Schiffe gesetzt hat …" : "Setze deine Schiffe.") :
+        turnMe ? "Du bist dran." : esc(st.names[op]) + " ist dran …") + "</p>";
       if (st.away != null && st.away > 60) {
         h += '<p class="mp-err">' + esc(st.names[op]) + ' ist seit über einer Minute weg.</p><div class="mp-sub"><button type="button" class="btn" id="mpClaim">Sieg einfordern</button></div>';
       }
@@ -329,10 +334,21 @@
     send: function (data) {
       if (!room || !st || st.status !== "playing") { return; }
       var mySeq = seq; seq++; sending++;
-      post(API, { a: "move", room: room, seq: mySeq, since: mySeq + 1, data: JSON.stringify(data) }, function (e, r) {
+      post(API, { a: "move", room: room, seq: mySeq, since: mySeq, data: JSON.stringify(data) }, function (e, r) {
+        var i;
         sending--;
         if (e) { err(e + " – Spiel wird neu geladen"); var id = room; leave(); enter(id); return; }
-        seq = Math.max(seq, r.seq); st = r; drawGame();
+        if (o.own) { for (i = 0; i < r.moves.length; i++) { if (r.moves[i].p === r.me) { o.own(r.moves[i].d); } } }
+        seq = Math.max(seq, r.seq); st = r;
+        if (o.state) { o.state(r); }
+        drawGame();
+      });
+    },
+    setup: function (fleet, cb) {
+      if (!room) { return; }
+      post(API, { a: "setup", room: room, data: JSON.stringify(fleet) }, function (e, r) {
+        if (r) { st = r; if (o.state) { o.state(r); } drawGame(); }
+        if (cb) { cb(e); }
       });
     },
     end: function (winner) {
@@ -342,7 +358,7 @@
       post(API, { a: "end", room: room, winner: winner }, function (e, r) { if (r) { update(r); } });
     },
     online: function () { return !!room && !!st && st.status !== "waiting"; },
-    myTurn: function () { return !!st && st.status === "playing" && st.turn === st.me; },
+    myTurn: function () { return !!st && st.status === "playing" && st.turn === st.me && st.phase !== "setup"; },
     seat: function () { return st ? st.me : 0; },
     first: function () { return st ? st.first : 0; },
     names: function () { return st ? st.names : []; }
