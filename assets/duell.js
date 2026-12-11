@@ -1,0 +1,171 @@
+/* edding – Duell-Rahmen für Zwei-Spieler-Spiele an einem Gerät (geteilter Bildschirm). Reines ES5.
+   Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js (store).
+
+   Duell.init({
+     game: "reflex", title: "Reflex-Rennen", el: Element für die Einstellungen,
+     levels: [["easy","Leicht"],…], level: "mid",          // Stärke des Geräts
+     options: [{ id: "var", label: "Variante", values: [["gruen","Grün"],…], def: "gruen" }, …],
+     goal: [3, 5, 7], goalDef: 5,                           // Punkte zum Sieg (Auswahl)
+     start: function (cfg) {},   // cfg.mode "two"|"cpu", cfg.level, cfg.opt{…}, cfg.goal – Arena ist offen
+     round: function () {},      // nächste Runde beginnen
+     stop: function () {}        // Arena wird geschlossen (Timer aufräumen)
+   });
+   Duell.half(seat)  -> Element der Bildschirmhälfte (0 = unten, 1 = oben; oben ist zu zweit um 180° gedreht)
+   Duell.point(seat, text) / Duell.none(text) -> Runde vorbei (Punkt bzw. kein Punkt), danach geht es selbst weiter
+   Duell.tap(el, fn)  -> schnelle Berührung (Zeiger-, Touch- oder Mausereignis), auch mehrere Finger gleichzeitig
+   Duell.cpu()       -> true gegen das Gerät · Duell.live() -> Runde läuft */
+(function (w, d) {
+  "use strict";
+  var o, cfg, arena, halves = [], scoreEl = [], banner = [], pts = [0, 0], live = false, timer = null, stats;
+  var COL = ["#2f7df6", "#e8455a"];
+
+  function css() {
+    if (d.getElementById("duellCss")) { return; }
+    var s = d.createElement("style"); s.id = "duellCss";
+    s.textContent =
+      ".du-arena{position:fixed;left:0;top:0;right:0;bottom:0;z-index:200;background:#0d0f1a;color:#fff;overflow:hidden;" +
+      "touch-action:none;-ms-touch-action:none;-webkit-user-select:none;-ms-user-select:none;user-select:none;font-family:inherit}" +
+      ".du-half{position:absolute;left:0;right:0;height:50%;overflow:hidden;box-sizing:border-box;padding:12px 12px 40px}" +
+      ".du-half.s0{bottom:0}.du-half.s1{top:0}.du-arena.two .du-half.s1{transform:rotate(180deg);-webkit-transform:rotate(180deg)}" +
+      ".du-arena.cpu .du-half.s1{padding:40px 12px 12px}" +
+      ".du-bar{position:absolute;left:0;right:0;top:50%;height:52px;margin-top:-26px;z-index:3;background:#161a2b;border-top:2px solid " + COL[1] + ";border-bottom:2px solid " + COL[0] + "}" +
+      ".du-sc{position:absolute;top:6px;font-size:30px;font-weight:800;line-height:36px;width:60px;text-align:center}" +
+      ".du-sc.s0{left:12px;color:" + COL[0] + "}.du-sc.s1{right:12px;color:" + COL[1] + "}" +
+      ".du-arena.two .du-sc.s1{transform:rotate(180deg);-webkit-transform:rotate(180deg)}" +
+      ".du-x{position:absolute;left:50%;top:6px;margin-left:-60px;width:120px;height:38px;border:0;border-radius:19px;background:#2a3048;color:#fff;font-size:15px;font-weight:600;cursor:pointer}" +
+      ".du-ban{position:absolute;left:0;right:0;z-index:2;text-align:center;font-size:22px;font-weight:700;padding:0 16px;pointer-events:none}" +
+      ".du-half.s0 .du-ban{bottom:8px}.du-half.s1 .du-ban{bottom:8px}.du-arena.cpu .du-half.s1 .du-ban{bottom:auto;top:8px}" +
+      ".du-end{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;background:rgba(13,15,26,.92);text-align:center;padding-top:30vh}" +
+      ".du-end p{font-size:28px;font-weight:800;margin:0 0 22px}.du-end button{display:inline-block;margin:6px;min-width:140px;height:46px;border:0;border-radius:23px;font-size:17px;font-weight:700;cursor:pointer}" +
+      ".du-end .go{background:#7cf0ff;color:#0d0f1a}.du-end .no{background:#2a3048;color:#fff}" +
+      ".du-set .du-row{margin:0 0 12px}.du-set .du-row>span{display:block;font-size:14px;margin:0 0 6px;opacity:.75}" +
+      ".du-set .du-ch{display:inline-block;margin:0 6px 6px 0;padding:8px 14px;min-height:40px}";
+    var txt = s.textContent; s.textContent = "";
+    if (s.styleSheet) { s.styleSheet.cssText = txt; } else { s.appendChild(d.createTextNode(txt)); }
+    d.getElementsByTagName("head")[0].appendChild(s);
+    if (w.UI && w.UI.css) { w.UI.css(function (c) { return "html.d-metro .mp-on,html.d-metro .mp-on:active{background:" + c.ac + ";border-color:" + c.ac + ";color:" + c.onac + "}"; }); }
+  }
+
+  function key(k) { return o.game + "." + k; }
+  function chips(name, list, cur) {
+    var h = '<div class="du-row"><span>' + name.label + "</span>", i;
+    for (i = 0; i < list.length; i++) {
+      h += '<button type="button" class="btn du-ch' + (String(list[i][0]) === String(cur) ? " mp-on" : " tonal") + '" data-k="' + name.id + '" data-v="' + list[i][0] + '" aria-pressed="' + (String(list[i][0]) === String(cur)) + '">' + list[i][1] + "</button>";
+    }
+    return h + "</div>";
+  }
+  function drawSetup() {
+    var h = '<div class="du-set">', i, op;
+    h += chips({ id: "mode", label: "Gegner" }, [["two", "Zu zweit (ein Gerät)"], ["cpu", "Gegen Gerät"]], cfg.mode);
+    if (cfg.mode === "cpu" && o.levels) { h += chips({ id: "level", label: "Stärke" }, o.levels, cfg.level); }
+    for (i = 0; i < (o.options || []).length; i++) { op = o.options[i]; h += chips(op, op.values, cfg.opt[op.id]); }
+    if (o.goal) { h += chips({ id: "goal", label: "Punkte zum Sieg" }, o.goal.map(function (g) { return [g, String(g)]; }), cfg.goal); }
+    h += '<div class="ctl c1"><button type="button" class="ac" id="duGo">Los geht’s</button></div>';
+    if (cfg.mode === "cpu") { h += '<p class="muted center" style="font-size:14px;text-align:center">Gegen das Gerät: ' + stats.w + " Siege, " + stats.l + " Niederlagen</p>"; }
+    o.el.innerHTML = h + "</div>";
+    var bs = o.el.getElementsByTagName("button");
+    for (i = 0; i < bs.length; i++) {
+      if (bs[i].getAttribute("data-k")) {
+        bs[i].onclick = function () {
+          var k = this.getAttribute("data-k"), v = this.getAttribute("data-v");
+          if (k === "mode") { cfg.mode = v; } else if (k === "level") { cfg.level = v; } else if (k === "goal") { cfg.goal = +v; } else { cfg.opt[k] = v; }
+          store.set(key("duell"), cfg); drawSetup();
+        };
+      }
+    }
+    d.getElementById("duGo").onclick = open;
+  }
+
+  function open() {
+    var i, h, bar;
+    pts = [0, 0];
+    arena = d.createElement("div"); arena.className = "du-arena " + cfg.mode;
+    for (i = 1; i >= 0; i--) {
+      h = d.createElement("div"); h.className = "du-half s" + i; halves[i] = h;
+      banner[i] = d.createElement("div"); banner[i].className = "du-ban"; h.appendChild(banner[i]);
+      arena.appendChild(h);
+    }
+    bar = d.createElement("div"); bar.className = "du-bar";
+    bar.innerHTML = '<div class="du-sc s1">0</div><button type="button" class="du-x">Beenden</button><div class="du-sc s0">0</div>';
+    arena.appendChild(bar);
+    scoreEl = [bar.getElementsByTagName("div")[1], bar.getElementsByTagName("div")[0]];
+    bar.getElementsByTagName("button")[0].onclick = close;
+    d.body.appendChild(arena);
+    try { if (arena.requestFullscreen) { arena.requestFullscreen(); } } catch (e) {}
+    o.start({ mode: cfg.mode, level: cfg.level, opt: cfg.opt, goal: cfg.goal });
+    countdown();
+  }
+  function close() {
+    live = false; clearTimeout(timer);
+    if (o.stop) { o.stop(); }
+    try { if (d.fullscreenElement && d.exitFullscreen) { d.exitFullscreen(); } } catch (e) {}
+    if (arena && arena.parentNode) { arena.parentNode.removeChild(arena); }
+    arena = null; drawSetup();
+  }
+  function say(seat, t) { if (banner[seat]) { banner[seat].textContent = t || ""; } }
+  function sayBoth(t0, t1) { say(0, t0); say(1, t1 === undefined ? t0 : t1); }
+  function countdown() {
+    var n = 3;
+    live = false;
+    (function step() {
+      if (!arena) { return; }
+      if (n === 0) { sayBoth(""); live = true; o.round(); return; }
+      sayBoth(String(n)); n--; timer = setTimeout(step, 600);
+    })();
+  }
+  function finish(text, winner) {
+    live = false;
+    if (!arena) { return; }
+    scoreEl[0].textContent = pts[0]; scoreEl[1].textContent = pts[1];
+    if (winner !== undefined) {
+      if (cfg.mode === "cpu") { if (winner === 0) { stats.w++; } else { stats.l++; } store.set(key("stats"), stats); }
+      var e = d.createElement("div"); e.className = "du-end";
+      e.innerHTML = "<p>" + (cfg.mode === "cpu" ? (winner === 0 ? "Du gewinnst!" : "Das Gerät gewinnt.") : (winner === 0 ? "Blau" : "Rot") + " gewinnt!") + "</p>" +
+        '<p style="font-size:20px;font-weight:600">' + pts[0] + " : " + pts[1] + "</p>" +
+        '<button type="button" class="go">Nochmal</button><button type="button" class="no">Beenden</button>';
+      arena.appendChild(e);
+      e.getElementsByTagName("button")[0].onclick = function () { arena.removeChild(e); pts = [0, 0]; scoreEl[0].textContent = scoreEl[1].textContent = "0"; sayBoth(""); o.start({ mode: cfg.mode, level: cfg.level, opt: cfg.opt, goal: cfg.goal }); countdown(); };
+      e.getElementsByTagName("button")[1].onclick = close;
+      return;
+    }
+    timer = setTimeout(function () { if (!arena) { return; } sayBoth(""); live = true; o.round(); }, 1400);
+  }
+
+  w.Duell = {
+    init: function (opt) {
+      o = opt; css();
+      stats = store.get(key("stats"), { w: 0, l: 0 });
+      var defOpt = {}, i;
+      for (i = 0; i < (o.options || []).length; i++) { defOpt[o.options[i].id] = o.options[i].def; }
+      cfg = store.get(key("duell"), null) || { mode: "two", level: o.level || "mid", opt: defOpt, goal: o.goalDef || 5 };
+      for (i in defOpt) { if (defOpt.hasOwnProperty(i) && cfg.opt[i] === undefined) { cfg.opt[i] = defOpt[i]; } }
+      drawSetup();
+    },
+    half: function (seat) { return halves[seat]; },
+    cpu: function () { return cfg.mode === "cpu"; },
+    live: function () { return live && !!arena; },
+    say: say,
+    point: function (seat, text, textOther) {
+      if (!live) { return; }
+      live = false; pts[seat]++;
+      var tw = text || (cfg.mode === "cpu" && seat === 1 ? "Punkt für das Gerät" : "Punkt!"), tl = textOther || "Punkt für " + (cfg.mode === "cpu" ? (seat === 1 ? "das Gerät" : "dich") : "die andere Seite");
+      say(seat, tw); say(1 - seat, tl);
+      finish("", pts[seat] >= cfg.goal ? seat : undefined);
+    },
+    none: function (text) { if (!live) { return; } live = false; sayBoth(text || "Kein Punkt"); finish(""); },
+    tap: function (el, fn) {
+      var last = 0;
+      function h(e) {
+        var now = +new Date();
+        if (e.type === "mousedown" && now - last < 600) { return; }
+        if (e.type !== "mousedown") { last = now; }
+        if (e.preventDefault && e.cancelable !== false) { e.preventDefault(); }
+        fn(e);
+      }
+      if (w.PointerEvent) { el.addEventListener("pointerdown", h, false); }
+      else if (w.navigator.msPointerEnabled) { el.addEventListener("MSPointerDown", h, false); }
+      else { el.addEventListener("touchstart", h, false); el.addEventListener("mousedown", h, false); }
+    },
+    colors: COL
+  };
+})(window, document);

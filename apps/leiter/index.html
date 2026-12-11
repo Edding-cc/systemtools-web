@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leiterspiel · edding sytes</title>
+<meta name="description" content="edding sytes – Werkzeuge und Spiele, direkt im Browser.">
+<meta name="theme-color" content="#1F3A5F">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="edding sytes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.stats{display:flex;gap:8px;margin-bottom:10px}
+.stats>div{flex:1;min-width:0;background:var(--surface-2);border-radius:12px;padding:6px 4px;text-align:center}
+.stats b{display:block;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{text-align:center;min-height:1.5em;margin:0 0 8px;font-weight:600}
+.ctl{display:flex;gap:8px;margin-bottom:8px}
+.ctl button{flex:1;min-height:52px;border:0;border-radius:14px;font-size:17px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--text);touch-action:manipulation}
+.ctl button.ac{background:var(--accent);color:var(--on-accent)}
+.ctl button:disabled{opacity:.45;cursor:default}
+.muted{color:var(--muted)}
+
+#ltBoard{position:relative;width:100%;max-width:520px;margin:0 auto 10px;aspect-ratio:1/1}
+.lt-grid{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:12px;overflow:hidden}
+.lt-c{float:left;width:10%;height:10%;position:relative;background:#f4ead2;box-sizing:border-box}.lt-c.alt{background:#e6d6b0}.lt-c.goal{background:#ffd23d}
+.lt-c span{position:absolute;left:3px;top:1px;font-size:10px;font-weight:700;color:#7a6440}
+.lt-svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.lt-ld{stroke:#8a5a2b;stroke-width:1.1;stroke-linecap:round}.lt-rg{stroke:#b07a40;stroke-width:.8;stroke-linecap:round}
+.lt-sl-o{fill:none;stroke:#1d6b8f;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:.85}.lt-sl{fill:none;stroke:#5fd0f2;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.lt-sl-h{fill:#1d6b8f}
+#ltPcs i{position:absolute;width:5.4%;height:5.4%;margin:-2.7% 0 0 -2.7%;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);transition:left .12s,top .12s;box-sizing:border-box}
+#ltPcs i.on{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 1px 3px rgba(0,0,0,.5)}
+#ltPlayers{text-align:center;margin:0 0 8px}.lt-who{display:inline-block;margin:0 4px 6px;padding:4px 10px;border-radius:14px;border:2px solid transparent;font-size:14px}.lt-who.on{font-weight:700}
+.lt-who i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#ltDie{height:56px;text-align:center;margin:0 0 6px}
+.lt-die{display:inline-block;width:52px;height:52px;padding:6px;box-sizing:border-box;background:#fff;border-radius:10px;font-size:0;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.lt-die i{display:inline-block;width:33.3%;height:33.3%;position:relative}.lt-die i.p:after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#1b1b2a}
+#ltNote{text-align:center;min-height:1.4em;margin:0 0 8px;font-size:15px}
+.lt-row{margin:0 0 10px}.lt-row label{margin-right:8px}.lt-row select{margin-right:14px}
+</style>
+<script>var ROOT="../../";</script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/mehrspieler.js"></script>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="iconbtn" href="../../" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 id="title">Leiterspiel</h1>
+    <a class="iconbtn" href="../../einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
+</header>
+<main class="wrap" id="app">
+  <div id="mp"></div>
+  <p class="msg center" id="ltMsg" role="status" style="min-height:1.5em;margin:0 0 8px;font-weight:600;text-align:center"></p>
+  <div id="ltPlayers"></div>
+  <div id="ltBoard" aria-label="Spielbrett"></div>
+  <div id="ltDie"></div>
+  <p id="ltNote"></p>
+  <div class="ctl c2"><button id="ltRoll" class="ac">Würfeln</button><button id="ltNew">Neues Spiel</button></div>
+  <div class="lt-row" id="ltCountRow"><label for="ltCount">Spieler</label><select id="ltCount"></select></div>
+  <div class="lt-row" id="ltOpt"><label for="ltSix">Bei 6 nochmal</label><select id="ltSix"><option value="on">Ja</option><option value="off">Nein</option></select><label for="ltOver">Über 100</label><select id="ltOver"><option value="bounce">zurückprallen</option><option value="stay">stehen bleiben</option></select></div>
+  <p class="muted center" style="font-size:14px;text-align:center" id="ltWins"></p>
+  <p class="muted help" style="font-size:14px">Würfeln (Taste oder Leertaste) – deine Figur zieht von selbst. Am Fuß einer Leiter geht es hinauf, oben auf einer Rutsche hinunter. Wer zuerst genau auf 100 kommt, gewinnt. Online gelten: bei 6 nochmal, über 100 hinaus wird zurückgeprallt.</p>
+</main>
+<script src="leiter.js"></script>
+</body>
+</html>
