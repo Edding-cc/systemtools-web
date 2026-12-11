@@ -153,10 +153,11 @@
     seqs = allSeqs(S, turn, left);
     phase = "move";
     render();
-    if (!seqs.length && !given) {
+    if (!seqs.length && (!given || (mode === "online" && turn === myP() && !quietRoll))) {
       setTimeout(function () { if (phase === "move" && !seqs.length) { commit(); } }, 1400);
     }
   }
+  var quietRoll = false, waiting = false;
   /* nächste mögliche Teilzüge: Präfix eines erlaubten Zuges */
   function nextMoves() {
     var out = [], seen = {}, i, j, ok, m;
@@ -184,7 +185,7 @@
     sel = -1; render();
   }
   function commit() {
-    if (mode === "online" && turn === myP()) { MP.send({ d: dice, m: played.map(function (x) { return [x[0], x[1]]; }) }); }
+    if (mode === "online" && turn === myP()) { MP.send({ m: played.map(function (x) { return [x[0], x[1]]; }), nx: seatOf(3 - turn) }); }
     turn = 3 - turn; phase = "roll"; dice = []; left = []; seqs = []; played = []; sel = -1;
     render(); auto();
   }
@@ -200,7 +201,7 @@
     }
     if (mode !== "online") { if (winner === 1) { score.a += pts; } else { score.b += pts; } store.set("bg.score", score); }
     if (mode === "online") {
-      if (turn === myP()) { MP.send({ d: dice, m: played.map(function (x) { return [x[0], x[1]]; }) }); }
+      if (turn === myP()) { MP.send({ m: played.map(function (x) { return [x[0], x[1]]; }), nx: seatOf(3 - turn) }); }
       MP.end(seatOf(winner));
     }
     render();
@@ -221,7 +222,7 @@
   }
   function remote(dd) {
     var k = 0;
-    roll(dd.d); anim = true;
+    anim = true;
     (function step() {
       if (over) { anim = false; render(); return; }
       if (k >= dd.m.length) { anim = false; turn = 3 - turn; phase = "roll"; dice = []; left = []; seqs = []; played = []; render(); return; }
@@ -232,7 +233,8 @@
     })();
   }
   function replay(dd) {
-    roll(dd.d);
+    if (dd.r) { quietRoll = true; roll(dd.r); quietRoll = false; return; }
+    if (!dd.m || phase !== "move") { return; }
     for (var k = 0; k < dd.m.length && !over; k++) {
       var opts = nextMoves(), mm = null, i;
       for (i = 0; i < opts.length; i++) { if (opts[i][0] === dd.m[k][0] && opts[i][1] === dd.m[k][1]) { mm = opts[i]; } }
@@ -366,7 +368,11 @@
     if (can) { var tg = ms.filter(function (m) { return m[0] === hit; }); var uniq = {}; tg.forEach(function (m) { uniq[m[1]] = m; }); var keys = Object.keys(uniq); if (keys.length === 1) { doMove(uniq[keys[0]]); } }
     render();
   };
-  $("#bgRoll").onclick = function () { if (!locked()) { roll(); } };
+  $("#bgRoll").onclick = function () {
+    if (locked() || phase !== "roll") { return; }
+    if (mode === "online") { if (!waiting) { waiting = true; MP.roll(); } return; }
+    roll();
+  };
   $("#bgUndo").onclick = undo;
   $("#bgDone").onclick = function () { if (!locked() && phase === "move" && !nextMoves().length) { commit(); } };
   $("#bgNew").onclick = newGame;
@@ -385,8 +391,14 @@
       if (c.mode !== mode) { score = c.mode === "online" ? { a: 0, b: 0 } : store.get("bg.score", { a: 0, b: 0 }); }
       mode = c.mode; level = c.level || level; starter = 1;
       size(); newGame();
-      if (mode === "online" && c.moves) { for (k = 0; k < c.moves.length && !over; k++) { if (c.moves[k].d && c.moves[k].d.d) { replay(c.moves[k].d); } } render(); }
+      waiting = false;
+      if (mode === "online" && c.moves) { for (k = 0; k < c.moves.length && !over; k++) { if (c.moves[k].d) { replay(c.moves[k].d); } } render(); }
     },
-    remote: function (dd) { if (mode === "online" && dd && dd.d && turn !== myP()) { remote(dd); } }
+    /* Online würfelt der Server ({r: [a, b]}); Züge kommen als {m: [[von, nach], …], nx} */
+    move: function (dd, p) {
+      if (mode !== "online" || !dd) { return; }
+      if (dd.r) { waiting = false; if (phase === "roll") { roll(dd.r); } return; }
+      if (dd.m && p !== MP.seat() && turn !== myP()) { remote(dd); }
+    }
   });
 })(window, document);

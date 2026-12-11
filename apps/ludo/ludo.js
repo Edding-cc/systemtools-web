@@ -4,9 +4,10 @@
    Regeln: Mit einer 6 eine Figur aufs Startfeld setzen (Pflicht, solange das Startfeld frei ist), eigenes Startfeld räumen,
    nach einer 6 noch einmal würfeln, ohne Figur auf dem Feld bis zu dreimal würfeln. Schlagen auf dem Zielfeld,
    im Haus wird nicht übersprungen. Wer zuerst alle vier Figuren im Haus hat, gewinnt.
-   Gegen das Gerät: 1–3 Gegner; gleiches Gerät: 2–4 Spieler; online: zwei Spieler (Rot gegen Grün).
+   Gegen das Gerät: 1–3 Gegner; gleiches Gerät: 2–4 Spieler, freie Plätze leer oder vom Gerät gespielt; online: 2–4 Spieler per Code
+   (freie Plätze leer oder Computer) bzw. zu zweit gegen Zufall.
    Position einer Figur: -1 = Ausgangsfeld (B), 0–39 Schritte ab dem eigenen Startfeld, 40–43 = Haus.
-   Online wird ein ganzer Zug als Folge {d: Würfel, m: Figur oder -1} geschickt. */
+   Online würfelt der Server ({r: [Wurf]}), gezogen wird mit {m: Figur oder -1, nx: nächster Platz}. */
 (function (w, d) {
   "use strict";
   var NAMES = ["Rot", "Blau", "Grün", "Gelb"], COLORS = ["#e53935", "#1e88e5", "#43a047", "#fdd835"];
@@ -88,93 +89,126 @@
   }
 
   /* ---------- Ablauf ---------- */
-  var myColor = function () { return MP.seat() === MP.first() ? 0 : 2; };
-  var seatOf = function (p) { return p === 0 ? MP.first() : 1 - MP.first(); };
+  /* Farben je nach Spielerzahl: zu zweit gegenüber */
+  function colorsFor(n) { return n <= 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3]; }
+  var onl = { seats: 2, bots: [] }, lc = { humans: 2, fill: "cpu" }, bots = [], waiting = false;
+  var myColor = function () { return active[MP.seat()]; };
+  var seatOf = function (p) { return active.indexOf(p); };
   function isHuman(p) { return human.indexOf(p) >= 0; }
-  function locked() { return over || anim || !isHuman(turn) || (mode === "online" && turn !== myColor()); }
+  /* Darf dieses Gerät gerade für Farbe p handeln? */
+  function actorFor(p) {
+    if (mode !== "online") { return true; }
+    var s = seatOf(p);
+    return s === MP.seat() || (!!onl.bots[s] && MP.controller());
+  }
+  function locked() { return over || anim || waiting || !isHuman(turn) || (mode === "online" && turn !== myColor()); }
   function newGame() {
-    clearTimeout(cpuT);
+    clearTimeout(cpuT); waiting = false;
     pos = [[-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]];
-    if (mode === "online") { active = [0, 2]; human = [myColor()]; }
-    else if (mode === "cpu") { active = count === 1 ? [0, 2] : count === 2 ? [0, 1, 2] : [0, 1, 2, 3]; human = [0]; }
-    else { active = count <= 2 ? [0, 2] : count === 3 ? [0, 1, 2] : [0, 1, 2, 3]; human = active.slice(); }
-    turn = active[0]; die = 0; tries = 0; phase = "roll"; over = false; winner = -1; seq = []; lastMove = null; anim = false;
-    render(); auto();
+    var k;
+    if (mode === "online") {
+      active = colorsFor(onl.seats); human = [myColor()]; bots = [];
+      for (k = 0; k < active.length; k++) { if (onl.bots[k]) { bots.push(active[k]); } }
+    } else if (mode === "cpu") { active = colorsFor(count + 1); human = [0]; bots = active.slice(1); }
+    else {
+      human = colorsFor(lc.humans); active = lc.fill === "cpu" ? [0, 1, 2, 3] : human.slice(); bots = [];
+      for (k = 0; k < active.length; k++) { if (human.indexOf(active[k]) < 0) { bots.push(active[k]); } }
+    }
+    turn = active[mode === "online" ? MP.first() % active.length : 0]; die = 0; tries = 0; phase = "roll"; over = false; winner = -1; seq = []; lastMove = null; anim = false;
+    render(); step();
   }
-  function nextPlayer() {
-    var k = active.indexOf(turn);
-    turn = active[(k + 1) % active.length]; die = 0; tries = 0; phase = "roll";
-  }
-  /* würfeln (dv vorgegeben beim Nachspielen) */
-  function roll(dv, quiet) {
+  function nextColor() { return active[(active.indexOf(turn) + 1) % active.length]; }
+  /* Wurf anwenden */
+  function doRoll(v) {
     if (over || phase !== "roll") { return; }
-    die = dv || (1 + rnd(6)); tries++;
-    var opts = legal(turn, die);
-    if (!opts.length) {
-      if (mode === "online" && !quiet && turn === myColor()) { seq.push({ d: die, m: -1 }); }
+    die = v; tries++;
+    if (!legal(turn, die).length) {
       if (stuckInGoal(turn) && tries < 3 && die !== 6) { phase = "roll"; }       // noch ein Versuch
       else if (die === 6) { phase = "roll"; tries = 0; }
-      else { endTurn(quiet); return; }
-      if (!quiet) { render(); auto(); }
+      else { phase = "pass"; }
+    } else { phase = "move"; }
+  }
+  /* Figur ziehen (m = -1: kein Zug möglich, der Nächste ist dran) */
+  function doPick(m) {
+    if (over) { return; }
+    if (m >= 0) {
+      if (phase !== "move" || legal(turn, die).indexOf(m) < 0) { return; }
+      move(turn, m, die);
+      if (done(turn)) { over = true; winner = turn; phase = "end"; return; }
+      if (die === 6) { phase = "roll"; tries = 0; return; }
+    }
+    turn = nextColor(); die = 0; tries = 0; phase = "roll";
+  }
+  /* Nach jeder Änderung: anzeigen, Gerät/Automatik weiterlaufen lassen */
+  function step(quiet) {
+    if (quiet) { return; }
+    render(); clearTimeout(cpuT);
+    if (over) { finish(); return; }
+    if (mode === "online") { onlineStep(); return; }
+    if (phase === "pass") { cpuT = setTimeout(function () { doPick(-1); step(); }, 700); return; }
+    if (!isHuman(turn)) {
+      cpuT = setTimeout(function () {
+        if (phase === "roll") { doRoll(1 + rnd(6)); } else if (phase === "move") { doPick(choose(turn, die, legal(turn, die))); }
+        step();
+      }, phase === "roll" ? 650 : 550);
       return;
     }
-    phase = "move";
-    if (!quiet) { render(); auto(); }
-    if (opts.length === 1 && isHuman(turn) && !quiet && !(mode === "online" && turn !== myColor())) {
-      setTimeout(function () { if (phase === "move") { pick(opts[0]); } }, 450);
+    if (phase === "move") { var op = legal(turn, die); if (op.length === 1) { cpuT = setTimeout(function () { if (phase === "move") { doPick(op[0]); step(); } }, 450); } }
+  }
+  /* Online: wer am Zug ist, würfelt über den Server; Computer-Plätze steuert der erste anwesende Mensch */
+  function onlineStep() {
+    if (waiting || !actorFor(turn)) { return; }
+    var s = seatOf(turn), bot = !!onl.bots[s], as = bot ? s : null;
+    if (phase === "pass") { sendPick(-1, as); return; }
+    if (bot) {
+      cpuT = setTimeout(function () {
+        if (waiting || over || !actorFor(turn) || seatOf(turn) !== s) { return; }
+        if (phase === "roll") { waiting = true; MP.roll(as); } else if (phase === "move") { sendPick(choose(turn, die, legal(turn, die)), as); }
+      }, 700);
+      return;
     }
+    if (phase === "move") { var op = legal(turn, die); if (op.length === 1) { cpuT = setTimeout(function () { if (phase === "move" && !waiting) { sendPick(op[0], null); } }, 450); } }
   }
-  function pick(i, quiet) {
-    if (phase !== "move" || legal(turn, die).indexOf(i) < 0) { return; }
-    if (mode === "online" && !quiet && turn === myColor()) { seq.push({ d: die, m: i }); }
-    move(turn, i, die);
-    if (done(turn)) { over = true; winner = turn; finish(quiet); if (!quiet) { render(); } return; }
-    if (die === 6) { phase = "roll"; tries = 0; } else { endTurn(quiet); return; }
-    if (!quiet) { render(); auto(); }
+  function sendPick(m, as) {
+    var nx = m >= 0 && die === 6 ? seatOf(turn) : seatOf(nextColor());
+    waiting = true; render();
+    MP.send({ m: m, nx: nx }, as);
   }
-  function endTurn(quiet) {
-    var me = mode === "online" && turn === myColor() && !quiet;
-    nextPlayer();
-    if (me) { MP.send({ s: seq }); seq = []; }
-    if (!quiet) { render(); auto(); }
+  /* Zug vom Server (in Reihenfolge, auch die eigenen) */
+  function serverMove(dd, quiet) {
+    waiting = false;
+    if (!dd) { return; }
+    if (dd.r) { doRoll(dd.r[0]); } else if (dd.m != null) { doPick(dd.m); }
+    step(quiet);
   }
-  function finish(quiet) {
-    if (mode === "cpu" && !quiet) { if (winner === 0) { wins.w++; } else { wins.l++; } store.set("lu.wins", wins); }
-    if (mode === "online") {
-      if (!quiet && turn === myColor()) { MP.send({ s: seq }); seq = []; }
-      MP.end(seatOf(winner));
-    }
+  function userRoll() {
+    if (phase !== "roll" || locked()) { return; }
+    if (mode === "online") { waiting = true; render(); MP.roll(); return; }
+    doRoll(1 + rnd(6)); step();
   }
-  /* Gerät und Nachspielen laufen automatisch */
-  function auto() {
-    clearTimeout(cpuT);
-    if (over || isHuman(turn) || mode === "online") { return; }
-    cpuT = setTimeout(function () {
-      if (phase === "roll") { roll(); }
-      else if (phase === "move") { pick(choose(turn, die, legal(turn, die))); }
-    }, phase === "roll" ? 650 : 550);
+  function userPick(i) {
+    if (phase !== "move" || locked() || legal(turn, die).indexOf(i) < 0) { return; }
+    if (mode === "online") { sendPick(i, null); return; }
+    doPick(i); step();
   }
-  function remoteSeq(list, quiet) {
-    var k = 0;
-    if (quiet) { for (; k < list.length; k++) { roll(list[k].d, true); if (list[k].m >= 0) { pick(list[k].m, true); } } return; }
-    anim = true;
-    (function step() {
-      if (k >= list.length || over) { anim = false; render(); return; }
-      var s = list[k++]; anim = true;
-      roll(s.d, true); render();
-      setTimeout(function () { if (s.m >= 0) { pick(s.m, true); } render(); setTimeout(step, 450); }, 600);
-    })();
+  var finished = false;
+  function finish() {
+    if (finished) { return; }
+    finished = true;
+    if (mode === "cpu") { if (winner === 0) { wins.w++; } else { wins.l++; } store.set("lu.wins", wins); }
+    if (mode === "online") { MP.end(seatOf(winner)); }
   }
   function label(p) {
-    if (mode === "online") { return p === myColor() ? "Du (" + NAMES[p] + ")" : (MP.names()[seatOf(p)] || "Gegner") + " (" + NAMES[p] + ")"; }
+    if (mode === "online") { return p === myColor() ? "Du (" + NAMES[p] + ")" : (onl.bots[seatOf(p)] ? "Computer" : MP.names()[seatOf(p)] || "Gegner") + " (" + NAMES[p] + ")"; }
     if (mode === "cpu") { return p === 0 ? "Du (Rot)" : "Gerät " + NAMES[p]; }
-    return NAMES[p];
+    return NAMES[p] + (isHuman(p) ? "" : " (Gerät)");
   }
   function msg() {
     if (over) { return label(winner) + (winner === 0 && mode === "cpu" || mode === "online" && winner === myColor() ? " – gewonnen!" : " gewinnt!"); }
     var s = label(turn);
-    if (anim || (!isHuman(turn) && mode !== "online")) { return s + (die ? " würfelt " + die : " ist dran …"); }
+    if (anim || !isHuman(turn) || phase === "pass") { return s + (die ? " würfelt " + die : " ist dran …"); }
     if (mode === "online" && turn !== myColor()) { return s + " ist dran …"; }
+    if (waiting) { return s + " …"; }
     if (phase === "roll") { return (mode === "local" ? s + ": " : "") + (tries && die ? "Leider " + die + ". " : "") + (die === 6 && tries === 0 ? "6! Noch einmal würfeln" : "Würfeln") + (tries && stuckInGoal(turn) ? " (Versuch " + (tries + 1) + " von 3)" : ""); }
     return (mode === "local" ? s + ": " : "") + "Eine " + die + " – tippe eine Figur an";
   }
@@ -217,19 +251,19 @@
     $("#luRoll").disabled = !canRoll;
     $("#luWins").textContent = mode === "cpu" ? "Gegen das Gerät: " + wins.w + " Siege, " + wins.l + " Niederlagen" : "";
     $("#luNew").disabled = mode === "online";
-    $("#luCountRow").style.display = mode === "online" ? "none" : "";
-    $("#luCountLbl").textContent = mode === "cpu" ? "Gegner" : "Spieler";
+    $("#luRoll").disabled = !canRoll;
+    $("#luCountRow").style.display = mode === "cpu" ? "" : "none";
   }
   el.onclick = function (e) {
     var t = e.target || e.srcElement;
-    if (t && t.id === "luDie") { if (phase === "roll" && !locked()) { roll(); } return; }
+    if (t && t.id === "luDie") { userRoll(); return; }
     while (t && t !== el && !(t.getAttribute && t.getAttribute("data-i"))) { t = t.parentNode; }
-    if (t && t !== el && !locked()) { pick(+t.getAttribute("data-i")); }
+    if (t && t !== el) { userPick(+t.getAttribute("data-i")); }
   };
-  $("#luRoll").onclick = function () { if (phase === "roll" && !locked()) { roll(); } };
-  $("#luNew").onclick = newGame;
-  $("#luCount").onchange = function () { count = +$("#luCount").value; store.set("lu.count", count); newGame(); };
-  d.addEventListener("keydown", function (e) { var tg = e.target || e.srcElement; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) { return; } if (e.keyCode === 32 && phase === "roll" && !locked()) { roll(); if (e.preventDefault) { e.preventDefault(); } } }, false);
+  $("#luRoll").onclick = userRoll;
+  $("#luNew").onclick = function () { finished = false; newGame(); };
+  $("#luCount").onchange = function () { count = +$("#luCount").value; store.set("lu.count", count); finished = false; newGame(); };
+  d.addEventListener("keydown", function (e) { var tg = e.target || e.srcElement; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) { return; } if (e.keyCode === 32) { userRoll(); if (e.preventDefault) { e.preventDefault(); } } }, false);
   w.addEventListener("resize", function () { if (pos) { render(); } }, false);
   if (w.UI && w.UI.css) {
     w.UI.css(function (c) {
@@ -238,22 +272,35 @@
     });
   }
   function syncCount() {
-    var sel = $("#luCount"), h = "", lo = mode === "cpu" ? 1 : 2, hi = mode === "cpu" ? 3 : 4, i;
+    var sel = $("#luCount"), h = "", lo = 1, hi = 3, i;
     count = Math.max(lo, Math.min(hi, count));
     for (i = lo; i <= hi; i++) { h += '<option value="' + i + '"' + (i === count ? " selected" : "") + ">" + i + "</option>"; }
     sel.innerHTML = h;
   }
 
   MP.init({
-    game: "ludo", title: "Mensch ärgere dich nicht", el: $("#mp"),
+    game: "ludo", title: "Mensch ärgere dich nicht", el: $("#mp"), group: 4,
     levels: [["easy", "Leicht"], ["mid", "Mittel"], ["hard", "Schwer"]], level: "mid",
     start: function (c) {
       var k;
-      mode = c.mode; level = c.level || level;
-      if (mode !== "online") { count = store.get("lu.count", mode === "cpu" ? 3 : 4); syncCount(); }
+      mode = c.mode; level = c.level || level; finished = false;
+      if (mode === "cpu") { count = store.get("lu.count", 3); syncCount(); }
+      if (mode === "local") { lc = { humans: c.humans || 2, fill: c.fill || "none" }; }
+      if (mode === "online") { onl = { seats: c.seats || 2, bots: c.bots || [] }; finished = !!c.over; }
       newGame();
-      if (mode === "online" && c.moves) { for (k = 0; k < c.moves.length; k++) { if (c.moves[k].d && c.moves[k].d.s) { remoteSeq(c.moves[k].d.s, true); } } render(); }
+      if (mode === "online" && c.moves) {
+        for (k = 0; k < c.moves.length; k++) { serverMove(c.moves[k].d, true); }
+        step();
+      }
     },
-    remote: function (dd) { if (mode === "online" && dd && dd.s && turn !== myColor()) { remoteSeq(dd.s); } }
+    move: function (dd, p) { if (mode === "online") { serverMove(dd); } },
+    state: function (r) {
+      if (mode !== "online" || !r.bots) { return; }
+      var ch = false, k;
+      for (k = 0; k < r.bots.length; k++) { if (!!r.bots[k] !== !!onl.bots[k]) { ch = true; } }
+      onl.bots = r.bots; bots = [];
+      for (k = 0; k < active.length; k++) { if (onl.bots[k]) { bots.push(active[k]); } }
+      if (ch || (!waiting && actorFor(turn))) { onlineStep(); }
+    }
   });
 })(window, document);

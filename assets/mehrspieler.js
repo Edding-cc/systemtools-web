@@ -24,7 +24,7 @@
   var API = "/api/mp.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net";
   var server = !!(w.UI && w.UI.onServer && w.XMLHttpRequest);
   var o = null, box = null, st = null, room = 0, seq = 0, timer = 0, busy = false, ended = false, searchStart = 0, sent = 0;
-  var view = "pick", tab = "cpu", sending = 0;
+  var view = "pick", tab = "cpu", sending = 0, delivered = 0;
 
   /* ---------- Hilfen ---------- */
   function ls(k, v) {
@@ -78,7 +78,9 @@
     ".mp-vs{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;margin:0 0 8px}.mp-vs>div{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;padding:6px 8px;border-radius:10px}" +
     ".mp-vs b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp-vs span{font-size:13px;opacity:.8}.mp-vs i{font-style:normal;padding:0 8px;opacity:.6}" +
     ".mp-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}" +
-    ".mp-res{font-size:20px;font-weight:700;margin:0 0 4px}.mp-err{font-size:14px;margin:2px 0}.mp-err:empty{display:none}";
+    ".mp-res{font-size:20px;font-weight:700;margin:0 0 4px}.mp-err{font-size:14px;margin:2px 0}.mp-err:empty{display:none}" +
+    ".mp-opt>span{display:block;font-size:13px;opacity:.75;margin:6px 0 4px}.mp-list{list-style:none;margin:8px 0;padding:0}.mp-list li{padding:6px 10px;margin:0 0 4px;border-radius:10px;border:1px solid rgba(128,128,128,.25)}" +
+    ".mp-list li.mp-free{opacity:.55;font-style:italic}.mp-plist li.on{font-weight:700;border-color:currentColor}";
   function colors(c) {
     return "html.d-metro .mp-on,html.d-metro .mp-on:active{background:" + c.ac + ";border-color:" + c.ac + ";color:" + c.onac + "}" +
       ".mp-vs .on{background:" + c.acs + "}.mp-dot.ok{background:" + c.ok + "}.mp-dot.away{background:" + c.err + "}.mp-err{color:" + c.err + "}" +
@@ -117,6 +119,14 @@
     } else if (tab === "random") {
       h += '<p class="mp-note">Ein zufälliger Gegner, der gerade auch sucht. Gewertet mit Elo-Punkten.</p><div class="mp-sub"><button type="button" class="btn" id="mpSearch">Gegner suchen</button></div>';
     } else {
+      if (o.group) {
+        var fill = ls("mp." + o.game + ".fill") || "cpu", hum = +(ls("mp." + o.game + ".local") || 2), k;
+        h += '<div class="mp-opt"><span>Spieler am selben Gerät</span><div class="mp-sub" id="mpHum">';
+        for (k = 2; k <= o.group; k++) { h += '<button type="button" class="btn' + (hum === k ? " mp-on" : " tonal") + '" data-h="' + k + '">' + k + "</button>"; }
+        h += '</div><span>Freie Plätze (bis ' + o.group + ')</span><div class="mp-sub" id="mpFill">' +
+          '<button type="button" class="btn' + (fill === "none" ? " mp-on" : " tonal") + '" data-f="none">leer lassen</button>' +
+          '<button type="button" class="btn' + (fill === "cpu" ? " mp-on" : " tonal") + '" data-f="cpu">Computer spielt mit</button></div></div>';
+      }
       h += '<div class="mp-sub"><button type="button" class="btn' + (o.active === "local" ? " mp-on" : " tonal") + '" id="mpLocal">Gleiches Gerät</button>' +
         (server ? '<button type="button" class="btn tonal" id="mpCreate">Code erstellen</button><button type="button" class="btn tonal" id="mpJoinShow">Code eingeben</button>' : "") + "</div>" +
         '<div id="mpJoin" style="display:none"><input type="text" class="mp-in" id="mpCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Spielcode">' +
@@ -135,6 +145,10 @@
       };
     }
     on("#mpLocal", function () { startLocal("local"); });
+    if (q("#mpHum")) {
+      q("#mpHum").onclick = function (e) { var b = e.target || e.srcElement, v = b && b.getAttribute && b.getAttribute("data-h"); if (v) { ls("mp." + o.game + ".local", v); startLocal("local"); } };
+      q("#mpFill").onclick = function (e) { var b = e.target || e.srcElement, v = b && b.getAttribute && b.getAttribute("data-f"); if (v) { ls("mp." + o.game + ".fill", v); if (o.active === "local") { startLocal("local"); } else { drawPick(); } } };
+    }
     on("#mpSearch", function () { needName(function () { search(); }); });
     on("#mpCreate", function () { needName(create); });
     on("#mpJoinShow", function () { q("#mpJoin").style.display = ""; q("#mpCode").focus(); });
@@ -143,9 +157,12 @@
   }
   function err(m) { var e = q("#mpErr"); if (e) { e.innerHTML = esc(m); } }
 
+  function groupOpts() { return { humans: +(ls("mp." + o.game + ".local") || 2), fill: ls("mp." + o.game + ".fill") || "cpu", max: o.group || 2 }; }
   function startLocal(mode) {
     leave(); o.active = mode; drawPick();
-    o.start({ mode: mode, level: o.level });
+    var c = { mode: mode, level: o.level };
+    if (o.group && mode === "local") { var g = groupOpts(); c.humans = g.humans; c.fill = g.fill; c.max = g.max; }
+    o.start(c);
   }
 
   /* ---------- Nickname sicherstellen (wie in den Ranglisten) ---------- */
@@ -179,12 +196,14 @@
 
   /* ---------- Online: Raum anlegen, beitreten, suchen ---------- */
   function enter(id) {
-    room = id; seq = 0; st = null; ended = false; sent = 0;
+    room = id; seq = 0; st = null; ended = false; sent = 0; delivered = 0;
     ss("mp." + o.game + ".room", String(id));
     poll();
   }
   function create() {
-    post(API, { a: "create", game: o.game }, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); });
+    var p = { a: "create", game: o.game };
+    if (o.group) { p.seats = o.group; p.fill = groupOpts().fill; }
+    post(API, p, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); });
   }
   function join(code) {
     code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -206,8 +225,10 @@
     clearTimeout(timer);
     if (!room || busy) { timer = setTimeout(poll, 500); return; }
     busy = true;
-    post(API, { a: "state", room: room, since: seq }, function (e, r, status) {
+    var since = o.move ? delivered : seq;
+    post(API, { a: "state", room: room, since: since }, function (e, r, status) {
       busy = false;
+      r && (r._since = since);
       if (e) {
         if (status === 404 || status === 403) { leave(); drawPick(e); return; }
         timer = setTimeout(poll, 3000); return;
@@ -223,8 +244,15 @@
     if (r.status === "waiting") { drawWait(); return; }
     if (!was || was.status === "waiting" || was.room !== r.room) {
       // Spiel beginnt (oder wird nach Neuladen fortgesetzt): alle bisherigen Züge übergeben
-      seq = r.seq; o.active = "online"; ended = false;
-      o.start({ mode: "online", me: r.me, first: r.first, names: r.names, moves: r.moves, kind: r.kind });
+      if (o.move && r._since) {          // Züge fehlen in dieser Antwort: einmal vollständig holen
+        busy = true;
+        post(API, { a: "state", room: room, since: 0 }, function (e2, r2) { busy = false; if (r2) { r2._since = 0; st = was; update(r2); } });
+        return;
+      }
+      seq = r.seq; delivered = r.moves.length; o.active = "online"; ended = false;
+      o.start({ mode: "online", me: r.me, first: r.first, names: r.names, moves: r.moves, kind: r.kind, seats: r.seats, bots: r.bots, group: r.group });
+    } else if (o.move) {
+      deliver(r);
     } else {
       for (i = 0; i < r.moves.length; i++) { if (r.moves[i].p !== r.me) { o.remote(r.moves[i].d); } }
       seq = Math.max(seq, r.seq);
@@ -233,6 +261,28 @@
     if (r.next && r.next !== r.room) { enter(r.next); return; }   // Revanche angenommen
     drawGame();
   }
+
+  /* Spiele mit o.move bekommen jeden Zug genau einmal in Reihenfolge, auch die eigenen und die des Computers */
+  function deliver(r) {
+    var base = r._since || 0, i;
+    for (i = 0; i < r.moves.length; i++) {
+      if (base + i < delivered) { continue; }
+      delivered = base + i + 1;
+      o.move(r.moves[i].d, r.moves[i].p);
+    }
+    seq = Math.max(seq, r.seq);
+  }
+  /* Wer steuert die Computer-Plätze? Der erste anwesende Mensch der Runde */
+  function controller() {
+    if (!st || !st.bots) { return false; }
+    for (var i = 0; i < st.seats; i++) {
+      if (st.bots[i] || st.names[i] == null) { continue; }
+      if (i === st.me) { return true; }
+      if (st.aways[i] != null && st.aways[i] < 20) { return false; }
+    }
+    return false;
+  }
+  function seatName(s) { return st.bots && st.bots[s] ? (st.names[s] ? esc(st.names[s]) + " (Computer)" : "Computer") : esc(st.names[s] || "?"); }
 
   /* ---------- Ansicht: warten ---------- */
   function drawWait() {
@@ -249,6 +299,7 @@
       if (secs > 45) { q("#mpCpu").style.display = ""; q("#mpHint").innerHTML = "Gerade sucht niemand. Du kannst weiter warten oder gegen das Gerät spielen."; }
       return;
     }
+    if (st.group || st.kind === "group") { drawLobby(); return; }
     if (view === "wait") { return; }
     view = "wait";
     var url = joinUrl(st.code);
@@ -269,13 +320,66 @@
       } catch (e) {}
     });
   }
+  /* Lobby einer Runde mit bis zu vier Spielern: Gastgeber startet, wenn genug da sind */
+  function drawLobby() {
+    var url = joinUrl(st.code), host = st.me === 0, n = 0, i, list = "";
+    for (i = 0; i < st.seats; i++) {
+      if (st.names[i]) { n++; list += "<li>" + esc(st.names[i]) + (i === 0 ? " (Gastgeber)" : "") + (i === st.me ? " – du" : "") + "</li>"; }
+      else { list += '<li class="mp-free">frei' + (st.fill === "cpu" ? " – sonst spielt der Computer" : "") + "</li>"; }
+    }
+    if (view !== "lobby") {
+      view = "lobby";
+      box.innerHTML = '<div class="card mp-card"><h3>Runde mit Code</h3><p>Freunde wählen „Gegen Freund → Code eingeben“, scannen den QR-Code oder geben den Code auf der Startseite ein:</p>' +
+        '<div class="mp-code">' + esc(st.code) + '</div><span id="mpQr"></span><ul class="mp-list" id="mpList"></ul><p class="mp-note" id="mpLobbyNote"></p>' +
+        '<div class="mp-sub">' + (host ? '<button type="button" class="btn" id="mpGo">Starten</button>' : "") +
+        '<button type="button" class="btn tonal" id="mpCopy">Link kopieren</button><button type="button" class="btn text" id="mpCancel">' + (host ? "Abbrechen" : "Verlassen") + "</button></div>" +
+        '<p class="mp-err" id="mpErr"></p></div>';
+      on("#mpCancel", function () { post(API, { a: "leave", room: room }, function () {}); leave(); drawPick(); });
+      on("#mpGo", function () { post(API, { a: "go", room: room }, function (e, r) { if (e) { err(e); return; } update(r); }); });
+      on("#mpCopy", function () {
+        var done = function () { q("#mpCopy").innerHTML = "Kopiert"; };
+        if (w.navigator.clipboard && w.navigator.clipboard.writeText) { w.navigator.clipboard.writeText(url).then(done, function () { w.prompt("Link:", url); }); }
+        else { w.prompt("Link:", url); }
+      });
+      withQr(function () {
+        try { var qr = w.qrcode(0, "M"); qr.addData(url); qr.make(); q("#mpQr").innerHTML = '<img class="mp-qr" alt="QR-Code zum Beitreten" src="' + qr.createDataURL(4, 2) + '">'; } catch (e) {}
+      });
+    }
+    q("#mpList").innerHTML = list;
+    q("#mpLobbyNote").innerHTML = host ? (n < 2 ? "Warte auf Mitspieler …" : n + " Spieler sind da. Du kannst starten" + (st.fill === "cpu" && n < st.seats ? " – freie Plätze spielt der Computer." : ".")) : "Warte, bis " + esc(st.names[0]) + " die Runde startet …";
+    if (q("#mpGo")) { q("#mpGo").disabled = n < 2; }
+  }
   function cancel() {
     if (room) { post(API, { a: "cancel", room: room }, function () {}); }
     leave(); drawPick();
   }
 
   /* ---------- Ansicht: laufendes / beendetes Spiel ---------- */
+  function drawGroup() {
+    var done = st.status === "done", h = '<ul class="mp-list mp-plist">', i, away = false;
+    for (i = 0; i < st.seats; i++) {
+      h += '<li class="' + (st.turn === i && !done ? "on" : "") + '">' + (st.bots[i] ? "" : '<span class="mp-dot ' + (i !== st.me && st.aways[i] != null && st.aways[i] > 15 ? "away" : "ok") + '"></span>') +
+        seatName(i) + (i === st.me ? " – du" : "") + "</li>";
+      if (!st.bots[i] && i !== st.me && st.aways[i] != null && st.aways[i] > 60) { away = true; }
+    }
+    h += "</ul>";
+    if (!done) {
+      h += '<p class="mp-note">' + (st.turn === st.me ? "Du bist dran." : seatName(st.turn) + " ist dran …") + "</p>";
+      if (away) { h += '<p class="mp-err">Jemand ist seit über einer Minute weg.</p><div class="mp-sub"><button type="button" class="btn" id="mpClaim">Computer übernimmt</button></div>'; }
+      h += '<div class="mp-sub"><button type="button" class="btn text" id="mpResign">Runde verlassen</button></div>';
+    } else {
+      var res = st.result === "x" ? "Runde beendet" : st.result === "d" ? "Unentschieden" : st.result === String(st.me) ? "Gewonnen!" : st.result != null ? seatName(+st.result) + " gewinnt" : "Runde beendet";
+      if (st.reason === "abbruch") { res = "Runde abgebrochen"; }
+      h += '<p class="mp-res">' + res + '</p><div class="mp-sub"><button type="button" class="btn" id="mpNew">Neue Runde</button></div>';
+    }
+    box.innerHTML = '<div class="card mp-card">' + h + '<p class="mp-err" id="mpErr"></p></div>';
+    view = "game";
+    on("#mpResign", function () { if (w.confirm("Runde verlassen? Der Computer spielt für dich weiter.")) { post(API, { a: "resign", room: room }, function () { leave(); drawPick(); startLocal("cpu"); }); } });
+    on("#mpClaim", function () { post(API, { a: "timeout", room: room }, function (e, r) { if (r) { r._since = delivered; st = r; deliver(r); drawGroup(); if (o.state) { o.state(r); } } }); });
+    on("#mpNew", function () { leave(); drawPick(); });
+  }
   function drawGame() {
+    if (st.group) { drawGroup(); return; }
     var me = st.me, op = 1 - me, done = st.status === "done", h, res = "", turnMe = st.turn === me && !done && st.phase !== "setup";
     var name = function (s) { return esc(st.names[s] || "?") + "</b><span>" + (st.elo[s] != null ? st.elo[s] + " Elo" : "") + "</span>"; };
     h = '<div class="mp-vs"><div class="' + (turnMe ? "on" : "") + '"><b>' + name(me) + '</div><i>gegen</i><div class="' + (!turnMe && !done ? "on" : "") + '">' +
@@ -306,6 +410,22 @@
     on("#mpClaim", function () { post(API, { a: "timeout", room: room }, function (e, r) { if (r) { update(r); } }); });
     on("#mpRematch", function () { post(API, { a: "rematch", room: room }, function (e, r) { if (r) { update(r); } }); });
     on("#mpNew", function () { leave(); drawPick(); });
+  }
+
+  /* Zug oder Wurf an den Server, Antwort sofort ausliefern */
+  function act(p, as) {
+    p.room = room; p.seq = delivered; p.since = delivered;
+    if (as != null && as !== st.me) { p.as = as; }
+    sending++;
+    var since = delivered;
+    post(API, p, function (e, r) {
+      sending--;
+      if (e) { err(e + " – Spiel wird neu geladen"); var id = room; leave(); enter(id); return; }
+      r._since = since; st = r;
+      deliver(r);
+      if (o.state) { o.state(r); }
+      drawGame();
+    });
   }
 
   function leave() {
@@ -340,8 +460,9 @@
       }
       if (typeof onLeave === "function") { onLeave(function () { clearTimeout(timer); }); }   // systemtools common.js
     },
-    send: function (data) {
+    send: function (data, as) {
       if (!room || !st || st.status !== "playing") { return; }
+      if (o.move) { act({ a: "move", data: JSON.stringify(data) }, as); return; }
       var mySeq = seq; seq++; sending++;
       post(API, { a: "move", room: room, seq: mySeq, since: mySeq, data: JSON.stringify(data) }, function (e, r) {
         var i;
@@ -353,6 +474,14 @@
         drawGame();
       });
     },
+    /* Würfeln übernimmt der Server; der Wurf kommt als Zug {r: [..]} über o.move zurück. n = Anzahl Würfel (nur wo erlaubt) */
+    roll: function (as, n) { if (room && st && st.status === "playing") { act({ a: "roll", n: n }, as); } },
+    /* Steuert dieses Gerät die Computer-Plätze der Runde? */
+    controller: controller,
+    seats: function () { return st ? st.seats : 2; },
+    bots: function () { return st ? st.bots : []; },
+    turn: function () { return st ? st.turn : 0; },
+    pending: function () { return sending > 0; },
     setup: function (fleet, cb) {
       if (!room) { return; }
       post(API, { a: "setup", room: room, data: JSON.stringify(fleet) }, function (e, r) {
@@ -367,7 +496,7 @@
       post(API, { a: "end", room: room, winner: winner }, function (e, r) { if (r) { update(r); } });
     },
     online: function () { return !!room && !!st && st.status !== "waiting"; },
-    myTurn: function () { return !!st && st.status === "playing" && st.turn === st.me && st.phase !== "setup"; },
+    myTurn: function () { return !!st && st.status === "playing" && st.turn === st.me && st.phase !== "setup" && !sending; },
     seat: function () { return st ? st.me : 0; },
     first: function () { return st ? st.first : 0; },
     names: function () { return st ? st.names : []; }
