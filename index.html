@@ -15,6 +15,24 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
 <script src="assets/design.js"></script>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+.qrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}.qrow .search{margin:0;flex:1;min-width:0}
+.qrow .iconbtn{flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 14px;min-height:36px;font-size:14px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+html.d-metro .chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* Kachel-Ansicht (Holo, Neutral) */
+#groups.v-grid .tools{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+#groups.v-grid .tool{flex-direction:column;justify-content:center;text-align:center;aspect-ratio:1;padding:10px 6px;gap:8px}
+#groups.v-grid .tool .ic{width:52px;height:52px}#groups.v-grid .tool .ic svg{width:28px;height:28px}
+#groups.v-grid .tool b{font-size:14px;line-height:1.2}#groups.v-grid .tool span{display:none}
+/* Listen-Ansicht in Metro (dort sind Kacheln der Standard) */
+html.d-metro #groups.v-list .tools{grid-template-columns:1fr}
+html.d-metro #groups.v-list .tool{display:flex;align-items:center;gap:14px;aspect-ratio:auto;padding:10px 12px}
+html.d-metro #groups.v-list .tool b{position:static}
+html.d-metro #groups.v-list .tool span{display:block;color:inherit;opacity:.85;font-size:13px}
+</style>
 
 <script>var ROOT="";</script>
 <script src="assets/common.js"></script>
@@ -37,7 +55,11 @@
     <span>Systemtools als App installieren: eigenes Symbol, ohne Browserleiste, auch offline.</span>
     <button class="btn" id="installBtn">Installieren</button>
   </div>
-  <input class="search" id="q" type="search" placeholder="Suchen …" aria-label="Werkzeuge durchsuchen">
+  <div class="qrow">
+    <input class="search" id="q" type="search" placeholder="Suchen …" aria-label="Werkzeuge durchsuchen">
+    <button type="button" class="iconbtn" id="viewBtn" aria-label="Ansicht wechseln"></button>
+  </div>
+  <div class="chips" id="flt" role="group" aria-label="Filter"></div>
   <div id="groups"></div>
   <p class="muted" id="noHit" hidden>Kein Werkzeug gefunden.</p>
   <div id="nopeBox">
@@ -87,10 +109,40 @@ const setArea = (a, push) => {
 };
 $("#areas").onclick = e => { const a = e.target.closest("a[data-a]"); if (!a) return; e.preventDefault(); setArea(a.dataset.a, true); };
 
+/* Filter: online zu zweit, mit Rangliste (beides nur auf dem edding-Server), ohne Internet */
+const ONLINE = ["tictactoe", "vierreihe", "reversi", "schach", "schiffe"];
+const RANKED = ["2048", "codeknacken", "farbfolge", "flattervogel", "fuenfwuerfel", "kopfrechnen", "mauerbrecher", "memory", "minesweeper", "reaktion", "schiebepuzzle", "snake", "solitaer", "sudoku", "tetris"];
+const NEEDS_NET = ["speedtest", "netzwerk", "transkription", "social", "datenvolumen"];
+const FILTERS = [
+  { id: "alle", label: "Alle", ok: () => true },
+  { id: "online", label: "Online zu zweit", ok: t => ONLINE.includes(t.id), server: true },
+  { id: "rang", label: "Mit Rangliste", ok: t => RANKED.includes(t.id), server: true },
+  { id: "offline", label: "Ohne Internet", ok: t => !NEEDS_NET.includes(t.id) }
+].filter(f => !f.server || (window.UI && UI.onServer));
+let flt = store.get("home.filter", "alle");
+if (!FILTERS.some(f => f.id === flt)) flt = "alle";
+const drawFilters = () => { $("#flt").innerHTML = FILTERS.map(f => `<button type="button" data-f="${f.id}" aria-pressed="${f.id === flt}">${f.label}</button>`).join(""); };
+$("#flt").onclick = e => { const b = e.target.closest("button[data-f]"); if (!b) return; flt = b.dataset.f; store.set("home.filter", flt); drawFilters(); draw($("#q").value); };
+drawFilters();
+/* Ansicht: Liste oder Kacheln. Metro zeigt von sich aus Kacheln, die anderen Designs eine Liste. */
+const ICON_GRID = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>';
+const ICON_LIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+const metro = () => document.documentElement.classList.contains("d-metro");
+let view = store.get("home.view", "");
+const applyView = () => {
+  const v = view || (metro() ? "grid" : "list");
+  $("#groups").className = v === "grid" && !metro() ? "v-grid" : v === "list" && metro() ? "v-list" : "";
+  $("#viewBtn").innerHTML = v === "grid" ? ICON_LIST : ICON_GRID;
+  $("#viewBtn").setAttribute("aria-label", v === "grid" ? "Als Liste anzeigen" : "Als Kacheln anzeigen");
+};
+$("#viewBtn").onclick = () => { view = (view || (metro() ? "grid" : "list")) === "grid" ? "list" : "grid"; store.set("home.view", view); applyView(); };
+applyView();
+
 const box = $("#groups");
 const draw = q => {
   q = q.trim().toLowerCase();
-  const hits = TOOLS.filter(t => q ? (t.title + " " + t.desc).toLowerCase().includes(q) : areaOf(t.group) === area);
+  const f = FILTERS.find(x => x.id === flt) || FILTERS[0];
+  const hits = TOOLS.filter(t => (q ? (t.title + " " + t.desc).toLowerCase().includes(q) : areaOf(t.group) === area) && f.ok(t));
   box.innerHTML = GROUPS.map(g => {
     const items = hits.filter(t => t.group === g);
     if (!items.length) return "";
