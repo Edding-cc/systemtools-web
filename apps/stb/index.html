@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shut the Box · edding sytes</title>
+<meta name="description" content="edding sytes – Werkzeuge und Spiele, direkt im Browser.">
+<meta name="theme-color" content="#1F3A5F">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="edding sytes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.stats{display:flex;gap:8px;margin-bottom:10px}
+.stats>div{flex:1;min-width:0;background:var(--surface-2);border-radius:12px;padding:6px 4px;text-align:center}
+.stats b{display:block;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{text-align:center;min-height:1.5em;margin:0 0 8px;font-weight:600}
+.ctl{display:flex;gap:8px;margin-bottom:8px}
+.ctl button{flex:1;min-height:52px;border:0;border-radius:14px;font-size:17px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--text);touch-action:manipulation}
+.ctl button.ac{background:var(--accent);color:var(--on-accent)}
+.ctl button:disabled{opacity:.45;cursor:default}
+.muted{color:var(--muted)}
+.stb-row{margin:0 0 12px}.stb-row>span{display:block;font-size:14px;margin:0 0 6px;opacity:.75}.stb-ch{display:inline-block;margin:0 6px 6px 0;padding:8px 14px;min-height:40px}
+.stb-warn{color:var(--danger,#e8455a);font-weight:600}
+#stbTiles{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:6px 0 14px}#stbTiles.many{grid-template-columns:repeat(6,1fr)}
+#stbTiles button{height:64px;border:0;border-radius:10px 10px 4px 4px;font-size:24px;font-weight:800;cursor:pointer;background:#e9c98f;color:#4a2d0c;box-shadow:inset 0 -5px 0 #b98d4a;font-family:inherit;padding:0}
+#stbTiles button.sel{background:#7cf0ff;color:#0d2a33;box-shadow:inset 0 -5px 0 #3bb3c4;transform:translateY(-4px)}
+#stbTiles button.down{background:var(--surface-2);box-shadow:none;cursor:default;opacity:.5}
+#stbTiles button:disabled{cursor:default}
+#stbDice{min-height:62px;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 8px;flex-wrap:wrap}
+.stb-die{display:inline-grid;grid-template-columns:repeat(3,1fr);width:52px;height:52px;padding:6px;box-sizing:border-box;background:#fff;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.stb-die i{display:block;margin:auto;width:9px;height:9px;border-radius:50%}.stb-die i.p{background:#1b1b2a}
+.stb-sum{font-size:26px}.stb-chosen{font-size:15px;opacity:.75}
+#stbMsg{text-align:center;font-weight:600;min-height:1.5em;margin:0 0 10px}#stbWho{text-align:center;font-size:14px;opacity:.75;margin:0 0 6px;min-height:1em}
+.stb-tab{width:100%;border-collapse:collapse;margin:10px 0}.stb-tab th,.stb-tab td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--border)}.stb-tab tr.on td{font-weight:700}
+.stb-tab th:not(:first-child),.stb-tab td:not(:first-child){text-align:right}
+</style>
+<script>var ROOT="../../";</script>
+<script src="../../assets/common.js"></script>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="iconbtn" href="../../" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 id="title">Shut the Box</h1>
+    <a class="iconbtn" href="../../einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
+</header>
+<main class="wrap" id="app">
+  <div id="stbSetup"></div>
+  <div id="stbGame" style="display:none">
+    <p id="stbWho"></p>
+    <div id="stbTiles"></div>
+    <div id="stbDice"></div>
+    <p id="stbMsg" role="status"></p>
+    <div class="ctl c1"><button type="button" class="ac" id="stbRoll">Würfeln</button><button type="button" class="ac" id="stbFlip" style="display:none">Klappen umlegen</button><button type="button" class="ac" id="stbNext" style="display:none">Weiter</button><button type="button" class="ac" id="stbAgain" style="display:none">Nochmal</button></div>
+    <div id="stbScores"></div>
+    <div class="ctl c1"><button type="button" class="tonal" id="stbSet">Einstellungen</button></div>
+  </div>
+  <p class="muted help" style="font-size:14px">Würfle und lege Klappen um, deren Summe genau dem Wurf entspricht (bei 8 z. B. die 8, oder 5 + 3, oder 1 + 3 + 4). Geht nichts mehr, zählen die offenen Klappen als Punkte. Wenige Punkte sind gut – schaffst du alle, ist die Box geschlossen.</p>
+</main>
+<script src="stb.js"></script>
+</body>
+</html>

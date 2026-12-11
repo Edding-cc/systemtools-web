@@ -110,7 +110,7 @@ const setArea = (a, push) => {
 $("#areas").onclick = e => { const a = e.target.closest("a[data-a]"); if (!a) return; e.preventDefault(); setArea(a.dataset.a, true); };
 
 /* Filter: online zu zweit, mit Rangliste (beides nur auf dem edding-Server), ohne Internet */
-const ONLINE = ["backgammon", "ludo", "kaesekaestchen", "mancala", "ultimate", "werwolf", "tictactoe", "vierreihe", "reversi", "schach", "schiffe"];
+const ONLINE = ["leiter", "ssp", "backgammon", "ludo", "kaesekaestchen", "mancala", "ultimate", "werwolf", "tictactoe", "vierreihe", "reversi", "schach", "schiffe"];
 const RANKED = ["asteroiden", "bubbles", "2048", "codeknacken", "farbfolge", "flattervogel", "fuenfwuerfel", "kopfrechnen", "mauerbrecher", "memory", "minesweeper", "reaktion", "schiebepuzzle", "snake", "solitaer", "sudoku", "tetris"];
 const NEEDS_NET = ["speedtest", "netzwerk", "transkription", "social", "datenvolumen"];
 const FILTERS = [
