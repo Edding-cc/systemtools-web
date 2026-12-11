@@ -135,7 +135,7 @@
       };
     }
     on("#mpLocal", function () { startLocal("local"); });
-    on("#mpSearch", function () { needName(search); });
+    on("#mpSearch", function () { needName(function () { search(); }); });
     on("#mpCreate", function () { needName(create); });
     on("#mpJoinShow", function () { q("#mpJoin").style.display = ""; q("#mpCode").focus(); });
     on("#mpJoinGo", function () { needName(function () { join(q("#mpCode").value); }); });
@@ -195,9 +195,11 @@
       enter(r.room);
     });
   }
-  function search() {
+  function search(want) {
     searchStart = +new Date();
-    post(API, { a: "random", game: o.game }, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); });
+    var p = { a: "random", game: o.game };
+    if (typeof want === "number" && want > 0) { p.want = want; }      // aus einem Hinweis: genau dieser Suche beitreten
+    post(API, p, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); });
   }
 
   function poll() {
@@ -313,6 +315,8 @@
 
   /* ---------- Schnittstelle für die Spiele ---------- */
   w.MP = {
+    /* läuft gerade eine Online-Runde, Suche oder Wartezeit? (für die Hinweise in live.js) */
+    busy: function () { return !!room && !(st && st.status === "done"); },
     init: function (opts) {
       o = opts; box = opts.el; ensureCss();
       box.className = (box.className ? box.className + " " : "") + "mp";
@@ -320,7 +324,12 @@
       tab = ls("mp." + o.game + ".tab") || "cpu";
       if (tab !== "cpu" && tab !== "friend" && !(tab === "random" && server)) { tab = "cpu"; }
       var m = /[?&]raum=([A-Za-z0-9]{6})/.exec(w.location.search), saved = ss("mp." + o.game + ".room");
-      if (m && server) {
+      var z = /[?&]zufall=(\d+)/.exec(w.location.search);
+      if (z && server && !saved) {
+        // aus dem Hinweis „… sucht einen Gegner“: direkt dieser Suche beitreten
+        if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
+        tab = "random"; drawPick(); startLocal("cpu"); needName(function () { search(parseInt(z[1], 10)); });
+      } else if (m && server) {
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
         tab = "friend"; drawPick(); startLocal("cpu"); needName(function () { join(m[1]); });
       } else if (saved && server && ls("lb.token")) {

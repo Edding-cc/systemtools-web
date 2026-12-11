@@ -10,6 +10,9 @@
   "use strict";
   var API = "/api/ww.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net";
   var server = !!(w.UI && w.UI.onServer && w.XMLHttpRequest);
+  var helperBusy = function () { return false; };
+  /* für live.js: keine Hinweise auf Spielersuche, solange man in einer Werwolf-Runde ist */
+  w.WW = { busy: function () { return !!gid || helperBusy(); } };
   var box = $("#ww"), v = null, gid = 0, timer = 0, busy = false, chatId = 0, chat = [], chatCh = "dorf", lastStep = "", reveal = false, pickSel = [], cfgTimer = 0;
   var ROLES = [
     ["wolf", "Werwolf", "Wacht nachts mit dem Rudel auf und sucht ein Opfer aus."],
@@ -566,6 +569,7 @@
   /* ---------- Spielleiter-Hilfe auf einem Gerät (ohne Server) ---------- */
   var Helper = (function () {
     var S = null;
+    helperBusy = function () { var h = box.getElementsByTagName("h2")[0]; return !!(S && S.phase && S.phase !== "setup" && h && h.textContent === "Spielleiter-Hilfe"); };
     function load() { try { S = JSON.parse(ls("ww.helper") || "null"); } catch (e) { S = null; } }
     function save() { ls("ww.helper", JSON.stringify(S)); }
     function fresh() { return { names: [], roles: suggest(8), custom: [], phase: "setup", p: [], n: 1, step: 0, heal: true, poison: true, seen: {}, voice: true, lastProtect: null }; }
