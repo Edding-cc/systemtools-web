@@ -6,7 +6,7 @@
   var LADDERS = { 3: 22, 8: 30, 20: 41, 28: 76, 37: 58, 50: 69, 63: 81, 71: 92 };
   var SLIDES = { 17: 7, 34: 12, 47: 26, 54: 35, 66: 45, 79: 59, 86: 52, 88: 67, 95: 74, 99: 80 };
   var COLORS = ["#e8455a", "#2f7df6", "#22b573", "#f2b822"], NAMES = ["Rot", "Blau", "Grün", "Gelb"];
-  var mode = "cpu", bots = 1, count = store.get("lt.count", 2), rules = store.get("lt.rules", { six: "on", over: "bounce" });
+  var mode = "cpu", bots = 1, rules = store.get("lt.rules", { six: "on", over: "bounce" });
   var wins = store.get("lt.wins", { w: 0, l: 0 });
   var pos, players, turn, die, phase, over, winner, seq, anim = false, timer = null, lastNote = "";
 
@@ -55,15 +55,22 @@
   }
 
   /* ---------- Ablauf ---------- */
-  var myIdx = function () { return MP.seat() === MP.first() ? 0 : 1; };
-  var seatOf = function (p) { return p === 0 ? MP.first() : 1 - MP.first(); };
-  function isHuman(p) { return mode === "local" || (mode === "cpu" && p === 0) || (mode === "online" && p === myIdx()); }
+  var onl = { seats: 2, bots: [] }, lc = { humans: 2, fill: "none" }, waiting = false;
+  var myIdx = function () { return MP.seat(); };
+  var seatOf = function (p) { return p; };              // online: Platz = Farbe
+  function isBot(p) {
+    if (mode === "online") { return !!onl.bots[p]; }
+    if (mode === "cpu") { return p > 0; }
+    return p >= lc.humans;
+  }
+  function isHuman(p) { return mode === "online" ? p === myIdx() : !isBot(p); }
+  function actorFor(p) { return mode !== "online" || p === myIdx() || (isBot(p) && MP.controller()); }
   function newGame() {
-    clearTimeout(timer); clearTimeout(rTimer); queue = []; anim = false;
-    var n = mode === "online" ? 2 : mode === "cpu" ? bots + 1 : count, k;
+    clearTimeout(timer); clearTimeout(rTimer); queue = []; anim = false; waiting = false;
+    var n = mode === "online" ? onl.seats : mode === "cpu" ? bots + 1 : (lc.fill === "cpu" ? 4 : lc.humans), k;
     players = []; pos = [];
     for (k = 0; k < n; k++) { players.push(k); pos.push(0); }
-    turn = 0; die = 0; phase = "roll"; over = false; winner = -1; seq = []; lastNote = "";
+    turn = mode === "online" ? MP.first() % n : 0; die = 0; phase = "roll"; over = false; winner = -1; lastNote = "";
     render(); auto();
   }
   function curRules() { return mode === "online" ? { six: "on", over: "bounce" } : rules; }
@@ -71,7 +78,6 @@
   function roll(dv, quiet) {
     if (over || phase !== "roll" || anim) { return; }
     die = dv || (1 + rnd(6));
-    if (mode === "online" && !quiet && turn === myIdx()) { seq.push(die); }
     var from = pos[turn], to = from + die, R = curRules(), steps = [], k;
     if (to > 100) { to = R.over === "bounce" ? 200 - to : from; }
     if (to !== from) {
@@ -89,45 +95,56 @@
     })();
   }
   function after(quiet) {
-    var me = mode === "online" && turn === myIdx() && !quiet;
     if (pos[turn] === 100) {
       over = true; winner = turn; phase = "end";
       if (mode === "cpu" && !quiet) { if (winner === 0) { wins.w++; } else { wins.l++; } store.set("lt.wins", wins); }
-      if (mode === "online") { if (me) { MP.send({ s: seq }); seq = []; } MP.end(seatOf(winner)); }
+      if (mode === "online") { MP.end(winner); }
       if (!quiet) { render(); }
       return;
     }
     if (die === 6 && curRules().six === "on") { phase = "roll"; if (!quiet) { lastNote = (lastNote ? lastNote + " · " : "") + "6 – nochmal würfeln"; } }
-    else {
-      phase = "roll"; turn = (turn + 1) % players.length;
-      if (me) { MP.send({ s: seq }); seq = []; }
-    }
-    if (!quiet) { render(); auto(); }
+    else if (mode === "online") { phase = "pass"; }          // Weitergeben schickt der Würfelnde an den Server
+    else { phase = "roll"; turn = (turn + 1) % players.length; }
+    if (!quiet) { render(); auto(); pump(); }
   }
+  /* Gerät, Weitergeben und Computer-Plätze laufen automatisch */
   function auto() {
     clearTimeout(timer);
-    if (over || mode === "online" || isHuman(turn)) { return; }
+    if (over || anim) { return; }
+    if (mode === "online") {
+      if (waiting || !actorFor(turn)) { return; }
+      var as = isBot(turn) ? turn : null;
+      if (phase === "pass") { waiting = true; MP.send({ e: 1, nx: (turn + 1) % players.length }, as); return; }
+      if (as !== null && phase === "roll") { timer = setTimeout(function () { if (!waiting && phase === "roll" && actorFor(turn)) { waiting = true; MP.roll(as); } }, 700); }
+      return;
+    }
+    if (isHuman(turn)) { return; }
     timer = setTimeout(function () { roll(); }, 700);
   }
-  /* Würfe des Gegners der Reihe nach abspielen (eigene Warteschlange, damit nichts verloren geht) */
+  /* Züge vom Server der Reihe nach abspielen (während einer Animation warten sie) */
   var queue = [], rTimer = null;
-  function remoteSeq(list, quiet) {
-    var k;
-    if (quiet) { for (k = 0; k < list.length; k++) { roll(list[k], true); } return; }
-    for (k = 0; k < list.length; k++) { queue.push(list[k]); }
-    pump();
+  function serverMove(dd, quiet) {
+    if (!dd) { return; }
+    if (quiet) { apply(dd, true); return; }
+    queue.push(dd); pump();
+  }
+  function apply(dd, quiet) {
+    waiting = false;
+    if (dd.r) { roll(dd.r[0], quiet); }
+    else if (dd.e) { if (phase === "pass") { phase = "roll"; turn = (turn + 1) % players.length; } if (!quiet) { render(); auto(); } }
   }
   function pump() {
     clearTimeout(rTimer);
     if (!queue.length) { return; }
-    if (anim || phase !== "roll") { rTimer = setTimeout(pump, 150); return; }
-    roll(queue.shift()); rTimer = setTimeout(pump, 200);
+    if (anim) { rTimer = setTimeout(pump, 150); return; }
+    apply(queue.shift(), false);
+    if (queue.length) { rTimer = setTimeout(pump, 50); }
   }
   /* ---------- Anzeige ---------- */
   function who(p) {
-    if (mode === "online") { return p === myIdx() ? "Du" : MP.names()[seatOf(p)] || "Gegner"; }
+    if (mode === "online") { return p === myIdx() ? "Du" : isBot(p) ? "Computer" : MP.names()[p] || "Gegner"; }
     if (mode === "cpu") { return p === 0 ? "Du" : (bots === 1 ? "Gerät" : "Gerät " + p); }
-    return NAMES[p];
+    return NAMES[p] + (isBot(p) ? " (Gerät)" : "");
   }
   function renderPieces() {
     var h = "", k, c, here, idx, j, off;
@@ -141,7 +158,7 @@
   }
   var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   function render() {
-    var k, h = "", can = !over && phase === "roll" && !anim && isHuman(turn);
+    var k, h = "", can = !over && phase === "roll" && !anim && !waiting && isHuman(turn);
     renderPieces();
     for (k = 0; k < players.length; k++) {
       h += '<span class="lt-who' + (k === turn && !over ? " on" : "") + '"><i style="background:' + COLORS[k] + '"></i>' + esc(who(k)) + " · " + (pos[k] || "Start") + "</span>";
@@ -151,24 +168,24 @@
     if (die) { dh = '<span class="lt-die">'; for (k = 0; k < 9; k++) { dh += "<i" + (PIPS[die].indexOf(k) >= 0 ? ' class="p"' : "") + "></i>"; } dh += "</span>"; }
     $("#ltDie").innerHTML = dh;
     $("#ltMsg").textContent = over ? (mode === "local" ? NAMES[winner] + " gewinnt!" : winner === (mode === "online" ? myIdx() : 0) ? "Du gewinnst!" : who(winner) + " gewinnt.") :
-      (isHuman(turn) ? (mode === "local" ? NAMES[turn] + " ist dran" : "Du bist dran") : mode === "online" ? "Warte auf den Gegner …" : who(turn) + " ist dran");
+      (isHuman(turn) ? (mode === "local" ? NAMES[turn] + " ist dran" : "Du bist dran") : who(turn) + " ist dran …");
     $("#ltNote").textContent = lastNote;
     $("#ltRoll").disabled = !can;
     $("#ltNew").style.display = mode === "online" ? "none" : ""; $("#ltNew").parentNode.className = mode === "online" ? "ctl c1" : "ctl c2";
     $("#ltOpt").style.display = mode === "online" ? "none" : "";
-    $("#ltCountRow").style.display = mode === "local" ? "" : "none";
     $("#ltWins").textContent = mode === "cpu" ? "Gegen das Gerät: " + wins.w + " Siege, " + wins.l + " Niederlagen" : "";
   }
   function syncOpts() {
     var h = "", i;
-    for (i = 2; i <= 4; i++) { h += '<option value="' + i + '"' + (i === count ? " selected" : "") + ">" + i + "</option>"; }
-    $("#ltCount").innerHTML = h;
     $("#ltSix").value = rules.six; $("#ltOver").value = rules.over;
   }
 
-  $("#ltRoll").onclick = function () { if (!over && phase === "roll" && !anim && isHuman(turn)) { roll(); } };
+  $("#ltRoll").onclick = function () {
+    if (over || phase !== "roll" || anim || waiting || !isHuman(turn)) { return; }
+    if (mode === "online") { if (turn === myIdx()) { waiting = true; render(); MP.roll(); } return; }
+    roll();
+  };
   $("#ltNew").onclick = newGame;
-  $("#ltCount").onchange = function () { count = +$("#ltCount").value; store.set("lt.count", count); newGame(); };
   $("#ltSix").onchange = function () { rules.six = $("#ltSix").value; store.set("lt.rules", rules); };
   $("#ltOver").onchange = function () { rules.over = $("#ltOver").value; store.set("lt.rules", rules); };
   d.addEventListener("keydown", function (e) { var tg = e.target || e.srcElement; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) { return; } if (e.keyCode === 32) { $("#ltRoll").onclick(); if (e.preventDefault) { e.preventDefault(); } } }, false);
@@ -178,14 +195,23 @@
 
   drawBoard(); syncOpts();
   MP.init({
-    game: "leiter", title: "Leiterspiel", el: $("#mp"),
+    game: "leiter", title: "Leiterspiel", el: $("#mp"), group: 4,
     levels: [["1", "1 Gerät"], ["2", "2 Geräte"], ["3", "3 Geräte"]], level: "1",
     start: function (c) {
       var k;
       mode = c.mode; if (mode === "cpu") { bots = +(c.level || 1) || 1; }
+      if (mode === "local") { lc = { humans: c.humans || 2, fill: c.fill || "none" }; }
+      if (mode === "online") { onl = { seats: c.seats || 2, bots: c.bots || [] }; }
       newGame();
-      if (mode === "online" && c.moves) { for (k = 0; k < c.moves.length; k++) { if (c.moves[k].d && c.moves[k].d.s) { remoteSeq(c.moves[k].d.s, true); } } lastNote = ""; render(); }
+      if (mode === "online" && c.moves) { for (k = 0; k < c.moves.length; k++) { serverMove(c.moves[k].d, true); } lastNote = ""; render(); auto(); }
     },
-    remote: function (dd) { if (mode === "online" && dd && dd.s && turn !== myIdx()) { remoteSeq(dd.s); } }
+    move: function (dd) { if (mode === "online") { serverMove(dd); } },
+    state: function (r) {
+      if (mode !== "online" || !r.bots) { return; }
+      var ch = false, k;
+      for (k = 0; k < r.bots.length; k++) { if (!!r.bots[k] !== !!onl.bots[k]) { ch = true; } }
+      onl.bots = r.bots;
+      if (ch && !waiting && !anim) { render(); auto(); }
+    }
   });
 })(window, document);

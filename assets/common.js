@@ -466,3 +466,27 @@ function initFs() {
   if (m && window.ResizeObserver) { let q = 0; new ResizeObserver(() => { cancelAnimationFrame(q); q = requestAnimationFrame(centerFs); }).observe(m); }
 }
 if (document.body) initFs(); else addEventListener("DOMContentLoaded", initFs);
+
+/* ---------- Favoriten ----------
+   Apps und Tools lassen sich mit dem Stern als Favorit markieren (Schlüssel st.fav, nur in diesem Browser).
+   Auf der Startseite stehen Favoriten oben; auf jeder App-/Tool-Seite gibt es den Stern in der Kopfzeile. */
+const favList = () => { const f = store.get("fav", []); return Array.isArray(f) ? f : []; };
+const isFav = id => favList().includes(id);
+function toggleFav(id) {
+  const f = favList(), i = f.indexOf(id);
+  if (i >= 0) f.splice(i, 1); else f.push(id);
+  store.set("fav", f);
+  return i < 0;
+}
+const STAR = on => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`;
+function initFavBtn() {
+  const m = /\/(apps|tools)\/([^/]+)\/(index\.html)?$/.exec(location.pathname), hd = $("header.top .wrap");
+  if (!m || !hd || ROOT !== "../../" || $("#favBtn")) return;
+  const id = decodeURIComponent(m[2]), b = document.createElement("button");
+  b.className = "iconbtn fav-btn"; b.id = "favBtn";
+  const upd = () => { const on = isFav(id); b.innerHTML = STAR(on); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.title = b.ariaLabel = on ? "Aus Favoriten entfernen" : "Als Favorit markieren"; b.setAttribute("aria-label", b.title); };
+  b.onclick = () => { toast(toggleFav(id) ? "Zu den Favoriten hinzugefügt" : "Aus den Favoriten entfernt"); upd(); };
+  upd();
+  hd.insertBefore(b, $("#fsBtn") || hd.querySelector('a[href$="einstellungen/"]'));
+}
+if (document.body) initFavBtn(); else addEventListener("DOMContentLoaded", initFavBtn);
