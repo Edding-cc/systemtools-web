@@ -1,7 +1,7 @@
-/* Service Worker: macht Systemtools installierbar und offline nutzbar.
+/* Service Worker: macht edding sytes installierbar und offline nutzbar.
    Eigene Dateien: erst Netz, bei Fehler aus dem Cache (Updates kommen sofort an).
    Fremde Adressen (CDN, Sprachmodelle, Speedtest, IP-Abfrage) werden nicht angefasst. */
-const CACHE = "st-app-v8";
+const CACHE = "st-app-v10";
 const PRECACHE = [
   "./",
   "einstellungen/",
@@ -43,6 +43,10 @@ const PRECACHE = [
   "apps/prozent/",
   "apps/reaktion/",
   "apps/reversi/",
+  "apps/asteroiden/",
+  "apps/asteroiden/asteroiden.js",
+  "apps/bubbles/",
+  "apps/bubbles/bubbles.js",
   "apps/schach/",
   "apps/schach/schach.js",
   "apps/schiffe/",

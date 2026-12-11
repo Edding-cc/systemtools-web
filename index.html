@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Systemtools</title>
-<meta name="description" content="Systemtools – Werkzeuge für dein Gerät, direkt im Browser.">
+<title>edding sytes</title>
+<meta name="description" content="edding sytes – Werkzeuge und Spiele, direkt im Browser.">
 <meta name="theme-color" content="#1F3A5F">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Systemtools">
+<meta name="apple-mobile-web-app-title" content="edding sytes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%239FABBC'/%3E%3Cpath d='M30 10a8 8 0 0 0-7.6 10.4L11 31.8a3 3 0 0 0 4.2 4.2l11.4-11.4A8 8 0 0 0 37 17l-5 5-4-1-1-4 5-5a8 8 0 0 0-2-2z' fill='%231F3A5F'/%3E%3C/svg%3E">
 <script src="assets/design.js"></script>
@@ -41,7 +41,7 @@ html.d-metro #groups.v-list .tool span{display:block;color:inherit;opacity:.85;f
 <header class="top" id="top">
   <div class="wrap">
     <a class="iconbtn" id="homeBtn" href="/" aria-label="Zurück zur edding-Startseite" title="edding-Startseite" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
-    <h1 id="title">Systemtools</h1>
+    <h1 id="title">edding sytes</h1>
     <a class="iconbtn" href="einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   </div>
 </header>
@@ -52,7 +52,7 @@ html.d-metro #groups.v-list .tool span{display:block;color:inherit;opacity:.85;f
   </nav>
   <p class="sub" id="areaSub">Werkzeuge für dein System, direkt im Browser</p>
   <div class="card row" id="installCard" style="justify-content:space-between;align-items:center;gap:12px" hidden>
-    <span>Systemtools als App installieren: eigenes Symbol, ohne Browserleiste, auch offline.</span>
+    <span>edding sytes als App installieren: eigenes Symbol, ohne Browserleiste, auch offline.</span>
     <button class="btn" id="installBtn">Installieren</button>
   </div>
   <div class="qrow">
@@ -111,7 +111,7 @@ $("#areas").onclick = e => { const a = e.target.closest("a[data-a]"); if (!a) re
 
 /* Filter: online zu zweit, mit Rangliste (beides nur auf dem edding-Server), ohne Internet */
 const ONLINE = ["tictactoe", "vierreihe", "reversi", "schach", "schiffe"];
-const RANKED = ["2048", "codeknacken", "farbfolge", "flattervogel", "fuenfwuerfel", "kopfrechnen", "mauerbrecher", "memory", "minesweeper", "reaktion", "schiebepuzzle", "snake", "solitaer", "sudoku", "tetris"];
+const RANKED = ["asteroiden", "bubbles", "2048", "codeknacken", "farbfolge", "flattervogel", "fuenfwuerfel", "kopfrechnen", "mauerbrecher", "memory", "minesweeper", "reaktion", "schiebepuzzle", "snake", "solitaer", "sudoku", "tetris"];
 const NEEDS_NET = ["speedtest", "netzwerk", "transkription", "social", "datenvolumen"];
 const FILTERS = [
   { id: "alle", label: "Alle", ok: () => true },

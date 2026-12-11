@@ -77,6 +77,8 @@ const ICONS = {
   vierreihe: I('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><circle cx="12" cy="9" r="1.5"/><circle cx="16" cy="9" r="1.5"/><circle cx="8" cy="15" r="1.5"/><circle cx="12" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/>'),
   schiffe: I('<path d="M3 15h18l-2.5 4h-13z"/><path d="M6 15V9h6v6M12 11h4l1 4M8 9V5"/><path d="M2 21c1.5 0 2-1 3.5-1s2 1 3.5 1 2-1 3.5-1 2 1 3.5 1 2-1 3.5-1"/>'),
   schach: I('<path d="M8 21h8M9 18h6l1 3H8zM10 18l-1-6h6l-1 6M9 12c-2-1-2-4 0-5l1-2h4l1 2c2 1 2 4 0 5M12 3v2"/>'),
+  bubbles: I('<circle cx="7" cy="7" r="3"/><circle cx="14" cy="7" r="3"/><circle cx="10.5" cy="13" r="3"/><path d="M12 22v-4M9 19l3-3 3 3"/>'),
+  asteroiden: I('<circle cx="16" cy="8" r="4"/><circle cx="7" cy="17" r="2.5"/><path d="M3 9l4 2-4 2M19 17h.01"/>'),
   reversi: I('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>'),
   codeknacken: I('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>'),
   galgen: I('<path d="M4 21h10M7 21V3h9v3"/><circle cx="16" cy="9" r="2.5"/><path d="M16 11.5V16M13.5 14h5"/>'),
@@ -102,7 +104,7 @@ const ICONS = {
      group  Gruppe auf der Startseite (siehe GROUPS)
      dir    "tools" oder "apps" (Oberordner)
      icon   Schlüssel in ICONS (unbekannt -> "info")
-     title  Anzeigename (auch Seitentitel: "<title> · Systemtools")
+     title  Anzeigename (auch Seitentitel: "<title> · edding sytes")
      desc   Kurzbeschreibung auf der Kachel
      href   optional: externe Adresse statt der eigenen Seite (z. B. Datenvolumen)
 */
@@ -124,6 +126,8 @@ const TOOLS = [
   { id: "minesweeper", group: "Spiele", dir: "apps", icon: "minesweeper", title: "Minesweeper", desc: "Minen finden, mit Flaggenmodus für Touch" },
   { id: "2048", group: "Spiele", dir: "apps", icon: "g2048", title: "2048", desc: "Zahlen per Wischen verschmelzen" },
   { id: "snake", group: "Spiele", dir: "apps", icon: "snake", title: "Snake", desc: "Klassiker mit Wischen und Touch-Tasten" },
+  { id: "asteroiden", group: "Spiele", dir: "apps", icon: "asteroiden", title: "Asteroiden", desc: "Brocken im All zerschießen, mit Rangliste" },
+  { id: "bubbles", group: "Spiele", dir: "apps", icon: "bubbles", title: "Bubble Shooter", desc: "Farbige Kugeln abschießen, mit Rangliste" },
   { id: "tetris", group: "Spiele", dir: "apps", icon: "tetris", title: "Tetris", desc: "Fallende Blöcke mit Touch-Tasten" },
   { id: "sudoku", group: "Spiele", dir: "apps", icon: "sudoku", title: "Sudoku", desc: "Drei Schwierigkeitsstufen, Notizen und Tipps" },
   { id: "memory", group: "Spiele", dir: "apps", icon: "memory", title: "Memory", desc: "Paare finden, allein oder zu zweit" },
