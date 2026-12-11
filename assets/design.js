@@ -21,6 +21,8 @@
      UI.h      Holo-Farben, im Farbton der Akzentfarbe gedreht (hc Cyan, hp Pink, hg Gold, hv Violett, hi Tinte …)
      CSS-Variablen --ui-* und --h-* (nur neue Browser), UI.css(fn) für Regeln, die auch der IE11 braucht. */
 (function (w, d) {
+  /* eigene Adresse merken, um live.js aus demselben Ordner nachzuladen */
+  var selfSrc = (function () { var c = d.currentScript, s = d.getElementsByTagName("script"); return (c && c.src) || (s.length ? s[s.length - 1].src : ""); })();
   "use strict";
   var NAMES = { holo: "Holo", neutral: "Neutral", metro: "Metro" };
   var ALLOWED = { desktop: ["holo", "neutral", "metro"], mobile: ["holo", "neutral", "metro"], legacy: ["neutral", "metro"] };
@@ -260,11 +262,24 @@
     if (!opts.compact) {
       h += '<p class="ui-note">Standard für dieses Gerät (' + DEVNAME[device] + "): " + NAMES[DEFAULT[device]] +
         ". Die Wahl gilt für alle Seiten des Servers und wird nur in diesem Browser gespeichert.</p>";
+      if (onServer) {
+        var off = false;
+        try { off = w.localStorage.getItem("live.notify") === "off"; } catch (e) {}
+        h += '<div class="ui-switch ui-live" style="margin-top:4px" role="group" aria-label="Hinweise auf Spielersuche">' +
+          '<button type="button" data-n="on" aria-pressed="' + !off + '">Hinweise an</button>' +
+          '<button type="button" data-n="off" aria-pressed="' + off + '">Hinweise aus</button></div>' +
+          '<p class="ui-note">Hinweis oben auf der Seite, wenn jemand bei einem Online-Spiel „Gegen Zufall“ einen Gegner sucht. Kommt nicht, solange du selbst in einer Runde bist.</p>';
+      }
     }
     el.innerHTML = h;
     var btns = el.getElementsByTagName("button");
     for (i = 0; i < btns.length; i++) {
       btns[i].onclick = function () {
+        var n = this.getAttribute("data-n");
+        if (n) {
+          try { if (n === "off") { w.localStorage.setItem("live.notify", "off"); } else { w.localStorage.removeItem("live.notify"); } } catch (e) {}
+          switcher(el, opts); return;
+        }
         var v = this.getAttribute("data-d");
         if (v !== design) { set(v); }
       };
@@ -369,4 +384,11 @@
     on: function (fn) { listeners.push(fn); },
     color: { hexToRgb: hexToRgb, rgbToHex: rgbToHex, rgbToHsl: rgbToHsl, hslToHex: hslToHex, lum: lum, mix: mix }
   };
+
+  /* Live-Anzeige (Besucherzahl, Hinweise auf Spielersuche) nur auf dem eigenen Server, nicht in Verwaltung und Umfragen */
+  if (onServer && !/^\/(admin|umfragen)(\/|$)/.test(w.location.pathname) && selfSrc && /design\.js/.test(selfSrc) && w.XMLHttpRequest) {
+    var lsEl = d.createElement("script");
+    lsEl.src = selfSrc.replace(/design\.js/, "live.js"); lsEl.async = true;
+    (d.getElementsByTagName("head")[0] || d.documentElement).appendChild(lsEl);
+  }
 })(window, document);
