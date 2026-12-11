@@ -31,9 +31,11 @@
 .msg{text-align:center;min-height:1.5em;margin:0 0 8px;font-weight:600}
 .board{margin:0 auto 12px;touch-action:none;user-select:none;-webkit-user-select:none;position:relative}
 #cv{display:block;cursor:pointer}
+.ctl button:disabled{opacity:.45;cursor:default}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/mehrspieler.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -44,7 +46,7 @@
   </div>
 </header>
 <main class="wrap" id="app">
-  <div class="chips" id="cMode"><button data-m="easy">Leicht</button><button data-m="mid">Mittel</button><button data-m="hard">Schwer</button><button data-m="two">2 Spieler</button></div>
+  <div id="mp"></div>
   <div class="stats"><div><b id="cA">0</b><span id="cAl">Du (Rot)</span></div><div><b id="cD">0</b><span>Unentschieden</span></div><div><b id="cB">0</b><span id="cBl">Computer (Gelb)</span></div></div>
   <div class="board" id="cBoard"><canvas id="cv" aria-label="Spielfeld"></canvas></div>
   <p class="msg" id="cMsg" role="status"></p>
@@ -59,8 +61,10 @@
    ========================================================= */
 const C = 7, R = 6, ORDER = [3, 2, 4, 1, 5, 0, 6], COL = ["", "#e0483e", "#e8b81a"], SC = [0, 1, 8, 40, 0];
 const DEPTH = { easy: 2, mid: 4, hard: 6 };
-let mode = store.get("c4.mode", "mid"), score = store.get("c4.score", { a: 0, b: 0, d: 0 });
-if (!(mode in DEPTH) && mode !== "two") mode = "mid";
+let mode = "cpu", level = "mid", score = store.get("c4.score", { a: 0, b: 0, d: 0 }), pending = [];
+/* online: Rot (1) gehört dem Sitz, der beginnt */
+const myP = () => (MP.seat() === MP.first() ? 1 : 2);
+const seatOf = p => (p === 1 ? MP.first() : 1 - MP.first());
 const cv = $("#cv"), ctx = cv.getContext("2d");
 let cs = 0, b = Array(C * R).fill(0), h, turn, over, moves, win, starter = 1, busy = false, fall = null, rafId = 0, cpuT = 0;
 onLeave(() => { cancelAnimationFrame(rafId); clearTimeout(cpuT); });
@@ -112,9 +116,9 @@ function negamax(depth, alpha, beta, p) {
   return any ? best : 0;
 }
 function cpuMove() {
-  const free = ORDER.filter(c => h[c] < R), depth = DEPTH[mode] || 4;
+  const free = ORDER.filter(c => h[c] < R), depth = DEPTH[level] || 4;
   let bestV = -Infinity, bestC = -1;
-  if (mode === "easy" && rnd(100) < 35) return free[rnd(free.length)];
+  if (level === "easy" && rnd(100) < 35) return free[rnd(free.length)];
   for (const c of free) {
     const cell = c * R + h[c];
     b[cell] = 2; h[c]++;
@@ -160,43 +164,57 @@ function animate(c, r, p, done) {
   }
   rafId = requestAnimationFrame(step);
 }
-const cpuTurn = () => mode !== "two" && turn === 2;
+const cpuTurn = () => mode === "cpu" && turn === 2;
+const locked = () => cpuTurn() || (mode === "online" && turn !== myP());
+const NAME = p => (p === 1 ? "Rot" : "Gelb");
 function labels() {
-  const two = mode === "two";
-  $("#cAl").textContent = two ? "Rot" : "Du (Rot)";
-  $("#cBl").textContent = two ? "Gelb" : "Computer (Gelb)";
+  const n = MP.names(), me = mode === "online" ? myP() : 1;
+  const lab = p => mode === "local" ? NAME(p) : mode === "online" ? (p === me ? "Du (" + NAME(p) + ")" : n[seatOf(p)] + " (" + NAME(p) + ")") : p === 1 ? "Du (Rot)" : "Computer (Gelb)";
+  $("#cAl").textContent = lab(1); $("#cBl").textContent = lab(2);
   $("#cA").textContent = score.a; $("#cB").textContent = score.b; $("#cD").textContent = score.d;
-  $$("#cMode button").forEach(bt => bt.setAttribute("aria-pressed", bt.dataset.m === mode));
-  if (!over) $("#cMsg").textContent = two ? (turn === 1 ? "Rot" : "Gelb") + " ist dran" : turn === 1 ? "Du bist dran" : "Computer denkt …";
+  $("#cNew").disabled = mode === "online";
+  if (!over) $("#cMsg").textContent = mode === "local" ? NAME(turn) + " ist dran" : mode === "online" ? (turn === me ? "Du bist dran" : "Gegner ist dran …") : turn === 1 ? "Du bist dran" : "Computer denkt …";
 }
 function newRound() {
-  clearTimeout(cpuT);
+  clearTimeout(cpuT); cancelAnimationFrame(rafId);
   b = Array(C * R).fill(0);
-  h = [0, 0, 0, 0, 0, 0, 0]; moves = 0; over = false; win = null; busy = false; fall = null;
-  turn = starter; starter = 3 - starter;
+  h = [0, 0, 0, 0, 0, 0, 0]; moves = 0; over = false; win = null; busy = false; fall = null; pending = [];
+  if (mode === "online") turn = 1; else { turn = starter; starter = 3 - starter; }
   labels(); draw();
   if (cpuTurn()) cpuT = setTimeout(cpu, 400);
 }
 function cpu() { if (!over && cpuTurn()) play(cpuMove()); }
-function play(c) {
-  if (over || busy || c < 0 || c >= C || h[c] >= R) return;
-  const r = h[c], p = turn;
-  busy = true;
-  animate(c, r, p, () => {
-    const cell = c * R + r;
-    b[cell] = p; h[c]++; moves++; busy = false;
-    win = wins(cell, p);
-    if (win) {
-      over = true; score[p === 1 ? "a" : "b"]++; store.set("c4.score", score);
-      $("#cMsg").textContent = mode === "two" ? (p === 1 ? "Rot" : "Gelb") + " gewinnt!" : p === 1 ? "Du gewinnst!" : "Der Computer gewinnt.";
-    } else if (moves === C * R) {
-      over = true; score.d++; store.set("c4.score", score); $("#cMsg").textContent = "Unentschieden – das Feld ist voll";
-    } else turn = 3 - p;
-    labels(); draw();
-    if (!over && cpuTurn()) cpuT = setTimeout(cpu, 60);
-  });
+/* Stein liegt: Sieg/Remis prüfen, Zug wechseln */
+function settle(c, r, p, quiet) {
+  const cell = c * R + r;
+  b[cell] = p; h[c]++; moves++; busy = false;
+  win = wins(cell, p);
+  if (win || moves === C * R) {
+    over = true;
+    if (win) score[p === 1 ? "a" : "b"]++; else score.d++;
+    if (mode !== "online") store.set("c4.score", score);
+    const me = mode === "online" ? myP() : 1;
+    $("#cMsg").textContent = !win ? "Unentschieden – das Feld ist voll" : mode === "local" ? NAME(p) + " gewinnt!" : p === me ? "Du gewinnst!" : mode === "online" ? "Gegner gewinnt." : "Der Computer gewinnt.";
+    if (mode === "online") MP.end(win ? seatOf(p) : -1);
+  } else turn = 3 - p;
+  if (quiet) return;
+  labels(); draw();
+  if (!over && cpuTurn()) cpuT = setTimeout(cpu, 60);
+  flush();
 }
-function userPlay(c) { if (!cpuTurn()) play(c); }
+function play(c, quiet) {
+  if (over || busy || c < 0 || c >= C || h[c] >= R) return false;
+  const r = h[c], p = turn;
+  if (quiet) { settle(c, r, p, true); return true; }
+  busy = true;
+  animate(c, r, p, () => settle(c, r, p));
+  return true;
+}
+function flush() { if (!busy && pending.length) play(pending.shift()); }
+function userPlay(c) {
+  if (locked() || busy) return;
+  if (play(c) && mode === "online") MP.send({ c });
+}
 
 cv.onclick = e => {
   const rc = cv.getBoundingClientRect();
@@ -207,18 +225,24 @@ addEventListener("keydown", e => {
   if (e.key.length === 1 && e.key >= "1" && e.key <= "7") userPlay(+e.key - 1);
 });
 $("#cNew").onclick = () => { if (!busy) newRound(); };
-$("#cReset").onclick = () => { score = { a: 0, b: 0, d: 0 }; store.set("c4.score", score); labels(); };
-$("#cMode").onclick = e => {
-  const bt = e.target.closest("button"); if (!bt || busy) return;
-  mode = bt.dataset.m; store.set("c4.mode", mode);
-  score = { a: 0, b: 0, d: 0 }; store.set("c4.score", score); starter = 1; newRound();
-};
+$("#cReset").onclick = () => { score = { a: 0, b: 0, d: 0 }; if (mode !== "online") store.set("c4.score", score); labels(); };
 addEventListener("resize", size);
 /* Theme-Wechsel (Einstellungen, System) → neu zeichnen */
 const mo = new MutationObserver(draw);
 mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-dark", "data-theme", "style", "class"] });
 onLeave(() => mo.disconnect());
-size(); newRound();
+size();
+MP.init({
+  game: "vierreihe", title: "Vier gewinnt", el: $("#mp"),
+  levels: [["easy", "Leicht"], ["mid", "Mittel"], ["hard", "Schwer"]], level: "mid",
+  start(c) {
+    if (c.mode !== mode) score = c.mode === "online" ? { a: 0, b: 0, d: 0 } : store.get("c4.score", { a: 0, b: 0, d: 0 });
+    mode = c.mode; level = c.level || level; starter = 1;
+    newRound();
+    if (mode === "online" && c.moves && c.moves.length) { c.moves.forEach(m => play(m.d && m.d.c, true)); labels(); draw(); }
+  },
+  remote(d) { if (mode === "online" && d) { pending.push(d.c); flush(); } }
+});
 })();
 </script>
 </body>
