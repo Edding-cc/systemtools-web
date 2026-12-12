@@ -9,11 +9,13 @@
 
   function later(fn, ms) { var t = token; timers.push(setTimeout(function () { if (t === token && Duell.live()) { fn(); } }, ms)); }
   function clear() { token++; while (timers.length) { clearTimeout(timers.pop()); } }
-  function r(a, b) { return a + rnd(b - a + 1); }
+  var R = rnd;                                         // Zufall; online gemeinsam für beide Geräte
+  function r(a, b) { return a + R(b - a + 1); }
+  function mix(a) { var i, j, t; for (i = a.length - 1; i > 0; i--) { j = R(i + 1); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   function make(stufe) {
     var ops = stufe === "leicht" ? ["+", "−"] : stufe === "mittel" ? ["+", "−", "×"] : ["+", "−", "×", "÷"];
-    var op = ops[rnd(ops.length)], a, b, x;
+    var op = ops[R(ops.length)], a, b, x;
     if (stufe === "leicht") { a = r(1, 20); b = r(1, 20); }
     else if (stufe === "mittel") { a = r(10, 99); b = r(2, 60); }
     else { a = r(50, 999); b = r(12, 400); }
@@ -23,12 +25,12 @@
     else { x = a + b; }
     var ans = [x], spread = x < 20 ? 3 : x < 100 ? 10 : 30, c, tries = 0;
     while (ans.length < 3 && tries++ < 50) {
-      c = x + (rnd(2) ? 1 : -1) * r(1, spread);
-      if (op === "×" && rnd(2)) { c = x + (rnd(2) ? a : -a); }                    // typischer Einmaleins-Fehler
+      c = x + (R(2) ? 1 : -1) * r(1, spread);
+      if (op === "×" && R(2)) { c = x + (R(2) ? a : -a); }                    // typischer Einmaleins-Fehler
       if (c >= 0 && ans.indexOf(c) < 0) { ans.push(c); }
     }
     while (ans.length < 3) { ans.push(x + ans.length * 2); }
-    return { text: a + " " + op + " " + b, right: x, ans: shuffle(ans) };
+    return { text: a + " " + op + " " + b, right: x, ans: mix(ans) };
   }
 
   function build() {
@@ -75,6 +77,34 @@
       if (Math.random() < WRONG[cfg.level]) { pick = wrong[rnd(wrong.length)]; }
       answer(1, pick);
     }, wait);
+  }
+
+  /* ---------- Online: dieselbe Aufgabe auf beiden Geräten, jeder misst seine Zeit bis zur richtigen Antwort ---------- */
+  var ot = 0;
+  if (w.OnlineDuell && $("#mpBox")) {
+    OnlineDuell.init({
+      game: "mathe", title: "Mathe-Duell", el: $("#mpBox"), stop: function () { clearTimeout(ot); },
+      play: function (n, rand, box, done) {
+        R = function (k) { return Math.floor(rand() * k); };
+        var t = make("mittel"), wrap = d.createElement("div"), q = d.createElement("div"), row = d.createElement("div"), k, t0, over = false;
+        R = rnd;
+        wrap.className = "md-on"; q.className = "md-q"; row.className = "md-a"; wrap.appendChild(q); wrap.appendChild(row); box.appendChild(wrap);
+        q.textContent = t.text + " = ?";
+        for (k = 0; k < 3; k++) {
+          (function (idx) {
+            var b = d.createElement("button"); b.type = "button"; b.textContent = t.ans[idx]; row.appendChild(b);
+            OnlineDuell.tap(b, function () {
+              if (over) { return; }
+              over = true; clearTimeout(ot);
+              if (t.ans[idx] === t.right) { b.className = "ok"; done(OnlineDuell.now() - t0); }
+              else { b.className = "bad"; done(-3); }
+            });
+          })(k);
+        }
+        t0 = OnlineDuell.now();
+        ot = setTimeout(function () { over = true; done(-2); }, 10000);
+      }
+    });
   }
 
   Duell.init({

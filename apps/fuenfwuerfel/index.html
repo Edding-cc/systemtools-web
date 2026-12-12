@@ -149,12 +149,20 @@ function render(rolled) {
   $("#fBest").textContent = best;
   $$("#fPl button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.p === players));
 }
+let spinning = false;
 function roll() {
-  if (G.over || G.rolls >= 3) return;
-  for (let k = 0; k < 5; k++) if (!G.held[k]) G.dice[k] = 1 + rnd(6);
-  G.rolls++; save(); render(true);
+  if (G.over || G.rolls >= 3 || spinning) return;
+  // die Würfel rollen kurz, bevor die Augen stehen bleiben
+  const fin = G.dice.map((v, k) => G.held[k] ? v : 1 + rnd(6));
+  let n = 0;
+  spinning = true;
+  (function t() {
+    if (n < 7) { for (let k = 0; k < 5; k++) if (!G.held[k]) G.dice[k] = 1 + rnd(6); render(true); n++; setTimeout(t, 70); return; }
+    G.dice = fin; G.rolls++; spinning = false; save(); render(true);
+  })();
 }
 function pick(k) {
+  if (spinning) return;
   if (G.over || !G.rolls || G.sheets[G.p][k] !== null) return;
   const c = counts(G.dice), v = CATS[k].f(c.c, c.s);
   if (!v && !confirm(CATS[k].n + " mit 0 Punkten streichen?")) return;
@@ -175,7 +183,7 @@ function finish() {
 }
 const started = () => G.sheets[0].some(v => v !== null);
 $("#fd").onclick = e => {
-  const b = e.target.closest("button"); if (!b || !G.rolls || G.over) return;
+  const b = e.target.closest("button"); if (!b || !G.rolls || G.over || spinning) return;
   const k = +b.dataset.k; G.held[k] = !G.held[k]; save(); render();
 };
 $("#fs").onclick = e => { const r = e.target.closest("tr"); if (r && r.dataset.k != null) pick(+r.dataset.k); };

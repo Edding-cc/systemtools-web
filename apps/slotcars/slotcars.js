@@ -4,7 +4,7 @@
    gewinnt das Rennen. Die Spuren wechseln jedes Rennen, damit es fair bleibt. */
 (function (w, d) {
   "use strict";
-  var CPU = { easy: 0.8, mid: 0.9, hard: 0.97 };
+  var CPU = { easy: 0.86, mid: 0.97, hard: 1.04 };
   /* Bahn in Bildschirm-Anteilen (Hochformat), geschlossene Kurve durch diese Punkte */
   var TRACK = [[0.14, 0.62], [0.16, 0.40], [0.20, 0.16], [0.50, 0.11], [0.80, 0.17], [0.84, 0.33], [0.62, 0.43], [0.42, 0.50], [0.40, 0.60],
     [0.62, 0.66], [0.84, 0.74], [0.80, 0.88], [0.50, 0.91], [0.20, 0.86]];
@@ -141,7 +141,7 @@
       c.v = Math.max(0, Math.min(VTOP, c.v));
       p = at(L, c.dist);
       lim = vmax(p.k);
-      if (c.v > lim * 1.04) {
+      if (c.v > lim * 1.12) {                                                       // etwas Spielraum in den Kurven
         // aus der Kurve geflogen: in Fahrtrichtung weiterrutschen, dann zurück auf die Spur
         c.crash = 1.3; c.cx = p.x; c.cy = p.y; c.ca = p.ang;
         c.cvx = Math.cos(p.ang) * c.v * 0.8; c.cvy = Math.sin(p.ang) * c.v * 0.8; c.rot = 0;

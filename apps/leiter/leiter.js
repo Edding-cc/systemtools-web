@@ -8,7 +8,7 @@
   var COLORS = ["#e8455a", "#2f7df6", "#22b573", "#f2b822"], NAMES = ["Rot", "Blau", "Grün", "Gelb"];
   var mode = "cpu", bots = 1, rules = store.get("lt.rules", { six: "on", over: "bounce" });
   var wins = store.get("lt.wins", { w: 0, l: 0 });
-  var pos, players, turn, die, phase, over, winner, seq, anim = false, timer = null, lastNote = "";
+  var pos, players, turn, die, phase, over, winner, seq, anim = false, timer = null, lastNote = "", rolling = false;
 
   /* ---------- Brett ---------- */
   function xy(n) {
@@ -87,12 +87,20 @@
     var jump = LADDERS[to] || SLIDES[to] || 0;
     lastNote = to === from && from + die > 100 ? "Zu weit – " + who(turn) + " bleibt stehen" : LADDERS[to] ? who(turn) + " klettert auf " + jump + "!" : SLIDES[to] ? who(turn) + " rutscht auf " + jump + " hinunter" : "";
     if (quiet) { pos[turn] = jump || to; after(true); return; }
-    anim = true; phase = "anim"; render();
-    (function step() {
+    anim = true; phase = "anim";
+    // erst rollt der Würfel kurz, dann läuft die Figur
+    var fin = die, note = lastNote, spins = 0;
+    lastNote = "";
+    (function spin() {
+      if (spins < 8) { die = 1 + rnd(6); rolling = true; render(); spins++; timer = setTimeout(spin, 70); return; }
+      die = fin; rolling = false; lastNote = note; render();
+      timer = setTimeout(step, 260);
+    })();
+    function step() {
       if (steps.length) { pos[turn] = steps.shift(); renderPieces(); timer = setTimeout(step, 140); return; }
       if (jump) { timer = setTimeout(function () { pos[turn] = jump; renderPieces(); timer = setTimeout(function () { anim = false; after(false); }, 420); }, 260); return; }
       anim = false; after(false);
-    })();
+    }
   }
   function after(quiet) {
     if (pos[turn] === 100) {
@@ -165,7 +173,7 @@
     }
     $("#ltPlayers").innerHTML = h;
     var dh = "";
-    if (die) { dh = '<span class="lt-die">'; for (k = 0; k < 9; k++) { dh += "<i" + (PIPS[die].indexOf(k) >= 0 ? ' class="p"' : "") + "></i>"; } dh += "</span>"; }
+    if (die) { dh = '<span class="lt-die' + (rolling ? " roll" : "") + '"' + (rolling ? ' style="transform:rotate(' + (rnd(60) - 30) + 'deg)"' : "") + ">"; for (k = 0; k < 9; k++) { dh += "<i" + (PIPS[die].indexOf(k) >= 0 ? ' class="p"' : "") + "></i>"; } dh += "</span>"; }
     $("#ltDie").innerHTML = dh;
     $("#ltMsg").textContent = over ? (mode === "local" ? NAMES[winner] + " gewinnt!" : winner === (mode === "online" ? myIdx() : 0) ? "Du gewinnst!" : who(winner) + " gewinnt.") :
       (isHuman(turn) ? (mode === "local" ? NAMES[turn] + " ist dran" : "Du bist dran") : who(turn) + " ist dran …");

@@ -12,6 +12,7 @@
    });
    Duell.half(seat)  -> Element der Bildschirmhälfte (0 = unten, 1 = oben; oben ist zu zweit um 180° gedreht)
    Duell.point(seat, text) / Duell.none(text) -> Runde vorbei (Punkt bzw. kein Punkt), danach geht es selbst weiter
+   Duell.add(seat, n) -> Punkt(e) ohne Rundenende; wer das Ziel erreicht, hat gewonnen
    Duell.tap(el, fn)  -> schnelle Berührung (Zeiger-, Touch- oder Mausereignis), auch mehrere Finger gleichzeitig
    Duell.cpu()       -> true gegen das Gerät · Duell.live() -> Runde läuft */
 (function (w, d) {
@@ -161,6 +162,12 @@
       finish("", pts[seat] >= cfg.goal ? seat : undefined);
     },
     none: function (text) { if (!live) { return; } live = false; sayBoth(text || "Kein Punkt"); finish(""); },
+    /* Punkt mitten in der Runde (z. B. je getroffene Zielscheibe); bei Erreichen des Ziels ist das Spiel vorbei */
+    add: function (seat, n) {
+      if (!live) { return; }
+      pts[seat] += n || 1; scoreEl[seat].textContent = pts[seat];
+      if (pts[seat] >= cfg.goal) { live = false; say(seat, "Gewonnen!"); say(1 - seat, ""); finish("", seat); }
+    },
     tap: function (el, fn) {
       var last = 0;
       function h(e) {

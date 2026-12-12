@@ -104,7 +104,7 @@
   function onlMove(dd, quiet) {
     waiting = false;
     if (!dd || phase === "end") { return; }
-    if (dd.r) { dice = dd.r; sel = 0; phase = combos(open, total()).length ? "pick" : "stuck"; }
+    if (dd.r) { dice = dd.r; sel = 0; if (!quiet) { spin(); } phase = combos(open, total()).length ? "pick" : "stuck"; }
     else if (dd.f) { open &= ~dd.f; sel = 0; dice = null; phase = open ? "roll" : "stuck"; }
     else if (dd.x) {
       var p = players[cur], pts = sumMask(open);
@@ -142,7 +142,7 @@
     if (mode === "online") { if (cur === MP.seat() && !waiting) { waiting = true; render(msgTurn()); MP.roll(null, oneDie(open) ? 1 : 2); } return; }
     var n = oneDie(open) ? 1 : 2;
     dice = []; for (var k = 0; k < n; k++) { dice.push(1 + rnd(6)); }
-    sel = 0;
+    sel = 0; spin();
     if (!combos(open, total()).length) { endTurn(); return; }
     phase = "pick";
     render(players[cur].bot ? players[cur].name + " überlegt …" : "Klappen mit der Summe " + total() + " wählen");
@@ -195,8 +195,17 @@
 
   /* ---------- Anzeige ---------- */
   var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function spinDie() { return die(1 + rnd(6)).replace('class="stb-die"', 'class="stb-die" style="transform:rotate(' + (rnd(60) - 30) + 'deg)"'); }
   function die(v) { var h = '<span class="stb-die">', k; for (k = 0; k < 9; k++) { h += "<i" + (PIPS[v].indexOf(k) >= 0 ? ' class="p"' : "") + "></i>"; } return h + "</span>"; }
+  /* Würfel kurz rollen lassen, bevor die Augen stehen bleiben */
+  var spinUntil = 0, lastText = "";
+  function spin() {
+    var first = +new Date() >= spinUntil;
+    spinUntil = +new Date() + 560;
+    if (first) { (function t() { render(lastText); if (+new Date() < spinUntil) { setTimeout(t, 70); } else { render(lastText); } })(); }
+  }
   function render(text) {
+    lastText = text;
     var h = "", k, human = players && !players[cur].bot && (mode !== "online" || (cur === MP.seat() && !waiting));
     for (k = 0; k < R.tiles; k++) {
       h += '<button type="button" data-t="' + k + '" class="' + (open & (1 << k) ? (sel & (1 << k) ? "sel" : "up") : "down") + '"' +
@@ -204,7 +213,9 @@
     }
     $("#stbTiles").innerHTML = h;
     $("#stbTiles").className = R.tiles > 9 ? "many" : "";
-    $("#stbDice").innerHTML = dice ? die(dice[0]) + (dice[1] ? die(dice[1]) : "") + '<b class="stb-sum">= ' + total() + "</b>" + (phase === "pick" && human ? ' <span class="stb-chosen">gewählt: ' + sumMask(sel) + "</span>" : "") : "";
+    var sp = dice && +new Date() < spinUntil;
+    if (sp) { human = false; }
+    $("#stbDice").innerHTML = sp ? spinDie() + (dice[1] ? spinDie() : "") : dice ? die(dice[0]) + (dice[1] ? die(dice[1]) : "") + '<b class="stb-sum">= ' + total() + "</b>" + (phase === "pick" && human ? ' <span class="stb-chosen">gewählt: ' + sumMask(sel) + "</span>" : "") : "";
     $("#stbMsg").textContent = text || "";
     $("#stbWho").textContent = players.length > 1 || R.rounds > 1 ? players[cur].name + (R.rounds > 1 ? " · Runde " + round + " von " + R.rounds : "") : "";
     $("#stbRoll").style.display = phase === "roll" && human ? "" : "none";

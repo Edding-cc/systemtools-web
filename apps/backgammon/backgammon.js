@@ -11,7 +11,7 @@
 (function (w, d) {
   "use strict";
   var mode = "cpu", level = "mid", score = store.get("bg.score", { a: 0, b: 0 });
-  var S, turn, dice, left, seqs, played, start, phase, over, winner, pts, starter = 1, cpuT = 0, sel = -1, anim = false;
+  var S, turn, dice, left, seqs, played, start, phase, over, winner, pts, starter = 1, cpuT = 0, sel = -1, anim = false, spinUntil = 0;
   var cv = $("#bgCv"), ctx = cv.getContext("2d"), box = $("#bgBoard"), W = 0, H = 0;
 
   /* ---------- Regeln ---------- */
@@ -133,7 +133,7 @@
   var seatOf = function (p) { return p === 1 ? MP.first() : 1 - MP.first(); };
   function me() { return mode === "online" ? myP() : 1; }
   function isCpu() { return mode === "cpu" && turn === 2 && !over; }
-  function locked() { return over || anim || isCpu() || (mode === "online" && turn !== myP()); }
+  function locked() { return over || anim || +new Date() < spinUntil || isCpu() || (mode === "online" && turn !== myP()); }
   function name(p) {
     if (mode === "local") { return p === 1 ? "Weiß" : "Schwarz"; }
     if (mode === "online") { return p === myP() ? "Du" : MP.names()[seatOf(p)] || "Gegner"; }
@@ -152,7 +152,11 @@
     start = copy(S); played = []; sel = -1;
     seqs = allSeqs(S, turn, left);
     phase = "move";
-    render();
+    if (!quietRoll) {
+      // die Würfel rollen kurz, bevor die Augen stehen bleiben
+      spinUntil = +new Date() + 560;
+      (function spin() { render(); if (+new Date() < spinUntil) { setTimeout(spin, 70); } else { render(); } })();
+    } else { render(); }
     if (!seqs.length && (!given || (mode === "online" && turn === myP() && !quietRoll))) {
       setTimeout(function () { if (phase === "move" && !seqs.length) { commit(); } }, 1400);
     }
@@ -213,11 +217,12 @@
       roll();
       var sq = cpuSeq(2), k = 0;
       anim = true;
-      (function step() {
+      function step() {
         if (over) { anim = false; return; }
         if (k >= sq.length) { anim = false; cpuT = setTimeout(commit, 500); return; }
         doMove(sq[k++]); cpuT = setTimeout(step, 550);
-      })();
+      }
+      cpuT = setTimeout(step, 750);                  // erst die Würfel ausrollen lassen
     }, 700);
   }
   function remote(dd) {
@@ -322,8 +327,12 @@
     // Würfel
     if (dice.length) {
       var ds = geo.cw * 0.9, dx = (geo.midR + geo.R) / 2 - ds - 4, dy = H / 2 - ds / 2;
-      for (k = 0; k < 2; k++) { die(dx + k * (ds + 8), dy, ds, dice[k], left.indexOf(dice[k]) < 0 || (dice[0] === dice[1] && left.length < 3 - k)); }
-      if (dice[0] === dice[1]) { ctx.fillStyle = "#fff"; ctx.font = "700 " + Math.round(ds * 0.4) + "px sans-serif"; ctx.textAlign = "left"; ctx.fillText("× " + left.length, dx + 2 * ds + 12, H / 2); }
+      var sp = +new Date() < spinUntil;
+      for (k = 0; k < 2; k++) {
+        if (sp) { ctx.save(); ctx.translate(dx + k * (ds + 8) + ds / 2, dy + ds / 2); ctx.rotate((Math.random() - 0.5) * 0.9); die(-ds / 2, -ds / 2, ds, 1 + rnd(6), false); ctx.restore(); continue; }
+        die(dx + k * (ds + 8), dy, ds, dice[k], left.indexOf(dice[k]) < 0 || (dice[0] === dice[1] && left.length < 3 - k));
+      }
+      if (dice[0] === dice[1] && !sp) { ctx.fillStyle = "#fff"; ctx.font = "700 " + Math.round(ds * 0.4) + "px sans-serif"; ctx.textAlign = "left"; ctx.fillText("× " + left.length, dx + 2 * ds + 12, H / 2); }
     }
     $("#bgMsg").textContent = msg();
   }

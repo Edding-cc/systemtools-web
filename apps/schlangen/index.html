@@ -27,6 +27,11 @@
 .ctl button:disabled{opacity:.45;cursor:default}
 .muted{color:var(--muted)}
 #duSetup{margin:0 0 14px}
+body .du-arena.full .du-bar{background:transparent;border:0;pointer-events:none}
+body .du-arena.full .du-bar .du-x{left:auto;right:0;margin-left:0;width:76px;border-radius:19px 0 0 19px;background:#fff;color:#2a3048;font-weight:800;pointer-events:auto}
+body .du-arena.full .du-sc{width:56px;background:#fff;font-size:22px}
+body .du-arena.full .du-sc.s0{left:0;top:22px;border-radius:0 0 14px 0}
+body .du-arena.full .du-sc.s1{left:0;right:auto;top:-10px;border-radius:0 14px 0 0}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
@@ -42,7 +47,7 @@
 </header>
 <main class="wrap" id="app">
   <div id="duSetup"></div>
-  <p class="muted help" style="font-size:14px">Beide Schlangen ziehen eine Spur hinter sich her. Tippe links oder rechts auf deine Hälfte, um aus deiner Sicht nach links oder rechts abzubiegen (am Computer Pfeiltasten, für die obere Schlange A und D). Wer gegen eine Wand oder eine Spur fährt, verliert die Runde.</p>
+  <p class="muted help" style="font-size:14px">Das Handy liegt zwischen euch. Die Schlangen gleiten frei übers Feld und werden mit der Zeit länger. Jeder lenkt mit seinem eigenen Joystick: Finger in deine Hälfte setzen und in die Richtung ziehen, in die deine Schlange kriechen soll. Wer mit dem Kopf an den Rand oder in die andere Schlange stößt, verliert die Runde. Am Computer: Pfeiltasten links/rechts (oben A/D).</p>
 </main>
 <script src="schlangen.js"></script>
 </body>

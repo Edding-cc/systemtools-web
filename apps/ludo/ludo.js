@@ -16,7 +16,7 @@
   var GOAL = [[[1, 5], [2, 5], [3, 5], [4, 5]], [[5, 1], [5, 2], [5, 3], [5, 4]], [[9, 5], [8, 5], [7, 5], [6, 5]], [[5, 9], [5, 8], [5, 7], [5, 6]]];
   var HOME = [[[0, 0], [1, 0], [0, 1], [1, 1]], [[9, 0], [10, 0], [9, 1], [10, 1]], [[9, 9], [10, 9], [9, 10], [10, 10]], [[0, 9], [1, 9], [0, 10], [1, 10]]];
   var mode = "cpu", level = "mid", count = store.get("lu.count", 3);
-  var pos, active, human, turn, die, tries, phase, over, winner, cpuT = 0, seq = [], lastMove = null, anim = false, wins = store.get("lu.wins", { w: 0, l: 0 });
+  var pos, active, human, turn, die, tries, phase, over, winner, cpuT = 0, seq = [], lastMove = null, anim = false, fx = false, shown = 0, spinning = false, wins = store.get("lu.wins", { w: 0, l: 0 });
   var el = $("#luBoard");
 
   function abs(p, k) { return (p * 10 + k) % 40; }                     // Schritt k von Spieler p -> Feld 0–39
@@ -121,7 +121,7 @@
   /* Wurf anwenden */
   function doRoll(v) {
     if (over || phase !== "roll") { return; }
-    die = v; tries++;
+    die = v; tries++; fx = true;
     if (!legal(turn, die).length) {
       if (stuckInGoal(turn) && tries < 3 && die !== 6) { phase = "roll"; }       // noch ein Versuch
       else if (die === 6) { phase = "roll"; tries = 0; }
@@ -141,7 +141,18 @@
   }
   /* Nach jeder Änderung: anzeigen, Gerät/Automatik weiterlaufen lassen */
   function step(quiet) {
-    if (quiet) { return; }
+    if (quiet) { fx = false; return; }
+    if (spinning) { return; }                     // der Würfel rollt noch; danach geht es von selbst weiter
+    if (fx) {
+      // neuer Wurf: der Würfel rollt kurz, bevor die Zahl stehen bleibt
+      fx = false; spinning = true; anim = true; clearTimeout(cpuT);
+      var n = 0;
+      (function spin() {
+        if (n < 8) { shown = 1 + rnd(6); n++; render(); setTimeout(spin, 70); return; }
+        shown = 0; spinning = false; anim = false; step();
+      })();
+      return;
+    }
     render(); clearTimeout(cpuT);
     if (over) { finish(); return; }
     if (mode === "online") { onlineStep(); return; }
@@ -206,7 +217,7 @@
   function msg() {
     if (over) { return label(winner) + (winner === 0 && mode === "cpu" || mode === "online" && winner === myColor() ? " – gewonnen!" : " gewinnt!"); }
     var s = label(turn);
-    if (anim || !isHuman(turn) || phase === "pass") { return s + (die ? " würfelt " + die : " ist dran …"); }
+    if (anim || !isHuman(turn) || phase === "pass") { return s + (shown ? " würfelt …" : die ? " würfelt " + die : " ist dran …"); }
     if (mode === "online" && turn !== myColor()) { return s + " ist dran …"; }
     if (waiting) { return s + " …"; }
     if (phase === "roll") { return (mode === "local" ? s + ": " : "") + (tries && die ? "Leider " + die + ". " : "") + (die === 6 && tries === 0 ? "6! Noch einmal würfeln" : "Würfeln") + (tries && stuckInGoal(turn) ? " (Versuch " + (tries + 1) + " von 3)" : ""); }
@@ -244,7 +255,7 @@
     }
     // Würfel in der Mitte
     var canRoll = phase === "roll" && !locked();
-    h += '<div class="lu-die' + (canRoll ? " can" : "") + '" id="luDie" style="left:' + (5.02 * cs) + "px;top:" + (5.02 * cs) + "px;width:" + (0.96 * cs) + "px;height:" + (0.96 * cs) + "px;line-height:" + (0.96 * cs) + "px;font-size:" + Math.round(cs * 1.05) + "px;color:" + COLORS[turn] + '">' + (die ? FACES[die] : "?") + "</div>";
+    h += '<div class="lu-die' + (canRoll ? " can" : "") + '" id="luDie" style="' + (shown ? "transform:rotate(" + (rnd(60) - 30) + "deg);" : "") + 'left:' + (5.02 * cs) + "px;top:" + (5.02 * cs) + "px;width:" + (0.96 * cs) + "px;height:" + (0.96 * cs) + "px;line-height:" + (0.96 * cs) + "px;font-size:" + Math.round(cs * 1.05) + "px;color:" + COLORS[turn] + '">' + (shown ? FACES[shown] : die ? FACES[die] : "?") + "</div>";
     el.style.width = el.style.height = W + "px";
     el.innerHTML = h;
     $("#luMsg").textContent = msg();
