@@ -4,7 +4,8 @@
    Ein 4×4-Feld mit drei zufällig gestellten Steinen. Jeder steuert seine Figur mit einem eigenen Joystick (Finger in die
    eigene Hälfte setzen und ziehen). Alle paar Sekunden leuchtet eine Seite rot auf, kurz danach schießen von dort Spieße
    über das Feld – sie halten nur vor den Steinen an. Wer getroffen wird, verliert ein Leben: Die andere Seite bekommt
-   einen Punkt. Danach ist man kurz geschützt (blinkt). Wer zuerst die eingestellten Punkte hat, gewinnt. */
+   einen Punkt. Danach ist man kurz geschützt (blinkt). Man kann den Gegner wegschubsen: Wer sich auf den anderen zubewegt,
+   schiebt ihn weg und gibt ihm einen Stoß mit – auch in die Bahn der Spieße. Wer zuerst die eingestellten Punkte hat, gewinnt. */
 (function (w, d) {
   "use strict";
   var N = 4, SIDES = ["top", "right", "bottom", "left"];
@@ -29,7 +30,7 @@
       if ((r === N - 1 && c === 0) || (r === 0 && c === N - 1) || isRock(r, c)) { continue; }
       rocks.push([r, c]);
     }
-    pl = [{ x: cx(0), y: cy(N - 1), inv: 0, hitT: 0 }, { x: cx(N - 1), y: cy(0), inv: 0, hitT: 0 }];
+    pl = [{ x: cx(0), y: cy(N - 1), inv: 0, hitT: 0, kx: 0, ky: 0, mx: 0, my: 0 }, { x: cx(N - 1), y: cy(0), inv: 0, hitT: 0, kx: 0, ky: 0, mx: 0, my: 0 }];
     evs = []; nextT = 1.6; tRound = 0; cpuT = 0; cpuPath = null;
     for (i = 0; i < 2; i++) { pl[i].vx = 0; pl[i].vy = 0; }
   }
@@ -45,10 +46,10 @@
     return N;
   }
   function newEvent() {
-    var many = tRound > 18 && Math.random() < 0.3, first = SIDES[rnd(4)], warn = Math.max(0.6, 1.0 - tRound * 0.01);
+    var many = tRound > 18 && Math.random() < 0.3, first = SIDES[rnd(4)], warn = Math.max(1.25, 1.9 - tRound * 0.012);
     evs.push({ s: first, t: -warn, w: warn });
     if (many) { var other = SIDES[(SIDES.indexOf(first) + 1 + rnd(3)) % 4]; evs.push({ s: other, t: -warn, w: warn }); }
-    nextT = Math.max(1.25, 2.6 - tRound * 0.04) + Math.random() * 0.6;
+    nextT = Math.max(1.9, 3.2 - tRound * 0.04) + Math.random() * 0.6;
   }
   /* Ausfahrgrad 0…1: t < 0 Warnung, 0…0.12 ausfahren, bis 0.5 halten, bis 0.75 einfahren */
   function ext(e) { if (e.t < 0) { return 0; } if (e.t < 0.12) { return e.t / 0.12; } if (e.t < 0.5) { return 1; } return Math.max(0, 1 - (e.t - 0.5) / 0.25); }
@@ -88,13 +89,24 @@
     for (i = evs.length - 1; i >= 0; i--) { evs[i].t += dt; if (evs[i].t > 0.8) { evs.splice(i, 1); } }
     if (Duell.cpu()) { cpu(dt); }
     for (s = 0; s < 2; s++) {
-      if (s === 1 && Duell.cpu()) { dir = pl[1].want; } else { dir = A.dir(s); }
-      if (dir) { moveP(pl[s], dir.x * (dir.m === undefined ? 1 : dir.m), dir.y * (dir.m === undefined ? 1 : dir.m), dt, s === 1 && Duell.cpu() ? (AI[cfg.level] || AI.mid).speed : 1); }
-      if (pl[s].inv > 0) { pl[s].inv -= dt; }
+      var q = pl[s], f = s === 1 && Duell.cpu() ? (AI[cfg.level] || AI.mid).speed : 1;
+      dir = s === 1 && Duell.cpu() ? q.want : A.dir(s);
+      q.mx = dir ? dir.x * (dir.m === undefined ? 1 : dir.m) * f : 0; q.my = dir ? dir.y * (dir.m === undefined ? 1 : dir.m) * f : 0;   // gewollte Bewegung (für das Schubsen)
+      moveP(q, q.mx + q.kx, q.my + q.ky, dt, 1);
+      var dec = Math.exp(-5 * dt); q.kx *= dec; q.ky *= dec;   // Stoß klingt ab
+      if (q.inv > 0) { q.inv -= dt; }
     }
-    // Spieler schieben sich gegenseitig weg
+    // Schubsen: Wer sich auf den anderen zubewegt, schiebt ihn weg und gibt ihm einen Stoß mit
     var ex = pl[1].x - pl[0].x, ey = pl[1].y - pl[0].y, dd = Math.sqrt(ex * ex + ey * ey);
-    if (dd < PR * 2 && dd > 0.01) { var push = (PR * 2 - dd) / 2; pl[0].x -= ex / dd * push; pl[0].y -= ey / dd * push; pl[1].x += ex / dd * push; pl[1].y += ey / dd * push; }
+    if (dd < PR * 2 && dd > 0.01) {
+      var nx = ex / dd, ny = ey / dd, a0 = Math.max(0, pl[0].mx * nx + pl[0].my * ny), a1 = Math.max(0, -(pl[1].mx * nx + pl[1].my * ny));
+      var over = PR * 2 - dd, tot = a0 + a1 + 0.0001, s0 = a1 / tot, s1 = a0 / tot;
+      if (a0 + a1 < 0.05) { s0 = s1 = 0.5; }
+      moveP(pl[0], -nx, -ny, over * s0 / SPD, 1); moveP(pl[1], nx, ny, over * s1 / SPD, 1);
+      pl[1].kx += nx * a0 * 1.6 * dt * 8; pl[1].ky += ny * a0 * 1.6 * dt * 8;
+      pl[0].kx -= nx * a1 * 1.6 * dt * 8; pl[0].ky -= ny * a1 * 1.6 * dt * 8;
+      for (var z = 0; z < 2; z++) { var kl = Math.sqrt(pl[z].kx * pl[z].kx + pl[z].ky * pl[z].ky); if (kl > 1.6) { pl[z].kx *= 1.6 / kl; pl[z].ky *= 1.6 / kl; } }
+    }
     // Treffer
     var hit = [false, false];
     for (i = 0; i < evs.length; i++) {
