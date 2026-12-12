@@ -13,7 +13,7 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     R = Math.max(11, Math.min(W, H * 0.6) * 0.042); GAP = R * 3.4; TH = Math.max(10, R * 0.8);
-    M = Math.max(18, Math.round(Math.min(W, H) * 0.07));                     // Abstand des Spielfelds zum Bildschirmrand
+    M = Math.max(28, Math.round(Math.min(W, H) * 0.11));                     // Abstand des Spielfelds zum Bildschirmrand
   }
   function setup() {
     var c = Duell.canvas();
