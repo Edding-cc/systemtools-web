@@ -579,7 +579,7 @@
       if (S.n === 1 && has("amor")) { st.push(["amor", "Amor erwacht und zeigt auf zwei Spieler, die sich verlieben. Tippe sie danach unten mit ♥ an. Amor schläft wieder ein."]); }
       if (S.n === 1 && has("kind")) { st.push(["kind", "Das Wilde Kind erwacht und zeigt auf sein Vorbild. Merke es dir. Das Wilde Kind schläft wieder ein."]); }
       if (has("schutz")) { st.push(["schutz", "Der Beschützer erwacht und zeigt, wen er schützt" + (S.lastProtect ? " – nicht wieder " + S.lastProtect : "") + ". Er schläft wieder ein."]); }
-      if (has("seherin")) { st.push(["seherin", "Die Seherin erwacht und zeigt auf einen Spieler. Zeige ihr dessen Rollenkarte. Sie schläft wieder ein."]); }
+      if (has("seherin")) { st.push(["seherin", "Die Seherin erwacht und zeigt auf einen Spieler. Zeige ihr dessen Rolle (unten „Zeigen“). Sie schläft wieder ein."]); }
       for (i = 0; i < S.custom.length; i++) { if (S.custom[i].wake === "jede" || (S.custom[i].wake === "erste" && S.n === 1)) { st.push(["c" + i, S.custom[i].name + " erwacht. " + (S.custom[i].text || "") + " Dann schläft die Rolle wieder ein."]); } }
       st.push(["woelfe", "Die Werwölfe erwachen, erkennen sich und einigen sich lautlos auf ein Opfer. Sie schlafen wieder ein." + (has("maedchen") ? " (Das Mädchen darf blinzeln.)" : "")]);
       if (has("weiss") && S.n % 2 === 0) { st.push(["weiss", "Der Weiße Werwolf erwacht und darf einen Werwolf töten. Er schläft wieder ein."]); }
@@ -622,11 +622,11 @@
           h += '<div class="phase"><b>Tag ' + S.n + '</b><span>Beratung und Abstimmung</span></div><div class="card"><p>Das Dorf berät und stimmt ab. Tippe den Hingerichteten unten an (Rolle wird angezeigt). Denk an Jäger, Liebespaar und Hauptmann.</p>' +
             '<div class="row"><button type="button" class="btn tonal" id="hTimer">Timer 3 Minuten</button><span id="hT" style="font-size:22px;font-weight:700"></span></div><button type="button" class="btn big" id="hNight">Es wird Nacht</button></div>';
         }
-        h += "<h3>Spieler (antippen = tot/lebendig)</h3>";
+        h += "<h3>Spieler (antippen = tot/lebendig)</h3><p class=\"muted\">„Zeigen“ öffnet nur die Rolle dieses Spielers im Vollbild – z. B. für die Seherin.</p>";
         for (i = 0; i < S.p.length; i++) {
           var p = S.p[i];
           h += '<div class="pl' + (p.alive ? "" : " dead") + '" data-hdead="' + i + '"><span class="nm">' + esc(p.name) + '</span><span class="tg' + (p.role === "wolf" || p.role === "weiss" ? " w" : "") + '">' + esc(p.rn) + "</span>" +
-            '<span class="tg" data-hlove="' + i + '">' + (p.lover ? "♥" : "♡") + "</span></div>";
+            '<span class="tg" data-hlove="' + i + '">' + (p.lover ? "♥" : "♡") + '</span><button type="button" class="btn text" data-hview="' + i + '" style="min-height:32px">Zeigen</button></div>';
         }
         var wolves = 0, others = 0;
         for (i = 0; i < S.p.length; i++) { if (S.p[i].alive) { if (S.p[i].role === "wolf" || S.p[i].role === "weiss") { wolves++; } else { others++; } } }
@@ -668,6 +668,7 @@
           var k = t.getAttribute("data-hp") || t.getAttribute("data-hm"); S.roles[k] = Math.max(0, (S.roles[k] || 0) + (t.getAttribute("data-hp") ? 1 : -1)); save(); drawH(); return;
         }
         if ((t = closestAttr(e, "data-hshow"))) { showRole(+t.getAttribute("data-hshow")); return; }
+        if ((t = closestAttr(e, "data-hview"))) { showRole(+t.getAttribute("data-hview"), true); return; }
         if ((t = closestAttr(e, "data-hlove"))) { var li = +t.getAttribute("data-hlove"); S.p[li].lover = !S.p[li].lover; save(); drawH(); return; }
         if ((t = closestAttr(e, "data-hdead"))) { var di = +t.getAttribute("data-hdead"); S.p[di].alive = !S.p[di].alive; save(); drawH(); }
       };
@@ -683,14 +684,14 @@
       for (i = 0; i < S.names.length; i++) { S.p.push({ name: S.names[i], role: roles[i][0], rn: roles[i][1], alive: true, lover: false }); }
       S.phase = "show"; S.seen = {}; S.n = 1; S.heal = true; S.poison = true; S.lastProtect = null; save(); drawH();
     }
-    function showRole(i) {
+    function showRole(i, peek) {
       var p = S.p[i], text = "", k;
       for (k = 0; k < ROLES.length; k++) { if (ROLES[k][0] === p.role) { text = ROLES[k][2]; } }
       if (p.role.charAt(0) === "c") { text = S.custom[+p.role.slice(1)].text || ""; }
       var c = d.createElement("div"); c.className = "cover";
-      c.innerHTML = "<p>" + esc(p.name) + ", du bist</p><p style=\"font-size:32px;font-weight:800\">" + esc(p.rn) + "</p><p>" + esc(text) + '</p><button type="button" class="btn big">Verstecken</button>';
+      c.innerHTML = "<p>" + esc(p.name) + (peek ? " ist" : ", du bist") + "</p><p style=\"font-size:32px;font-weight:800\">" + esc(p.rn) + "</p><p>" + esc(text) + '</p><button type="button" class="btn big">Verstecken</button>';
       box.appendChild(c);
-      c.getElementsByTagName("button")[0].onclick = function () { box.removeChild(c); S.seen[i] = 1; save(); drawH(); };
+      c.getElementsByTagName("button")[0].onclick = function () { box.removeChild(c); if (!peek) { S.seen[i] = 1; save(); drawH(); } };
     }
     function speak(force) {
       if (!S.voice && !force) { return; }
