@@ -1,0 +1,143 @@
+/* edding – Online-Duell für gleichzeitige Spiele (Reflex-Rennen, Mathe-Duell). Reines ES5 (läuft auch im IE11 auf
+   Windows Phone 8.1). Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js und mehrspieler.js.
+
+   Beide spielen jede Runde gleichzeitig, jeder auf seinem eigenen Gerät. Die Runde (Signal, Aufgabe) ist auf beiden Geräten
+   gleich, weil sie aus Raum und Rundennummer erzeugt wird. Jedes Gerät misst die eigene Zeit und meldet sie dem Server;
+   der Server wertet aus (unter 150 ms ist ungültig) und beendet das Spiel bei 5 Punkten.
+
+   OnlineDuell.init({
+     game: "reflex", title: "Reflex-Rennen", el: Element für die Auswahl (Gegen Zufall / Gegen Freund),
+     play: function (n, rand, box, done) {},   // Runde n spielen; rand() = gemeinsamer Zufall 0…1; box = Spielfläche;
+                                               // done(ms): gemessene Zeit, -1 zu früh, -2 nichts getippt, -3 falsch
+     stop: function () {}                      // laufende Runde abbrechen (Timer aufräumen)
+   });
+   OnlineDuell.tap(el, fn) – schnelle Berührung (Zeiger, Touch oder Maus)
+   OnlineDuell.now()       – Zeit in ms, so genau wie möglich */
+(function (w, d) {
+  "use strict";
+  var o = null, arena = null, box = null, statusEl = null, scoreEl = null, cfg = null, n = 0, pts = [0, 0], sent = false, playing = false, wait = 0, closed = false;
+  var WHY = { early: "zu früh", none: "nicht getippt", wrong: "falsch", fast: "unter 150 ms – ungültig" };
+  var perf = w.performance && w.performance.now ? w.performance : null;
+  function now() { return perf ? perf.now() : +new Date(); }
+
+  function css() {
+    if (d.getElementById("odCss")) { return; }
+    var s = d.createElement("style"); s.id = "odCss";
+    var t = ".od-arena{position:fixed;left:0;top:0;right:0;bottom:0;z-index:200;background:#0d0f1a;color:#fff;overflow:hidden;font-family:inherit;" +
+      "-webkit-user-select:none;-ms-user-select:none;user-select:none;touch-action:manipulation;-ms-touch-action:manipulation}" +
+      ".od-top{position:absolute;left:0;right:0;top:0;height:56px;background:#161a2b;padding:0 10px;box-sizing:border-box}" +
+      ".od-sc{position:absolute;left:12px;right:110px;top:0;line-height:56px;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".od-sc b{font-size:26px;margin:0 6px}.od-sc .me{color:#2f7df6}.od-sc .op{color:#e8455a}" +
+      ".od-x{position:absolute;right:10px;top:9px;width:96px;height:38px;border:0;border-radius:19px;background:#2a3048;color:#fff;font-size:15px;font-weight:600;cursor:pointer}" +
+      ".od-box{position:absolute;left:12px;right:12px;top:68px;bottom:92px;border-radius:22px;background:#1a1e30;overflow:hidden}" +
+      ".od-st{position:absolute;left:0;right:0;bottom:0;height:86px;padding:6px 16px;box-sizing:border-box;text-align:center;font-size:18px;font-weight:700;line-height:1.3}" +
+      ".od-st small{display:block;font-size:14px;font-weight:500;opacity:.8}" +
+      ".od-end{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(13,15,26,.94);text-align:center;padding-top:28vh;z-index:3}" +
+      ".od-end p{font-size:28px;font-weight:800;margin:0 0 18px}.od-end button{min-width:160px;height:46px;border:0;border-radius:23px;font-size:17px;font-weight:700;background:#7cf0ff;color:#0d0f1a;cursor:pointer}";
+    if (s.styleSheet) { s.styleSheet.cssText = t; } else { s.appendChild(d.createTextNode(t)); }
+    d.getElementsByTagName("head")[0].appendChild(s);
+  }
+  /* gemeinsamer Zufall: aus Raum und Runde (mulberry32) */
+  function seeded(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul ? Math.imul(a ^ (a >>> 15), 1 | a) : mul(a ^ (a >>> 15), 1 | a);
+      t = (t + (Math.imul ? Math.imul(t ^ (t >>> 7), 61 | t) : mul(t ^ (t >>> 7), 61 | t))) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function mul(a, b) { var ah = (a >>> 16) & 0xffff, al = a & 0xffff, bh = (b >>> 16) & 0xffff, bl = b & 0xffff; return ((al * bl) + (((ah * bl + al * bh) << 16) >>> 0)) | 0; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function opName() { return (cfg && cfg.names && cfg.names[1 - cfg.me]) || "Gegner"; }
+  function fmt(ms) { return (ms / 1000).toFixed(3).replace(".", ",") + " s"; }
+
+  function open() {
+    css(); closed = false;
+    if (arena) { var e = arena.querySelector(".od-end"); if (e) { arena.removeChild(e); } return; }
+    arena = d.createElement("div"); arena.className = "od-arena";
+    arena.innerHTML = '<div class="od-top"><div class="od-sc"></div><button type="button" class="od-x">Aufgeben</button></div><div class="od-box"></div><div class="od-st"></div>';
+    d.body.appendChild(arena);
+    scoreEl = arena.firstChild.firstChild; box = arena.childNodes[1]; statusEl = arena.childNodes[2];
+    arena.firstChild.lastChild.onclick = function () { if (w.confirm("Wirklich aufgeben?")) { stopRound(); MP.resign(); } };
+  }
+  function close() {
+    stopRound(); closed = true;
+    if (arena && arena.parentNode) { arena.parentNode.removeChild(arena); }
+    arena = null; box = null;
+  }
+  function score() { if (scoreEl) { scoreEl.innerHTML = '<span class="me">Du</span><b class="me">' + pts[cfg.me] + '</b>:<b class="op">' + pts[1 - cfg.me] + '</b><span class="op">' + esc(opName()) + "</span>"; } }
+  function say(t, small) { if (statusEl) { statusEl.innerHTML = esc(t) + (small ? "<small>" + esc(small) + "</small>" : ""); } }
+  function stopRound() { clearTimeout(wait); playing = false; if (o && o.stop) { o.stop(); } }
+
+  /* Runde n auf diesem Gerät beginnen */
+  function begin() {
+    if (!arena || closed) { return; }
+    stopRound(); sent = false;
+    box.innerHTML = ""; box.style.background = "";
+    say("Runde " + (n + 1), "Gleich geht es los …"); score();
+    var my = n;
+    wait = setTimeout(function () {
+      if (my !== n || !arena) { return; }
+      playing = true; say("Runde " + (n + 1));
+      o.play(n, seeded((cfg.room | 0) * 7919 + n * 104729 + 17), box, function (ms) {
+        if (!playing || my !== n || sent) { return; }
+        sent = true; playing = false;
+        MP.send({ n: my, ms: Math.round(ms) });
+        say(ms >= 0 ? "Deine Zeit: " + fmt(ms) : ms === -1 ? "Zu früh getippt!" : ms === -3 ? "Falsche Antwort" : "Nichts getippt", "Warte auf " + opName() + " …");
+      });
+    }, 1300);
+  }
+  /* Auswertung einer Runde vom Server */
+  function result(dd, quiet) {
+    if (!dd || typeof dd.n !== "number") { return; }
+    pts = dd.pts || pts; n = dd.n + 1;
+    if (quiet) { return; }
+    stopRound(); score();
+    var me = cfg.me, op = 1 - me;
+    var line = function (i) { return dd.why[i] === "ok" ? fmt(dd.ms[i]) : WHY[dd.why[i]] || "–"; };
+    say(dd.w === me ? "Punkt für dich!" : dd.w === op ? "Punkt für " + opName() : "Kein Punkt", "Du: " + line(me) + " · " + opName() + ": " + line(op));
+    wait = setTimeout(begin, 2200);
+  }
+  function finish(st) {
+    stopRound();
+    if (!arena) { return; }
+    var me = cfg.me, win = st.result === String(me), lose = st.result === String(1 - me);
+    var e = d.createElement("div"); e.className = "od-end";
+    e.innerHTML = "<p>" + (win ? "Du gewinnst!" : lose ? opName() + " gewinnt" : "Spiel beendet") + '</p><p style="font-size:20px;font-weight:600">' + pts[me] + " : " + pts[1 - me] +
+      (st.reason === "aufgabe" ? (win ? " – " + esc(opName()) + " hat aufgegeben" : " – aufgegeben") : st.reason === "verlassen" ? " – Spiel verlassen" : "") +
+      '</p><button type="button">Zurück</button>';
+    arena.appendChild(e);
+    e.getElementsByTagName("button")[0].onclick = close;
+  }
+
+  w.OnlineDuell = {
+    init: function (opts) {
+      o = opts;
+      MP.init({
+        game: o.game, title: o.title, el: o.el, levels: [["x", "–"]], level: "x", onlineOnly: true, simul: true,
+        start: function (c) {
+          if (c.mode !== "online") { if (cfg) { close(); } cfg = null; return; }
+          cfg = c; pts = [0, 0]; n = 0;
+          for (var i = 0; i < (c.moves || []).length; i++) { result(c.moves[i].d, true); }
+          open(); score(); begin();
+        },
+        move: function (dd) { if (cfg && arena) { result(dd, false); } },
+        state: function (st) { if (cfg && st.status === "done" && arena && !arena.querySelector(".od-end")) { finish(st); } }
+      });
+    },
+    tap: function (el, fn) {
+      var last = 0;
+      function h(e) {
+        var t = +new Date();
+        if (e.type === "mousedown" && t - last < 600) { return; }
+        if (e.type !== "mousedown") { last = t; }
+        if (e.preventDefault && e.cancelable !== false) { e.preventDefault(); }
+        fn(e);
+      }
+      if (w.PointerEvent) { el.addEventListener("pointerdown", h, false); }
+      else if (w.navigator.msPointerEnabled) { el.addEventListener("MSPointerDown", h, false); }
+      else { el.addEventListener("touchstart", h, false); el.addEventListener("mousedown", h, false); }
+    },
+    now: now
+  };
+})(window, document);

@@ -57,19 +57,60 @@
     state = { kind: kind, go: false };
     (function next() {
       var go = n >= hitAt, a, b;
-      state.go = go;
-      if (kind === "farbe") {
-        a = rnd(4); b = go ? a : (a + 1 + rnd(3)) % 4;
-        show('<span class="rx-w">' + WORDS[a][0] + "</span>", "#1a1e30", WORDS[b][1]);
-      } else {
-        a = go ? prev : (function () { var x; do { x = rnd(SYM.length); } while (x === prev); return x; })();
-        show('<span class="rx-s">' + SYM[a] + "</span>", "#1a1e30", "#fff"); prev = a;
-      }
-      cpuReact(go);
+      if (kind === "farbe") { a = rnd(4); b = go ? a : (a + 1 + rnd(3)) % 4; }
+      else { a = go ? prev : (function () { var x; do { x = rnd(SYM.length); } while (x === prev); return x; })(); prev = a; }
+      state.go = false; show("", "#1a1e30");                            // kurz leer, damit jedes Bild als neu erkennbar ist
       n++;
-      if (go) { later(function () { Duell.none("Verpasst – niemand hat getippt"); }, 1600); }
-      else { later(next, 850 + rnd(450)); }
+      later(function () {
+        state.go = go;
+        if (kind === "farbe") { show('<span class="rx-w">' + WORDS[a][0] + "</span>", "#1a1e30", WORDS[b][1]); }
+        else { show('<span class="rx-s">' + SYM[a] + "</span>", "#1a1e30", "#fff"); }
+        cpuReact(go);
+        if (go) { later(function () { Duell.none("Verpasst – niemand hat getippt"); }, 1600); }
+        else { later(next, 850 + rnd(450)); }
+      }, 130);
     })();
+  }
+
+  /* ---------- Online: jeder spielt die Runde auf seinem Gerät, abwechselnd Grün, Farbwort und Paare ---------- */
+  var ot = [];
+  function oLater(fn, ms) { ot.push(setTimeout(fn, ms)); }
+  function oClear() { while (ot.length) { clearTimeout(ot.pop()); } }
+  var rAF = w.requestAnimationFrame || function (f) { return setTimeout(f, 0); };
+  if (w.OnlineDuell && $("#mpBox")) {
+    OnlineDuell.init({
+      game: "reflex", title: "Reflex-Rennen", el: $("#mpBox"), stop: oClear,
+      play: function (n, rand, box, done) {
+        var kind = ["gruen", "farbe", "paare"][n % 3], go = false, t0 = 0, el = d.createElement("div");
+        el.className = "rx-box"; box.appendChild(el);
+        function show(html, bg, color, isGo) {
+          el.innerHTML = html; el.style.background = bg; el.style.color = color || "#fff";
+          go = !!isGo; if (go) { t0 = OnlineDuell.now(); rAF(function () { t0 = OnlineDuell.now(); }); }   // Zeit ab dem Bild, das man sieht
+        }
+        function R(k) { return Math.floor(rand() * k); }
+        OnlineDuell.tap(el, function () { oClear(); done(go ? OnlineDuell.now() - t0 : -1); });
+        if (kind === "gruen") {
+          show("Warten …", "#5a1d2a", "#ffb3be");
+          oLater(function () { show("JETZT!", "#1f9d55", "#fff", true); oLater(function () { done(-2); }, 3000); }, 1500 + R(3000));
+          return;
+        }
+        var k = 0, prev = -1, hitAt = 2 + R(5);
+        (function next() {
+          var hit = k >= hitAt, a, b;
+          if (kind === "farbe") { a = R(4); b = hit ? a : (a + 1 + R(3)) % 4; }
+          else { a = hit ? prev : (function () { var x; do { x = R(SYM.length); } while (x === prev); return x; })(); }
+          var wait = 850 + R(450);
+          show("", "#1a1e30");                                            // kurz leer, damit jedes Bild als neu erkennbar ist
+          oLater(function () {
+            if (kind === "farbe") { show('<span class="rx-w">' + WORDS[a][0] + "</span>", "#1a1e30", WORDS[b][1], hit); }
+            else { show('<span class="rx-s">' + SYM[a] + "</span>", "#1a1e30", "#fff", hit); }
+            if (hit) { oLater(function () { done(-2); }, 1600); } else { oLater(next, wait); }
+          }, 130);
+          if (kind !== "farbe") { prev = a; }
+          k++;
+        })();
+      }
+    });
   }
 
   Duell.init({

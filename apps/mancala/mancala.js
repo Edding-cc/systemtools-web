@@ -9,7 +9,7 @@
    Online wird ein ganzer Zug (auch mit Extrazügen) als Folge von Mulden geschickt. */
 (function (w, d) {
   "use strict";
-  var mode = "cpu", level = "mid", score = store.get("mc.score", { a: 0, b: 0, d: 0 });
+  var mode = "cpu", level = "mid", score = store.get("mc.score", { a: 0, b: 0, d: 0 }), num = !!store.get("mc.num", false);
   var b, turn, over, starter = 1, cpuT = 0, seq = [], lastPit = -1, anim = false;
   var el = $("#mcBoard");
 
@@ -138,6 +138,10 @@
   /* ---------- Anzeige ---------- */
   function pitHtml(i, cs, mine, can) {
     var n = b[i], dots = "", k;
+    if (num) {   // „Zahl anzeigen“: nur die Zahl, groß in der Mitte
+      return '<div class="mc-p' + (can ? " can" : "") + (i === lastPit ? " last" : "") + '" data-p="' + i + '" style="width:' + cs + "px;height:" + cs + 'px">' +
+        '<b class="mc-n" style="font-size:' + Math.round(cs * 0.46) + "px;line-height:" + cs + 'px">' + n + "</b></div>";
+    }
     for (k = 0; k < Math.min(n, 12); k++) { dots += '<i style="left:' + (18 + ((k * 37) % 64)) + "%;top:" + (16 + ((k * 53) % 62)) + '%"></i>'; }
     return '<div class="mc-p' + (can ? " can" : "") + (i === lastPit ? " last" : "") + '" data-p="' + i + '" style="width:' + cs + "px;height:" + cs + 'px">' + dots +
       '<b style="font-size:' + Math.round(cs * 0.3) + 'px">' + n + "</b></div>";
@@ -165,6 +169,9 @@
     if (t && t !== el) { userPlay(+t.getAttribute("data-p")); }
   };
   $("#mcNew").onclick = newGame;
+  function numLabel() { $("#mcNum").textContent = num ? "Punkte anzeigen" : "Zahl anzeigen"; }
+  $("#mcNum").onclick = function () { num = !num; store.set("mc.num", num); numLabel(); if (b) { render(); } };
+  numLabel();
   $("#mcReset").onclick = function () { score = { a: 0, b: 0, d: 0 }; store.set("mc.score", score); render(); };
   w.addEventListener("resize", function () { if (b) { render(); } }, false);
   if (w.UI && w.UI.css) {

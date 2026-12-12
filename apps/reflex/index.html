@@ -30,10 +30,13 @@
 .rx-box{position:absolute;left:12px;right:12px;top:12px;bottom:40px;border-radius:22px;font-size:46px;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center}
 .du-arena.cpu .s1 .rx-box{top:40px;bottom:34px}
 .rx-w{font-size:56px;letter-spacing:2px}.rx-s{font-size:90px;line-height:1}
+.od-box .rx-box{left:0;right:0;top:0;bottom:0;border-radius:0}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
 <script src="../../assets/duell.js"></script>
+<script src="../../assets/mehrspieler.js"></script>
+<script src="../../assets/onlineduell.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -46,6 +49,9 @@
 <main class="wrap" id="app">
   <div id="duSetup"></div>
   <p class="muted help" style="font-size:14px">Zwei Spieler sitzen sich gegenüber, das Handy liegt dazwischen – jeder tippt auf seine Hälfte. <b>Grün:</b> tippe, sobald das Feld grün wird. <b>Farbwort:</b> tippe, wenn das Wort in seiner eigenen Farbe erscheint. <b>Paare:</b> tippe, wenn dasselbe Zeichen zweimal hintereinander kommt. Wer zu früh oder falsch tippt, schenkt der anderen Seite den Punkt.</p>
+  <h3 style="margin:18px 0 8px;font-size:17px">Online gegen andere</h3>
+  <p class="muted" style="font-size:14px;margin:0 0 8px">Jeder spielt auf seinem eigenen Gerät; die Zeit wird dort gemessen und an den Server geschickt. Schneller als 150 ms schafft kein Mensch – solche Zeiten zählen nicht. Wer zuerst 5 Punkte hat, gewinnt (mit Elo-Wertung).</p>
+  <div id="mpBox"></div>
 </main>
 <script src="reflex.js"></script>
 </body>

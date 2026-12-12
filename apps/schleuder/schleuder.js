@@ -4,7 +4,7 @@
 (function (w, d) {
   "use strict";
   var CPU = { easy: { wait: [1300, 2200], err: 0.30 }, mid: { wait: [850, 1500], err: 0.16 }, hard: { wait: [500, 950], err: 0.07 } };
-  var cfg, cv, ctx, W = 0, H = 0, dpr = 1, R = 14, GAP = 80, TH = 14, pucks = [], drag = {}, loopId = 0, lastT = 0, playing = false, cpuT = 0, emptySince = [0, 0];
+  var cfg, cv, ctx, W = 0, H = 0, dpr = 1, M = 20, R = 14, GAP = 80, TH = 14, pucks = [], drag = {}, loopId = 0, lastT = 0, playing = false, cpuT = 0, emptySince = [0, 0];
   var rAF = w.requestAnimationFrame || function (f) { return setTimeout(function () { f(+new Date()); }, 16); };
 
   function size() {
@@ -13,6 +13,7 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     R = Math.max(11, Math.min(W, H * 0.6) * 0.042); GAP = R * 3.4; TH = Math.max(10, R * 0.8);
+    M = Math.max(18, Math.round(Math.min(W, H) * 0.07));                     // Abstand des Spielfelds zum Bildschirmrand
   }
   function setup() {
     var c = Duell.canvas();
@@ -63,7 +64,7 @@
     var n = +cfg.opt.n, k, row, x, y;
     for (var s = 0; s < 2; s++) {
       for (k = 0; k < n; k++) {
-        row = Math.floor(k / 5); x = W * (0.16 + (k % 5) * 0.17); y = s === 0 ? H - R * 2.6 - row * R * 2.6 : R * 2.6 + row * R * 2.6;
+        row = Math.floor(k / 5); x = W * (0.16 + (k % 5) * 0.17); y = s === 0 ? H - M - R * 2.2 - row * R * 2.6 : M + R * 2.2 + row * R * 2.6;
         pucks.push({ x: x, y: y, vx: 0, vy: 0, held: false, own: s });
       }
     }
@@ -108,8 +109,8 @@
       p = pucks[i]; if (p.held) { continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= f; p.vy *= f;
       if (Math.abs(p.vx) + Math.abs(p.vy) < 4) { p.vx = p.vy = 0; }
-      if (p.x < R) { p.x = R; p.vx = Math.abs(p.vx) * 0.8; } if (p.x > W - R) { p.x = W - R; p.vx = -Math.abs(p.vx) * 0.8; }
-      if (p.y < R) { p.y = R; p.vy = Math.abs(p.vy) * 0.8; } if (p.y > H - R) { p.y = H - R; p.vy = -Math.abs(p.vy) * 0.8; }
+      if (p.x < M + R) { p.x = M + R; p.vx = Math.abs(p.vx) * 0.8; } if (p.x > W - M - R) { p.x = W - M - R; p.vx = -Math.abs(p.vx) * 0.8; }
+      if (p.y < M + R) { p.y = M + R; p.vy = Math.abs(p.vy) * 0.8; } if (p.y > H - M - R) { p.y = H - M - R; p.vy = -Math.abs(p.vy) * 0.8; }
       wallHit(p);
     }
     for (i = 0; i < pucks.length; i++) {
@@ -151,13 +152,14 @@
   function draw() {
     var C = Duell.colors, i, p, k, g;
     ctx.fillStyle = "#3a2717"; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#c99a62"; ctx.fillRect(6, 6, W - 12, H - 12);
-    ctx.fillStyle = "rgba(0,0,0,.06)"; for (k = 0; k < H; k += 18) { ctx.fillRect(6, k, W - 12, 8); }
+    ctx.fillStyle = "#5a3d24"; ctx.fillRect(M * 0.45, M * 0.45, W - M * 0.9, H - M * 0.9);
+    ctx.fillStyle = "#c99a62"; ctx.fillRect(M, M, W - 2 * M, H - 2 * M);
+    ctx.fillStyle = "rgba(0,0,0,.06)"; for (k = M; k < H - M; k += 18) { ctx.fillRect(M, k, W - 2 * M, Math.min(8, H - M - k)); }
     ctx.fillStyle = "#5a3a1f";
     ctx.fillRect(0, H / 2 - TH / 2, W / 2 - GAP / 2, TH); ctx.fillRect(W / 2 + GAP / 2, H / 2 - TH / 2, W / 2 - GAP / 2, TH);
     // Gummibänder an den Enden
     ctx.strokeStyle = "rgba(40,25,10,.5)"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(6, H - R * 1.2); ctx.lineTo(W - 6, H - R * 1.2); ctx.moveTo(6, R * 1.2); ctx.lineTo(W - 6, R * 1.2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(M, H - M - R * 1.2); ctx.lineTo(W - M, H - M - R * 1.2); ctx.moveTo(M, M + R * 1.2); ctx.lineTo(W - M, M + R * 1.2); ctx.stroke();
     for (k in drag) {
       if (!drag.hasOwnProperty(k)) { continue; }
       g = drag[k]; p = pucks[g.i];

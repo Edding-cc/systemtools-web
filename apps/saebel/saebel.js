@@ -1,41 +1,33 @@
 /* edding – Säbel. Reines ES5. Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js und duell.js.
-   Zwei Fechter auf der Planche (Blick von oben, das Handy liegt zwischen euch). Jeder hat zwei Knöpfe:
-   Hieb – der Säbel holt kurz aus (das sieht der andere) und trifft dann.
-   Parade – fängt einen Hieb ab, der genau dann ankommt. Danach taumelt der Angreifer, und der eigene Nachhieb
-   (Riposte) kommt besonders schnell. Wer pariert, ist kurz danach offen. Wer zuerst ausholt, hat Vorrang.
-   Finte: Ein zweiter Tipp auf Hieb während des Ausholens bricht den Angriff ab – wer darauf pariert hat, steht offen. */
+   Jeder hat einen Säbel, in der Mitte erscheinen nacheinander Dinge. Ist es eine Frucht, gewinnt, wer zuerst in
+   seine Hälfte tippt: Sein Säbel schneidet sie durch. Ist es keine Frucht (Basketball, Bombe, Blumenteller …),
+   darf man nicht tippen – sonst zieht sich der eigene Säbel zurück und kommt nur langsam wieder. */
 (function (w, d) {
   "use strict";
-  var WIND = 0.4, WIND_R = 0.2, PARRY = 0.3, PARRY_CD = 0.5, STAG = 0.75, RECOVER = 0.35, RIPOSTE = 0.8;
-  var AI = { easy: { react: [0.28, 0.46], parry: 0.45, punish: 0.45, idle: [1.4, 3], wait: 0.1, feint: 0 },
-             mid: { react: [0.16, 0.28], parry: 0.65, punish: 0.8, idle: [1.2, 2.6], wait: 0.25, feint: 0.45 },
-             hard: { react: [0.09, 0.18], parry: 0.8, punish: 0.97, idle: [1, 2.2], wait: 0.2, feint: 0.85 } };
-  var cfg, cv, ctx, W = 0, H = 0, dpr = 1, loopId = 0, lastT = 0, playing = false, tNow = 0;
-  var f = [], fx = null, cpuAt = 0, cpuDo = null, held = {};
-  var rAF = w.requestAnimationFrame || function (fn) { return setTimeout(function () { fn(+new Date()); }, 16); };
+  var FRUIT = ["melone", "orange", "apfel", "zitrone", "kiwi", "pfirsich"];
+  var JUNK = ["basketball", "fussball", "bombe", "blume", "tennis", "stein"];
+  var DELAY = { easy: [470, 700], mid: [320, 470], hard: [225, 320] }, OOPS = { easy: 0.22, mid: 0.09, hard: 0.03 }, LOCK = 1.7;
+  var cfg, cv, ctx, W = 0, H = 0, dpr = 1, loopId = 0, playing = false, timers = [], token = 0;
+  var item = null, cut = null, sab = [], showT = 0;
+  var rAF = w.requestAnimationFrame || function (f) { return setTimeout(function () { f(+new Date()); }, 16); };
+  function now() { return +new Date(); }
+  function later(fn, ms) { var t = token; timers.push(setTimeout(function () { if (t === token && Duell.live()) { fn(); } }, ms)); }
+  function clear() { token++; while (timers.length) { clearTimeout(timers.pop()); } }
+  function between(a) { return a[0] + rnd(a[1] - a[0] + 1); }
 
   function size() {
     dpr = Math.min(w.devicePixelRatio || 1, 2);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
-  /* Knöpfe in Bildschirmkoordinaten: [Hieb, Parade] je Spieler */
-  function buttons(s) {
-    var r = Math.min(W * 0.15, H * 0.075), y = H - r * 1.5, xa = r * 1.45, xb = W - r * 1.45;
-    if (s === 0) { return [{ x: xa, y: y, r: r }, { x: xb, y: y, r: r }]; }
-    return [{ x: W - xa, y: H - y, r: r }, { x: W - xb, y: H - y, r: r }];
-  }
   function setup() {
     var c = Duell.canvas();
     if (c === cv) { size(); return; }
     cv = c; ctx = cv.getContext("2d"); size();
     function down(e) {
-      var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, s = y > H / 2 ? 0 : 1, B, k;
+      var r = cv.getBoundingClientRect(), s = e.clientY - r.top > H / 2 ? 0 : 1;
       if (s === 1 && Duell.cpu()) { return; }
-      B = buttons(s);
-      for (k = 0; k < 2; k++) { if ((x - B[k].x) * (x - B[k].x) + (y - B[k].y) * (y - B[k].y) < B[k].r * B[k].r * 2.2) { act(s, k); return; } }
-      // daneben getippt: linke Bildschirmhälfte (aus Sicht des Spielers) = Hieb, rechte = Parade
-      act(s, (s === 0 ? x < W / 2 : x > W / 2) ? 0 : 1);
+      strike(s);
     }
     if (w.PointerEvent) { cv.addEventListener("pointerdown", function (e) { e.preventDefault(); down(e); }, false); }
     else {
@@ -44,174 +36,162 @@
     }
   }
   d.addEventListener("keydown", function (e) {
-    if (!Duell.canvas() || held[e.keyCode]) { return; }
-    held[e.keyCode] = true;
-    var k = e.keyCode;
-    if (k === 38 || k === 32) { act(0, 0); } else if (k === 40) { act(0, 1); }
-    else if (!Duell.cpu() && k === 87) { act(1, 0); } else if (!Duell.cpu() && k === 83) { act(1, 1); }
-    if (k >= 32 && k <= 40 && e.preventDefault) { e.preventDefault(); }
+    if (!Duell.canvas() || e.repeat) { return; }
+    if (e.keyCode === 32 || e.keyCode === 38) { strike(0); if (e.preventDefault) { e.preventDefault(); } }
+    if (e.keyCode === 87 && !Duell.cpu()) { strike(1); }
   }, false);
-  d.addEventListener("keyup", function (e) { delete held[e.keyCode]; }, false);
 
-  function fencer() { return { st: "idle", t: 0, until: 0, rip: 0, wind: WIND, feint: -9, fc: false }; }
-  /* Aktion eines Fechters: k 0 = Hieb, 1 = Parade */
-  function act(s, k) {
+  /* Ein Spieler schlägt zu (das Gerät über dieselbe Funktion) */
+  function strike(s) {
     if (!playing || !Duell.live()) { return; }
-    var me = f[s];
-    if (k === 0 && me.st === "wind" && me.until - tNow > 0.08) { me.st = "recover"; me.t = tNow; me.until = tNow + 0.15; me.feint = tNow; return; }   // Finte
-    if (me.st !== "idle") { return; }
-    if (k === 0) { me.st = "wind"; me.t = tNow; me.wind = tNow < me.rip ? WIND_R : WIND; me.until = tNow + me.wind; me.rip = 0; }
-    else { me.st = "parry"; me.t = tNow; me.until = tNow + PARRY; }
-    if (Duell.cpu() && s === 0) { cpuSee(k); }
-  }
-  /* Gerät: reagiert auf das, was der Mensch tut */
-  function cpuSee(k) {
-    var a = AI[cfg.level], me = f[1];
-    if (k === 0 && me.st === "idle" && Math.random() < a.parry) { plan("parry", lerp(a.react) + (cfg.level === "hard" ? 0.08 : 0)); }
-  }
-  function plan(what, inSec) { cpuDo = what; cpuAt = tNow + inSec; }
-  function lerp(r) { return r[0] + Math.random() * (r[1] - r[0]); }
-  function cpu() {
-    var a = AI[cfg.level], me = f[1], op = f[0];
-    if (cpuDo && tNow >= cpuAt) {
-      var what = cpuDo; cpuDo = null;
-      if (me.st === "idle" && what !== "wait") { act(1, what === "parry" ? 1 : 0); }
+    var q = sab[s], t = now();
+    if (t < q.lock || t - q.swing < 220) { return; }
+    q.swing = t;
+    if (item && item.fruit && !cut) {
+      var ms = t - showT;
+      cut = { s: s, t: t, kind: item.kind }; item = null; clear(); playing = false;
+      Duell.point(s, "Geschnitten! " + (ms / 1000).toFixed(2).replace(".", ",") + " s", "Zu langsam");
       return;
     }
-    // Gegner pariert schon während des eigenen Ausholens: Finte und gleich nachsetzen
-    if (me.st === "wind" && op.st === "parry" && !me.fc) {
-      me.fc = true;
-      if (me.until - tNow > 0.1 && Math.random() < a.feint) { act(1, 0); plan("hit", 0.16 + Math.random() * 0.06); }
-      return;
-    }
-    if (me.st !== "wind") { me.fc = false; }
-    if (cpuDo || me.st !== "idle") { return; }
-    // Gegner offen (taumelt oder pariert ins Leere) oder eigene Riposte bereit: zuschlagen
-    if ((op.st === "stag" || op.st === "pcd" || tNow < me.rip) && Math.random() < a.punish) { plan("hit", lerp(a.react) * 0.7); return; }
-    if (op.st === "idle") { var r = Math.random(); plan(r < a.wait ? "wait" : r < a.wait + (1 - a.wait) * 0.82 ? "hit" : "parry", lerp(a.idle)); }
-  }
-
-  function step(dt) {
-    tNow += dt;
-    if (Duell.cpu()) { cpu(); }
-    var s, me, op;
-    for (s = 0; s < 2; s++) {
-      me = f[s]; op = f[1 - s];
-      if (me.st === "wind" && tNow >= me.until) {
-        if (op.st === "parry") {
-          me.st = "stag"; me.t = tNow; me.until = tNow + STAG;
-          op.st = "recover"; op.t = tNow; op.until = tNow + 0.15; op.rip = tNow + RIPOSTE;
-          fx = { kind: "parry", s: 1 - s, t: tNow };
-          Duell.say(1 - s, "Pariert! Jetzt nachsetzen!"); Duell.say(s, "Abgewehrt!");
-        } else if (op.st === "wind" && op.until - tNow < 0.06) {
-          me.st = op.st = "recover"; me.t = op.t = tNow; me.until = op.until = tNow + RECOVER;
-          fx = { kind: "clash", t: tNow }; Duell.say(0, "Klingen gekreuzt"); Duell.say(1, "Klingen gekreuzt");
-        } else {
-          me.st = "strike"; me.t = tNow; fx = { kind: "hit", s: s, t: tNow };
-          playing = false;
-          Duell.point(s, op.st === "stag" ? "Riposte – Treffer!" : "Treffer!", op.st === "pcd" ? "Zu früh pariert" : "Getroffen");
-          return;
-        }
-      } else if (me.st === "parry" && tNow >= me.until) { me.st = "pcd"; me.t = tNow; me.until = tNow + PARRY_CD; }
-      else if ((me.st === "pcd" || me.st === "stag" || me.st === "recover") && tNow >= me.until) {
-        if (me.st === "stag") { Duell.say(s, ""); }
-        me.st = "idle"; me.t = tNow;
-      }
-      if (me.st === "idle" && me.rip && tNow > me.rip) { me.rip = 0; Duell.say(s, ""); }
+    if (item && !item.fruit) {
+      // daneben: auf etwas anderes als eine Frucht geschlagen – der Säbel zieht sich zurück
+      q.lock = t + LOCK * 1000;
+      Duell.say(s, item.kind === "bombe" ? "Bumm! Säbel kommt langsam zurück" : "Keine Frucht! Säbel kommt langsam zurück");
+      later(function () { Duell.say(s, ""); }, LOCK * 1000);
     }
   }
-
-  function frame(t) {
-    var dt = Math.min(0.05, Math.max(0.001, (t - (lastT || t)) / 1000)); lastT = t;
-    if (playing && Duell.live() && f.length) { var n = Math.ceil(dt / 0.01), k; for (k = 0; k < n && playing; k++) { step(dt / n); } }
-    else { tNow += dt; }
-    draw();
+  function cpuPlan(it) {
+    if (!Duell.cpu()) { return; }
+    if (it.fruit) { later(function () { strike(1); }, between(DELAY[cfg.level])); }
+    else if (Math.random() < OOPS[cfg.level] * (it.kind === "basketball" || it.kind === "tennis" ? 2 : 1)) { later(function () { strike(1); }, between(DELAY[cfg.level])); }
   }
-  function loop() { var id = ++loopId; lastT = 0; (function fn(t) { if (id !== loopId || !Duell.canvas()) { return; } frame(t || +new Date()); rAF(fn); })(); }
+  /* Eine Runde: ein paar Dinge, die keine Frucht sind, dann eine Frucht */
+  function round() {
+    clear(); cut = null; item = null; playing = true;
+    sab[0].lock = sab[1].lock = 0;
+    var junk = rnd(4), t = 700 + rnd(900), i;
+    for (i = 0; i < junk; i++) {
+      (function (kind, at, dur) {
+        later(function () { item = { kind: kind, fruit: false, t: now() }; showT = now(); cpuPlan(item); }, at);
+        later(function () { if (item && !item.fruit) { item = null; } }, at + dur);
+      })(JUNK[rnd(JUNK.length)], t, 900 + rnd(400));
+      t += 1300 + rnd(700);
+    }
+    later(function () {
+      item = { kind: FRUIT[rnd(FRUIT.length)], fruit: true, t: now() }; showT = now(); cpuPlan(item);
+      later(function () { if (item && item.fruit) { item = null; playing = false; Duell.none("Niemand hat geschnitten"); } }, 3000);
+    }, t + rnd(500));
+  }
 
   /* ---------- Zeichnen ---------- */
+  function loop() { var id = ++loopId; (function f() { if (id !== loopId || !Duell.canvas()) { return; } draw(); rAF(f); })(); }
   function draw() {
-    var C = Duell.colors, s, h = H / 2, pw = Math.min(W * 0.36, 150);
+    var C = Duell.colors, t = now(), s, r = Math.min(W, H) * 0.16;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#14182a"; ctx.fillRect(0, 0, W, H);
-    // Planche
-    var g = ctx.createLinearGradient(W / 2 - pw / 2, 0, W / 2 + pw / 2, 0);
-    g.addColorStop(0, "#5d6475"); g.addColorStop(0.5, "#8a92a6"); g.addColorStop(1, "#5d6475");
-    ctx.fillStyle = g; ctx.fillRect(W / 2 - pw / 2, 0, pw, H);
-    ctx.fillStyle = "rgba(255,255,255,.55)";
-    ctx.fillRect(W / 2 - pw / 2, H * 0.5 - 1, pw, 2); ctx.fillRect(W / 2 - pw / 2, H * 0.5 - h * 0.62, pw, 2); ctx.fillRect(W / 2 - pw / 2, H * 0.5 + h * 0.62, pw, 2);
-    if (!f.length) { return; }
-    for (s = 0; s < 2; s++) {
-      ctx.save();
-      if (s === 1) { ctx.translate(W, 0); ctx.rotate(Math.PI); } else { ctx.translate(0, H); }
-      fencerDraw(s, f[s], C[s], h);
-      ctx.restore();
+    ctx.fillStyle = "#93599a"; ctx.fillRect(0, 0, W, H);
+    // Ding in der Mitte (springt beim Erscheinen kurz auf)
+    if (item) {
+      var k = Math.min(1, (t - item.t) / 140), sc = k < 1 ? 0.6 + 0.5 * k : 1;
+      thing(item.kind, W / 2, H / 2, r * sc);
     }
-    // Wirkung in der Mitte
-    if (fx && tNow - fx.t < 0.35) {
-      var a = 1 - (tNow - fx.t) / 0.35, cy = fx.kind === "hit" ? (fx.s === 0 ? H * 0.5 - h * 0.36 : H * 0.5 + h * 0.36) : fx.kind === "parry" ? (fx.s === 0 ? H * 0.5 + h * 0.2 : H * 0.5 - h * 0.2) : H * 0.5;
-      ctx.fillStyle = fx.kind === "hit" ? "rgba(255,90,90," + a + ")" : fx.kind === "parry" ? "rgba(124,240,255," + a + ")" : "rgba(255,240,170," + a + ")";
-      star(W / 2, cy, 14 + (1 - a) * 30);
+    // geschnittene Frucht: zwei Hälften fliegen auseinander
+    if (cut) {
+      var e = Math.min(1, (t - cut.t) / 700), off = r * 1.4 * e, dir = cut.s === 0 ? -1 : 1;
+      half(cut.kind, W / 2 - off * 0.6, H / 2 + dir * off * 0.4, r, -0.6 * e, true);
+      half(cut.kind, W / 2 + off * 0.6, H / 2 - dir * off * 0.2, r, 0.5 * e, false);
     }
-    for (s = 0; s < 2; s++) { if (!(s === 1 && Duell.cpu())) { btnDraw(s, C[s]); } }
+    for (s = 0; s < 2; s++) { sabre(s, C[s], t); }
   }
-  function star(x, y, r) {
-    ctx.beginPath();
-    for (var i = 0; i < 16; i++) { var a = i * Math.PI / 8, l = i % 2 ? r * 0.4 : r; ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
-    ctx.fill();
+  /* Säbel: ruht schräg in der eigenen Hälfte, schlägt durch die Mitte */
+  function sabre(s, col, t) {
+    var q = sab[s]; if (!q) { return; }
+    var L = Math.min(W * 0.8, H * 0.32), sw = t - q.swing, k = sw < 220 ? sw / 220 : 0, e = Math.sin(k * Math.PI), pull = 0, alpha = 1;
+    if (t < q.lock) { pull = (q.lock - t) / (LOCK * 1000); alpha = 0.55; }          // zurückgezogen, kommt langsam wieder
+    ctx.save();
+    if (s === 1) { ctx.translate(W, H); ctx.rotate(Math.PI); }
+    // Griff unten rechts der eigenen Hälfte, Klinge zeigt schräg Richtung Mitte; beim Hieb fährt er hoch und schlägt quer durch
+    var gx = W * 0.74 - e * W * 0.12 + pull * W * 0.14, gy = H * 0.9 - e * H * 0.2 + pull * H * 0.08;
+    ctx.translate(gx, gy); ctx.rotate(-2.25 + 0.75 * k);
+    ctx.globalAlpha = alpha;
+    ctx.save(); ctx.translate(10, 14); blade(L, "rgba(0,0,0,.18)", "rgba(0,0,0,0)", "rgba(0,0,0,0)"); ctx.restore();
+    blade(L, "#111", t < q.lock ? "#f4a3a3" : "#fff", t < q.lock ? "#d98c8c" : "#cfd8e2");
+    // Korb (Handschutz) in Spielerfarbe
+    ctx.lineWidth = L * 0.05; ctx.lineCap = "round"; ctx.strokeStyle = "#111";
+    ctx.beginPath(); ctx.arc(-L * 0.02, 0, L * 0.11, 0.4, 5.3); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = L * 0.028;
+    ctx.beginPath(); ctx.arc(-L * 0.02, 0, L * 0.11, 0.4, 5.3); ctx.stroke();
+    ctx.fillStyle = "#111"; ctx.fillRect(-L * 0.12, -L * 0.03, L * 0.12, L * 0.06);
+    ctx.fillStyle = col; ctx.fillRect(-L * 0.11, -L * 0.018, L * 0.1, L * 0.036);
+    ctx.restore();
   }
-  /* Fechter in eigenen Koordinaten: Mitte bei y = -h, eigener Rand bei y = 0 */
-  function fencerDraw(s, q, col, h) {
-    var r = Math.min(W * 0.1, h * 0.12), x = W / 2, y = -h * 0.46, ang = -Math.PI / 2 - 0.35, len = h * 0.42, k, back = 0;
-    if (q.st === "wind") { k = Math.min(1, (tNow - q.t) / q.wind); ang = -Math.PI / 2 - 0.35 - k * 1.6; }
-    else if (q.st === "strike") { ang = -Math.PI / 2 + 0.05; len = h * 0.62; back = -h * 0.12; }
-    else if (q.st === "parry") { ang = -Math.PI + 0.25; len = h * 0.32; }
-    else if (q.st === "pcd") { ang = -Math.PI + 0.6; }
-    else if (q.st === "recover" && tNow - q.feint < 0.2) { ang = -Math.PI / 2 - 1.2; }
-    else if (q.st === "stag") { back = h * 0.08 * Math.sin(Math.min(1, (tNow - q.t) / 0.2) * Math.PI / 2); ang = -Math.PI / 2 + 1.3; }
-    y += back;
-    // Schatten, Körper (weiße Fechtjacke), Maske
-    ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.arc(x + r * 0.2, y + r * 0.3, r * 1.15, 0, 7); ctx.fill();
-    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(x, y, r * 1.08, 0, 7); ctx.fill();
-    ctx.fillStyle = "#f4f6fb"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-    ctx.fillStyle = col; ctx.fillRect(x - r * 0.95, y - r * 0.12, r * 1.9, r * 0.24);
-    // Säbelarm (rechts) mit Klinge
-    var hx = x + r * 0.7, hy = y - r * 0.2, tx = hx + Math.cos(ang) * len, ty = hy + Math.sin(ang) * len;
-    if (q.st === "wind" || tNow < q.rip) { ctx.strokeStyle = q.st === "wind" ? "rgba(255,220,120,.55)" : "rgba(124,240,255,.45)"; ctx.lineWidth = r * 0.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke(); }
-    ctx.strokeStyle = "#dfe6f2"; ctx.lineWidth = Math.max(2, r * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
-    ctx.fillStyle = "#c9a227"; ctx.beginPath(); ctx.arc(hx + Math.cos(ang) * r * 0.35, hy + Math.sin(ang) * r * 0.35, r * 0.32, 0, 7); ctx.fill();   // Glocke
-    ctx.fillStyle = "#1b1b22"; ctx.beginPath(); ctx.arc(x, y - r * 0.2, r * 0.55, 0, 7); ctx.fill();          // Maske
-    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1;
-    for (k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x + k * r * 0.18, y - r * 0.7); ctx.lineTo(x + k * r * 0.18, y + r * 0.25); ctx.stroke(); }
-    if (q.st === "stag") { ctx.fillStyle = "#ffd23d"; ctx.font = "700 " + Math.round(r * 0.6) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("✦ ✦", x, y - r * 1.4); }
+  function blade(L, edge, fill, shine) {
+    // leicht gebogene Klinge vom Griff (0,0) bis zur Spitze
+    ctx.beginPath(); ctx.moveTo(0, -L * 0.035);
+    ctx.quadraticCurveTo(L * 0.55, -L * 0.07, L * 1.0, L * 0.1);
+    ctx.quadraticCurveTo(L * 0.55, L * 0.06, 0, L * 0.035); ctx.closePath();
+    ctx.fillStyle = edge; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(L * 0.02, -L * 0.02);
+    ctx.quadraticCurveTo(L * 0.55, -L * 0.05, L * 0.95, L * 0.09);
+    ctx.quadraticCurveTo(L * 0.55, L * 0.04, L * 0.02, L * 0.02); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(L * 0.04, L * 0.005); ctx.quadraticCurveTo(L * 0.55, L * 0.01, L * 0.9, L * 0.085);
+    ctx.lineWidth = L * 0.012; ctx.strokeStyle = shine; ctx.stroke();
   }
-  function btnDraw(s, col) {
-    var B = buttons(s), k, me = f[s], busy = !me || me.st !== "idle";
-    for (k = 0; k < 2; k++) {
-      var b = B[k];
-      ctx.save(); ctx.translate(b.x, b.y); if (s === 1) { ctx.rotate(Math.PI); }
-      ctx.globalAlpha = busy ? 0.45 : 1;
-      ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill();
-      ctx.fillStyle = k === 0 ? col : "#2a3048"; ctx.beginPath(); ctx.arc(0, 0, b.r * 0.9, 0, 7); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = b.r * 0.11; ctx.lineCap = "round"; ctx.beginPath();
-      if (k === 0) { ctx.moveTo(-b.r * 0.38, b.r * 0.38); ctx.lineTo(b.r * 0.42, -b.r * 0.42); ctx.moveTo(-b.r * 0.42, b.r * 0.1); ctx.lineTo(-b.r * 0.1, b.r * 0.42); }
-      else { ctx.moveTo(0, -b.r * 0.45); ctx.lineTo(b.r * 0.36, -b.r * 0.3); ctx.lineTo(b.r * 0.3, b.r * 0.12); ctx.lineTo(0, b.r * 0.45); ctx.lineTo(-b.r * 0.3, b.r * 0.12); ctx.lineTo(-b.r * 0.36, -b.r * 0.3); ctx.closePath(); }
-      ctx.stroke();
-      ctx.globalAlpha = 1; ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.font = "700 " + Math.round(b.r * 0.32) + "px system-ui, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(k === 0 ? "Hieb" : "Parade", 0, -b.r * 1.12);
-      ctx.restore();
-    }
+  function circ(x, y, r, f) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = f; ctx.fill(); }
+  function outline(x, y, r) { circ(x + r * 0.12, y + r * 0.18, r * 1.06, "rgba(0,0,0,.18)"); circ(x, y, r * 1.08, "#111"); }
+  /* Dinge in der Mitte */
+  function thing(k, x, y, r) {
+    var i, j, a;
+    outline(x, y, r);
+    if (k === "melone") {
+      circ(x, y, r, "#38d24a"); ctx.strokeStyle = "#2a9e37"; ctx.lineWidth = r * 0.16;
+      for (i = -1; i <= 1; i++) { ctx.beginPath(); for (j = 0; j <= 8; j++) { var xx = x - r * 0.9 + j * r * 0.225, yy = y + i * r * 0.45 + Math.sin(j * 1.6) * r * 0.06; if (j) { ctx.lineTo(xx, yy); } else { ctx.moveTo(xx, yy); } } ctx.stroke(); }
+    } else if (k === "orange") { circ(x, y, r, "#ff9a1f"); circ(x - r * 0.3, y - r * 0.3, r * 0.2, "rgba(255,255,255,.35)"); circ(x, y - r * 0.82, r * 0.12, "#3a7a2a"); }
+    else if (k === "apfel") { circ(x, y, r, "#e8323c"); circ(x - r * 0.35, y - r * 0.3, r * 0.22, "rgba(255,255,255,.35)"); circ(x + r * 0.25, y - r * 0.95, r * 0.17, "#3fae3a"); }
+    else if (k === "zitrone") { circ(x, y, r, "#ffe23d"); circ(x - r * 0.3, y - r * 0.3, r * 0.2, "rgba(255,255,255,.45)"); }
+    else if (k === "kiwi") { circ(x, y, r, "#8a5a2b"); for (i = 0; i < 14; i++) { circ(x + Math.cos(i * 2.3) * r * 0.6 * ((i % 3) / 3 + 0.3), y + Math.sin(i * 2.3) * r * 0.6 * ((i % 3) / 3 + 0.3), r * 0.05, "#6b4420"); } }
+    else if (k === "pfirsich") { circ(x, y, r, "#ffb07a"); circ(x + r * 0.25, y + r * 0.1, r * 0.7, "#ff8a6a"); ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = r * 0.06; ctx.beginPath(); ctx.arc(x - r * 0.6, y, r * 0.9, -0.9, 0.9); ctx.stroke(); }
+    else if (k === "basketball") {
+      circ(x, y, r, "#f07d22"); ctx.strokeStyle = "#111"; ctx.lineWidth = r * 0.07;
+      ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x - r * 1.25, y, r * 0.95, -0.85, 0.85); ctx.stroke(); ctx.beginPath(); ctx.arc(x + r * 1.25, y, r * 0.95, Math.PI - 0.85, Math.PI + 0.85); ctx.stroke();
+    } else if (k === "fussball") {
+      circ(x, y, r, "#fff"); circ(x, y, r * 0.3, "#111");
+      for (i = 0; i < 5; i++) { a = i * Math.PI * 2 / 5 - Math.PI / 2; circ(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75, r * 0.2, "#111"); }
+    } else if (k === "bombe") {
+      circ(x, y, r, "#22232b"); circ(x - r * 0.35, y - r * 0.35, r * 0.18, "rgba(255,255,255,.3)");
+      ctx.fillStyle = "#555"; ctx.fillRect(x + r * 0.4, y - r * 1.05, r * 0.35, r * 0.3);
+      ctx.strokeStyle = "#c9a36b"; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(x + r * 0.58, y - r * 1.05); ctx.quadraticCurveTo(x + r * 0.7, y - r * 1.4, x + r * 1.0, y - r * 1.3); ctx.stroke();
+      circ(x + r * 1.02, y - r * 1.3, r * (0.1 + Math.random() * 0.06), "#ffd23d");
+    } else if (k === "blume") {
+      circ(x, y, r, "#34b54a");
+      for (i = 0; i < 6; i++) { a = i * Math.PI / 3; circ(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42, r * 0.34, "#fff"); }
+      for (i = 0; i < 6; i++) { a = i * Math.PI / 3; circ(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42, r * 0.27, "#ff6159"); }
+      circ(x, y, r * 0.34, "#fff"); circ(x, y, r * 0.26, "#ffc02e");
+    } else if (k === "tennis") {
+      circ(x, y, r, "#d4ec3a"); ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.1;
+      ctx.beginPath(); ctx.arc(x - r * 1.1, y, r * 0.85, -0.95, 0.95); ctx.stroke(); ctx.beginPath(); ctx.arc(x + r * 1.1, y, r * 0.85, Math.PI - 0.95, Math.PI + 0.95); ctx.stroke();
+    } else { circ(x, y, r, "#8b8f99"); circ(x - r * 0.3, y - r * 0.2, r * 0.25, "#a3a7b0"); circ(x + r * 0.35, y + r * 0.3, r * 0.18, "#767a84"); }
+  }
+  /* Hälfte einer geschnittenen Frucht */
+  function half(k, x, y, r, rot, left) {
+    var IN = { melone: ["#38d24a", "#ff6159", "#ffc02e"], orange: ["#ff9a1f", "#ffc35a", "#fff"], apfel: ["#e8323c", "#fff6dd", "#6b4420"], zitrone: ["#ffe23d", "#fff7a8", "#fff"], kiwi: ["#8a5a2b", "#7cc242", "#222"], pfirsich: ["#ff9a6a", "#ffcf70", "#a0522d"] }[k];
+    var a0 = left ? Math.PI / 2 : -Math.PI / 2, a1 = left ? Math.PI * 1.5 : Math.PI / 2, i;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.08, a0, a1); ctx.closePath(); ctx.fillStyle = "#111"; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.closePath(); ctx.fillStyle = IN[0]; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.78, a0, a1); ctx.closePath(); ctx.fillStyle = IN[1]; ctx.fill();
+    for (i = 0; i < 4; i++) { circ((left ? -1 : 1) * r * (0.25 + (i % 2) * 0.25), (i - 1.5) * r * 0.28, r * 0.07, IN[2]); }
+    ctx.restore();
   }
 
-  function reset() { f = [fencer(), fencer()]; fx = null; cpuDo = null; tNow = 0; Duell.say(0, ""); Duell.say(1, ""); }
   Duell.init({
     game: "saebel", title: "Säbel", el: $("#duSetup"), full: true,
     levels: [["easy", "Leicht"], ["mid", "Mittel"], ["hard", "Schwer"]], level: "mid",
-    goal: [3, 5, 7], goalDef: 5,
-    start: function (c) { cfg = c; setup(); reset(); playing = false; loop(); },
-    round: function () { reset(); playing = true; },
-    stop: function () { playing = false; loopId++; }
+    goal: [5, 7, 10], goalDef: 7,
+    start: function (c) { cfg = c; setup(); clear(); item = null; cut = null; sab = [{ swing: 0, lock: 0 }, { swing: 0, lock: 0 }]; playing = false; loop(); },
+    round: round,
+    stop: function () { clear(); playing = false; loopId++; }
   });
-  w.__sb = { s: function () { return { f: f.map(function (q) { return [q.st, +(q.until - tNow).toFixed(2), q.rip > tNow]; }), t: +tNow.toFixed(2), playing: playing }; },
-    act: function (s, k) { act(s, k); } };
+  w.__sb = { s: function () { return { item: item ? [item.kind, item.fruit] : null, playing: playing, lock: [!!sab[0] && sab[0].lock > now(), !!sab[1] && sab[1].lock > now()] }; }, hit: function (s) { strike(s); } };
 })(window, document);

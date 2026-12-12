@@ -18,6 +18,8 @@
      MP.end(w)        Spielende melden: Sitz des Gewinners (0/1) oder -1 für unentschieden
      MP.setup(f, cb)  Schiffe versenken: eigene Flotte an den Server (cb(fehler))
      MP.online()      true während eines Online-Spiels
+     Optionen onlineOnly (nur Gegen Zufall / Code, ohne Gerät und gleiches Gerät) und simul (beide spielen gleichzeitig,
+     der Server wertet jede Runde aus – Reflex-Rennen, Mathe-Duell); MP.resign() gibt auf
      MP.myTurn()      online: bin ich dran?   MP.seat() eigener Sitz   MP.first() wer begonnen hat */
 (function (w, d) {
   "use strict";
@@ -110,8 +112,9 @@
   function seg(id, label, active) { return '<button type="button" class="btn' + (active ? " mp-on" : " tonal") + '" aria-pressed="' + !!active + '" data-t="' + id + '">' + label + "</button>"; }
   function drawPick(msg) {
     view = "pick";
-    var h = '<div class="mp-seg" id="mpTabs">' + seg("cpu", "Gegen Gerät", tab === "cpu") +
-      (server ? seg("random", "Gegen Zufall", tab === "random") : "") + seg("friend", "Gegen Freund", tab === "friend") + "</div>";
+    if (o.onlineOnly && !server) { box.innerHTML = '<p class="mp-note">Online spielen geht nur auf edding.sytes.net.</p>'; return; }
+    var h = '<div class="mp-seg" id="mpTabs">' + (o.onlineOnly ? "" : seg("cpu", "Gegen Gerät", tab === "cpu")) +
+      (server ? seg("random", "Gegen Zufall", tab === "random") : "") + seg("friend", o.onlineOnly ? "Gegen Freund (Code)" : "Gegen Freund", tab === "friend") + "</div>";
     if (tab === "cpu") {
       h += '<div class="mp-sub" id="mpLv">';
       for (var i = 0; i < o.levels.length; i++) { h += '<button type="button" class="btn' + (o.level === o.levels[i][0] && o.active === "cpu" ? " mp-on" : " tonal") + '" data-l="' + o.levels[i][0] + '">' + esc(o.levels[i][1]) + "</button>"; }
@@ -127,7 +130,7 @@
           '<button type="button" class="btn' + (fill === "none" ? " mp-on" : " tonal") + '" data-f="none">leer lassen</button>' +
           '<button type="button" class="btn' + (fill === "cpu" ? " mp-on" : " tonal") + '" data-f="cpu">Computer spielt mit</button></div></div>';
       }
-      h += '<div class="mp-sub"><button type="button" class="btn' + (o.active === "local" ? " mp-on" : " tonal") + '" id="mpLocal">Gleiches Gerät</button>' +
+      h += '<div class="mp-sub">' + (o.onlineOnly ? "" : '<button type="button" class="btn' + (o.active === "local" ? " mp-on" : " tonal") + '" id="mpLocal">Gleiches Gerät</button>') +
         (server ? '<button type="button" class="btn tonal" id="mpCreate">Code erstellen</button><button type="button" class="btn tonal" id="mpJoinShow">Code eingeben</button>' : "") + "</div>" +
         '<div id="mpJoin" style="display:none"><input type="text" class="mp-in" id="mpCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Spielcode">' +
         '<button type="button" class="btn" id="mpJoinGo">Beitreten</button></div>';
@@ -250,7 +253,7 @@
         return;
       }
       seq = r.seq; delivered = r.moves.length; o.active = "online"; ended = false;
-      o.start({ mode: "online", me: r.me, first: r.first, names: r.names, moves: r.moves, kind: r.kind, seats: r.seats, bots: r.bots, group: r.group });
+      o.start({ mode: "online", me: r.me, first: r.first, names: r.names, moves: r.moves, kind: r.kind, seats: r.seats, bots: r.bots, group: r.group, room: r.room });
     } else if (o.move) {
       deliver(r);
     } else {
@@ -380,12 +383,12 @@
   }
   function drawGame() {
     if (st.group) { drawGroup(); return; }
-    var me = st.me, op = 1 - me, done = st.status === "done", h, res = "", turnMe = st.turn === me && !done && st.phase !== "setup";
+    var me = st.me, op = 1 - me, done = st.status === "done", h, res = "", turnMe = st.turn === me && !done && st.phase !== "setup" && !o.simul;
     var name = function (s) { return esc(st.names[s] || "?") + "</b><span>" + (st.elo[s] != null ? st.elo[s] + " Elo" : "") + "</span>"; };
     h = '<div class="mp-vs"><div class="' + (turnMe ? "on" : "") + '"><b>' + name(me) + '</div><i>gegen</i><div class="' + (!turnMe && !done ? "on" : "") + '">' +
       '<b><span class="mp-dot ' + (st.away != null && st.away > 15 ? "away" : "ok") + '"></span>' + name(op) + "</div></div>";
     if (!done) {
-      h += '<p class="mp-note">' + (st.phase === "setup" ? (st.ready[me] ? "Warte, bis " + esc(st.names[op]) + " die Schiffe gesetzt hat …" : "Setze deine Schiffe.") :
+      h += '<p class="mp-note">' + (o.simul ? "Ihr spielt gleichzeitig, jeder auf seinem Gerät." : st.phase === "setup" ? (st.ready[me] ? "Warte, bis " + esc(st.names[op]) + " die Schiffe gesetzt hat …" : "Setze deine Schiffe.") :
         turnMe ? "Du bist dran." : esc(st.names[op]) + " ist dran …") + "</p>";
       if (st.away != null && st.away > 60) {
         h += '<p class="mp-err">' + esc(st.names[op]) + ' ist seit über einer Minute weg.</p><div class="mp-sub"><button type="button" class="btn" id="mpClaim">Sieg einfordern</button></div>';
@@ -443,6 +446,7 @@
       o.level = ls("mp." + o.game + ".level") || o.level || o.levels[o.levels.length - 1][0];
       tab = ls("mp." + o.game + ".tab") || "cpu";
       if (tab !== "cpu" && tab !== "friend" && !(tab === "random" && server)) { tab = "cpu"; }
+      if (o.onlineOnly && tab === "cpu") { tab = server ? "random" : "friend"; }
       var m = /[?&]raum=([A-Za-z0-9]{6})/.exec(w.location.search), saved = ss("mp." + o.game + ".room");
       var z = /[?&]zufall=(\d+)/.exec(w.location.search);
       if (z && server && !saved) {
@@ -496,6 +500,7 @@
       post(API, { a: "end", room: room, winner: winner }, function (e, r) { if (r) { update(r); } });
     },
     online: function () { return !!room && !!st && st.status !== "waiting"; },
+    resign: function () { if (room && st && st.status === "playing") { post(API, { a: "resign", room: room }, function (e, r) { if (r) { update(r); } }); } },
     myTurn: function () { return !!st && st.status === "playing" && st.turn === st.me && st.phase !== "setup" && !sending; },
     seat: function () { return st ? st.me : 0; },
     first: function () { return st ? st.first : 0; },

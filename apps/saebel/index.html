@@ -27,6 +27,11 @@
 .ctl button:disabled{opacity:.45;cursor:default}
 .muted{color:var(--muted)}
 #duSetup{margin:0 0 14px}
+body .du-arena.full .du-bar{background:transparent;border:0;pointer-events:none}
+body .du-arena.full .du-bar .du-x{left:auto;right:0;margin-left:0;width:76px;border-radius:19px 0 0 19px;background:#fff;color:#2a3048;font-weight:800;pointer-events:auto}
+body .du-arena.full .du-sc{width:56px;background:#fff;font-size:22px}
+body .du-arena.full .du-sc.s0{left:0;top:22px;border-radius:0 0 14px 0}
+body .du-arena.full .du-sc.s1{left:0;right:auto;top:-10px;border-radius:0 14px 0 0}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
@@ -42,7 +47,7 @@
 </header>
 <main class="wrap" id="app">
   <div id="duSetup"></div>
-  <p class="muted help" style="font-size:14px">Das Handy liegt zwischen euch. <b>Hieb:</b> Dein Säbel holt kurz aus und trifft dann – das sieht der andere. <b>Parade:</b> Fängt einen Hieb ab, der genau in diesem Moment ankommt. Danach taumelt der Angreifer, und dein Nachhieb kommt besonders schnell. Aber Vorsicht: Wer ins Leere pariert, ist kurz offen. Wer zuerst ausholt, hat Vorrang. <b>Finte:</b> Tippst du während des Ausholens noch einmal auf Hieb, brichst du ab – wer darauf pariert hat, steht offen. Am Computer: Pfeil hoch = Hieb, Pfeil runter = Parade (oben W/S).</p>
+  <p class="muted help" style="font-size:14px">Das Handy liegt zwischen euch, jeder hat einen Säbel. In der Mitte erscheinen nacheinander verschiedene Dinge. Ist es eine <b>Frucht</b>, tippe so schnell wie möglich in deine Hälfte – wer zuerst schlägt, schneidet sie und bekommt den Punkt. Ist es <b>keine Frucht</b> (Basketball, Bombe, Blumenteller …), nicht tippen! Sonst zieht sich dein Säbel zurück und kommt nur langsam wieder. Am Computer: Leertaste (oben spielt W).</p>
 </main>
 <script src="saebel.js"></script>
 </body>

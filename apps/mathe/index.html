@@ -33,10 +33,13 @@
 .md-a button.ok{background:#1f9d55}.md-a button.bad{background:#b8323f}
 .du-arena.cpu .s1 .md-q{top:40px}.du-arena.cpu .s1 .md-a{bottom:34px}
 .md-lock .md-a button:not(.bad),.md-lock .md-q{opacity:.35}
+.od-box .md-a{bottom:12px}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
 <script src="../../assets/duell.js"></script>
+<script src="../../assets/mehrspieler.js"></script>
+<script src="../../assets/onlineduell.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -49,6 +52,9 @@
 <main class="wrap" id="app">
   <div id="duSetup"></div>
   <p class="muted help" style="font-size:14px">Beide Seiten sehen dieselbe Rechenaufgabe und drei Antworten. Wer zuerst die richtige tippt, bekommt den Punkt. Eine falsche Antwort sperrt dich für diese Aufgabe – die andere Seite hat dann alle Zeit der Welt (fast: nach 10 Sekunden kommt die nächste Aufgabe).</p>
+  <h3 style="margin:18px 0 8px;font-size:17px">Online gegen andere</h3>
+  <p class="muted" style="font-size:14px;margin:0 0 8px">Jeder spielt auf seinem eigenen Gerät; die Zeit wird dort gemessen und an den Server geschickt. Schneller als 150 ms schafft kein Mensch – solche Zeiten zählen nicht. Wer zuerst 5 Punkte hat, gewinnt (mit Elo-Wertung).</p>
+  <div id="mpBox"></div>
 </main>
 <script src="mathe.js"></script>
 </body>

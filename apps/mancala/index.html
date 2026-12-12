@@ -32,6 +32,7 @@
 .mc-mid{font-size:0}
 .mc-p{display:inline-block;vertical-align:top;position:relative;border-radius:50%;margin:2px;box-sizing:border-box}
 .mc-p b{position:absolute;left:0;right:0;bottom:2px;text-align:center;opacity:.85}
+.mc-p b.mc-n{top:0;bottom:auto;opacity:1;font-weight:800}
 .mc-p i{position:absolute;width:12%;height:12%;border-radius:50%}
 </style>
 <script>var ROOT="../../";</script>
@@ -52,6 +53,7 @@
   <p class="msg center" id="mcMsg" role="status" style="min-height:1.5em;margin:0 0 8px;font-weight:600;text-align:center"></p>
   <div id="mcBoard" aria-label="Spielfeld"></div>
   <div class="ctl c2"><button id="mcNew" class="ac">Neues Spiel</button><button id="mcReset" class="tonal">Stand löschen</button></div>
+  <div class="ctl c1"><button id="mcNum" class="tonal">Zahl anzeigen</button></div>
   <p class="muted help" style="font-size:14px">Tippe eine deiner Mulden (untere Reihe) an: Ihre Steine werden einzeln gegen den Uhrzeigersinn verteilt, der gegnerische Speicher wird übersprungen. Landet der letzte Stein in deinem Speicher (rechts), bist du noch einmal dran. Landet er in einer eigenen leeren Mulde, gehören er und die Steine gegenüber dir. Ist eine Seite leer, ist das Spiel vorbei – wer mehr Steine im Speicher hat, gewinnt.</p>
 </main>
 <script src="mancala.js"></script>
