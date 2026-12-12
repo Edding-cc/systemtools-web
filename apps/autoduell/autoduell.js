@@ -1,6 +1,6 @@
 /* edding – Auto-Duell. Reines ES5. Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js und duell.js.
    Seitenansicht einer kleinen Arena (gedreht: das Handy liegt zwischen den Spielern, der Boden ist rechts).
-   Jeder hat zwei Knöpfe: nach oben und nach unten fahren. In der Luft drehen dieselben Knöpfe das Auto.
+   Jeder hat zwei Knöpfe: nach oben und nach unten fahren. In der Luft kippen dieselben Knöpfe das Auto (vor- oder zurück).
    Wer den Kopf des anderen Fahrers trifft, gewinnt die Runde. Wer auf dem Dach landet oder ins langsam steigende
    Wasser gerät, verliert. Mehrere Arenen, gegen das Gerät in drei Stufen. */
 (function (w, d) {
@@ -25,7 +25,7 @@
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     WW = H; WH = W;                                  // Welt liegt quer
-    CL = WW * 0.1; CH = CL * 0.34; G = WH * 2.4;
+    CL = WW * 0.082; CH = CL * 0.34; G = WH * 2.0;
     buildArena();
   }
   function buildArena() {
@@ -90,7 +90,7 @@
         if ((-dy) * nx + dx * ny > 0 && t > 0 && t < 1) { continue; }
         pen = p[2] - dist;
         c.x += nx * pen * 0.85; c.y += ny * pen * 0.85;
-        impulse(c, q[0] - c.x, q[1] - c.y, nx, ny, p[3] === 0 ? 0.15 : 0.1, p[3] === 0 ? 0.04 : 0.5);   // Räder rollen
+        impulse(c, q[0] - c.x, q[1] - c.y, nx, ny, p[3] === 0 ? 0.22 : 0.12, p[3] === 0 ? 0.04 : 0.5);   // Räder rollen und federn
         if (p[3] === 2 && playing && !dead[s] && tRound > 0.6) { kill(s, "Aufs Dach gefallen"); }
         if (p[3] === 0) { wheels++; c.gn = [nx, ny]; }
       }
@@ -139,14 +139,14 @@
     if (c.ground) {
       var nx = c.gn[0], ny = c.gn[1], tx = -ny, ty = nx;
       if (tx * want < 0) { tx = -tx; ty = -ty; }
-      var F = G * 1.35 * Math.min(2, c.ground) / 2;
+      var F = G * 1.9 * Math.min(2, c.ground) / 2;
       c.vx += tx * F * dt; c.vy += ty * F * dt;
       c.va += -want * CH * F / c.I * dt * 0.45;                         // Antrieb unten am Rad hebt die Front (Wheelie)
-      var vmax = WW * 0.8, v = Math.sqrt(c.vx * c.vx + c.vy * c.vy);
+      var vmax = WW * 1.05, v = Math.sqrt(c.vx * c.vx + c.vy * c.vy);
       if (v > vmax) { c.vx *= vmax / v; c.vy *= vmax / v; }
     } else {
-      c.va += -want * 7.5 * dt * (c.dir === 1 ? 1 : 1);                       // in der Luft drehen
-      if (c.va > 7) { c.va = 7; } if (c.va < -7) { c.va = -7; }
+      c.va += -want * 18 * dt;                                         // in der Luft mit den Pfeilen kippen
+      if (c.va > 8) { c.va = 8; } if (c.va < -8) { c.va = -8; }
     }
   }
   /* ---------- Gerät ---------- */
@@ -183,7 +183,7 @@
       c = cars[s];
       c.vy += G * dt;
       drive(c, s, dt);
-      c.vx *= c.ground ? 0.996 : 0.999; c.va *= 0.995;
+      c.vx *= c.ground ? 0.9992 : 0.9998; c.va *= c.ground ? 0.995 : 0.9985;
       c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.va * dt;
       collideGround(c, s);
       if (c.y > water && playing) { kill(s, "Ins Wasser gefallen"); }
@@ -342,5 +342,5 @@
     round: function () { reset(); playing = true; },
     stop: function () { playing = false; loopId++; }
   });
-  w.__ad = { s: function () { return { cars: cars.map(function (c) { return [Math.round(c.x), Math.round(c.y), +c.a.toFixed(2), c.ground]; }), water: Math.round(water), dead: dead, t: +tRound.toFixed(1) }; } };
+  w.__ad = { k: function (s, vx, vy) { cars[s].vx = vx; cars[s].vy = vy; }, s: function () { return { cars: cars.map(function (c) { return [Math.round(c.x), Math.round(c.y), +c.a.toFixed(2), c.ground]; }), water: Math.round(water), dead: dead, t: +tRound.toFixed(1) }; } };
 })(window, document);
