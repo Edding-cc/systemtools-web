@@ -4,7 +4,7 @@
    Modus „Jagd“ (Rangliste): Blasen leuchten auf – drück sie, bevor das Leuchten ausgeht. Verpasst oder eine dunkle
    Blase gedrückt kostet ein Leben (3 Leben). Sind alle Blasen gedrückt, dreht sich das Pop-It um, alle Blasen sind
    wieder oben. Mit jeder Blase wird es etwas schneller. Jede Blase = 1 Punkt, jedes Umdrehen = 5 Punkte.
-   Modus „Frei“: einfach drücken, ohne Zeit und Punkte. */
+   Modus „Frei“: einfach drücken, ohne Zeit und Punkte. „Zu zweit“ führt zur Seite apps/popitduell/. */
 (function (w, d) {
   "use strict";
   var E = w.Einzel, COLS = 7, ROWS = 8, TAU = Math.PI * 2;
@@ -183,6 +183,7 @@
   $("#piMode").onclick = function (e) {
     var b = e.target || e.srcElement;
     while (b && b.tagName !== "BUTTON") { b = b.parentNode; }
+    if (b && b.getAttribute("data-href")) { w.location.href = b.getAttribute("data-href"); return; }   // „Zu zweit“ → eigene Seite
     if (!b || !b.getAttribute("data-m")) { return; }
     mode = +b.getAttribute("data-m"); store.set("pi.mode", mode); newGame();
   };
