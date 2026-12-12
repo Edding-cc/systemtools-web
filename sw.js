@@ -1,7 +1,7 @@
 /* Service Worker: macht edding sytes installierbar und offline nutzbar.
    Eigene Dateien: erst Netz, bei Fehler aus dem Cache (Updates kommen sofort an).
    Fremde Adressen (CDN, Sprachmodelle, Speedtest, IP-Abfrage) werden nicht angefasst. */
-const CACHE = "st-app-v18";
+const CACHE = "st-app-v19";
 const PRECACHE = [
   "./",
   "einstellungen/",
@@ -87,6 +87,16 @@ const PRECACHE = [
   "apps/autoduell/autoduell.js",
   "apps/taxirennen/",
   "apps/taxirennen/taxirennen.js",
+  "apps/western/",
+  "apps/western/western.js",
+  "apps/sumo/",
+  "apps/sumo/sumo.js",
+  "apps/saebel/",
+  "apps/saebel/saebel.js",
+  "apps/kicker/",
+  "apps/kicker/kicker.js",
+  "apps/carrom/",
+  "apps/carrom/carrom.js",
   "apps/schach/",
   "apps/schach/schach.js",
   "apps/schiffe/",
