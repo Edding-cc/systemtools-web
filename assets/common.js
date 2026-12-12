@@ -214,7 +214,7 @@ const TOOLS = [
   { id: "spikes", group: "Spiele", dir: "apps", icon: "spikes", title: "Spikes", desc: "Hinter Steinen vor Spießen in Deckung gehen, zu zweit oder gegen das Gerät" },
   { id: "brokentiles", group: "Spiele", dir: "apps", icon: "brokentiles", title: "Broken Tiles", desc: "Pinguine auf brechendem Eis, zu zweit oder gegen das Gerät" },
   { id: "dame", group: "Spiele", dir: "apps", icon: "dame", title: "Dame", desc: "Klassisches Damespiel nach deutschen Regeln, auch online" },
-  { id: "symbole", group: "Spiele", dir: "apps", icon: "symbole", title: "Symbol-Duell", desc: "Das gemeinsame Symbol finden (wie Dobble), auch online und mit Rangliste" },
+  { id: "symbole", group: "Spiele", dir: "apps", icon: "symbole", title: "Double", desc: "Das gemeinsame Symbol zweier Karten finden, auch online und mit Rangliste" },
   { id: "animaltower", group: "Spiele", dir: "apps", icon: "animaltower", title: "Animal Tower", desc: "Tiere stapeln, ohne dass der Turm umfällt, allein mit Rangliste oder zu zweit" },
   { id: "schach", group: "Spiele", dir: "apps", icon: "schach", title: "Schach", desc: "Volle Regeln, drei Stufen – gegen Gerät, Zufall oder Freund" },
   { id: "schiffe", group: "Spiele", dir: "apps", icon: "schiffe", title: "Schiffe versenken", desc: "Flotte setzen und versenken – gegen Gerät, Zufall oder Freund" },

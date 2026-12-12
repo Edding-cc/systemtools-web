@@ -3,11 +3,14 @@
 
    Zwei Läufer rennen einen senkrechten Schacht hinauf und kleben an den Wänden. Tippen in die eigene Hälfte dreht die
    Schwerkraft des eigenen Läufers um: Er fliegt zur anderen Wand (auch mitten im Flug umkehrbar). Mehr kann man nicht tun.
-   Ausweichen muss man Kisten an den Wänden und Lücken in den Wänden (dort fällt man hinaus). Manchmal teilt ein Pfeiler
-   den Schacht; bei Kisten an beiden Wänden muss man im Flug durch den Durchgang. Es wird immer schneller; wer zuerst verunglückt, verliert die Runde. */
+   Lücken in den Wänden sind gefährlich: Dort fällt man hinaus. Kisten (und Pfeilerenden) halten einen nur auf – man fällt
+   im Bild zurück, bis man die Schwerkraft umdreht, und holt danach wieder auf. Wer so weit zurückgedrängt wird, dass er
+   aus dem Bild geschoben wird, verliert. Blau läuft etwas tiefer als Rot, damit sich beide nicht verdecken.
+   Es wird immer schneller; wer zuerst verunglückt, verliert die Runde. */
 (function (w, d) {
   "use strict";
-  var AI = { easy: { think: 0.12, lead: [0.05, 0.42], err: 0.3 }, mid: { think: 0.06, lead: [0.12, 0.42], err: 0.12 }, hard: { think: 0.02, lead: [0.2, 0.38], err: 0.02 } };
+  var AI = { easy: { think: 0.16, lead: [-0.05, 0.4], err: 0.45 }, mid: { think: 0.1, lead: [-0.03, 0.4], err: 0.32 }, hard: { think: 0.02, lead: [0.16, 0.38], err: 0.03 } };
+  var HOME = [0.62, 0.38], BACK = 0.38;                         // Bildschirmhöhe der Läufer (Anteil), erlaubtes Zurückfallen
   var cfg, W = 0, H = 0, XL = 0, XR = 0, PW = 0, RR = 12, CS = 30, GX = 3000, RY = 0, playing = false, tRound = 0;
   var scroll = 0, v = 0, built = 0, walls = { L: [], R: [] }, pillars = [], crates = [], runners = [], cpuT = 0, why = ["", ""];
   var A = Arena.make({ tap: function (s) { flip(s); }, key: function (k) { if (k === 32 || k === 38) { flip(0); } else if (k === 87 && !Duell.cpu()) { flip(1); } }, size: function (w2, h2) { W = w2; H = h2; geo(); } });
@@ -27,10 +30,10 @@
       kind = rnd(100);
       side = rnd(2) ? "L" : "R";
       if (kind >= 72 && kind < 86 && tRound < 8) { kind = 40; }  // Durchgänge erst nach ein paar Sekunden
-      if (kind < 22) {                                         // Lücke in einer Wand
+      if (kind < 30) {                                         // Lücke in einer Wand
         len = sp * (0.5 + Math.random() * 0.5);
         addGap(side, y, y + len); y += len + gapMin;
-      } else if (kind < 44) {                                  // eine oder mehrere Kisten im Wechsel
+      } else if (kind < 44) {                                  // eine oder mehrere Kisten im Wechsel (halten nur auf)
         n = 1 + rnd(3);
         for (k = 0; k < n; k++) { crates.push({ s: side, y: y }); side = side === "L" ? "R" : "L"; y += gapMin * (1.05 + Math.random() * 0.4); }
       } else if (kind < 58) {                                  // Pfeiler in der Mitte
@@ -64,7 +67,7 @@
     scroll = 0; built = 0; v = H * 0.45; tRound = 0; cpuT = 0; why = ["", ""];
     walls = { L: [], R: [] }; pillars = []; crates = [];
     build(H * 3);
-    runners = [{ x: XL + RR, g: -1, vx: 0, on: "L", dead: false, spin: 0 }, { x: XR - RR, g: 1, vx: 0, on: "R", dead: false, spin: 0 }];
+    runners = [{ x: XL + RR, g: -1, vx: 0, on: "L", dead: false, spin: 0, wy: home(0) }, { x: XR - RR, g: 1, vx: 0, on: "R", dead: false, spin: 0, wy: home(1) }];
   }
   function flip(s) {
     var r = runners[s];
@@ -72,7 +75,15 @@
     if (s === 1 && Duell.cpu() && !r.byCpu) { return; }
     r.g = -r.g; r.on = null; r.vx = r.g * W * 0.6;
   }
-  function worldY() { return scroll + (H - RY); }               // Weltposition der Läufer
+  function worldY() { return scroll + (H - RY); }               // Weltposition von Blaus Stammplatz
+  function home(s) { return scroll + H * (1 - HOME[s]); }         // Stammplatz eines Läufers in der Welt
+  /* Läufer aus einem festen Rechteck (Welt) herausschieben */
+  function block(r, x0, x1, y0, y1) {
+    var nx = Math.max(x0, Math.min(r.x, x1)), ny = Math.max(y0, Math.min(r.wy, y1)), dx = r.x - nx, dy = r.wy - ny;
+    if (dx * dx + dy * dy >= RR * RR) { return; }
+    if (r.wy < y0 && r.x > x0 - RR * 0.4 && r.x < x1 + RR * 0.4) { r.wy = y0 - RR; r.blocked = 0.15; return; }   // von unten: aufgehalten
+    if (r.x < (x0 + x1) / 2) { r.x = x0 - RR; if (r.vx > 0) { r.vx = 0; } } else { r.x = x1 + RR; if (r.vx < 0) { r.vx = 0; } }
+  }
   function step(dt) {
     if (!playing || !Duell.live()) { return false; }
     var s, r, y, k;
@@ -80,11 +91,15 @@
     v = H * (0.45 + Math.min(0.85, tRound * 0.02));
     scroll += v * dt;
     if (built < scroll + H * 2.5) { build(scroll + H * 3); }
-    y = worldY();
     if (Duell.cpu()) { cpu(dt); }
     for (s = 0; s < 2; s++) {
       r = runners[s];
       if (r.dead) { continue; }
+      // vorwärts: mit dem Bild, und wer zurückgefallen ist, holt etwas schneller wieder auf
+      var hy = home(s), behind = hy - r.wy;
+      r.wy += v * (1 + Math.min(0.6, Math.max(0, behind) / (H * 0.25))) * dt;
+      if (r.wy > hy) { r.wy = hy; }
+      y = r.wy;
       if (r.on && !solid(r.on, y)) { r.on = null; }           // Wand hört auf: weiter in Schwerkraftrichtung
       if (!r.on) {
         var x0 = r.x;
@@ -96,20 +111,19 @@
           if (!solid(cand[i], y)) { continue; }
           if (r.g > 0 ? (x0 <= edge + 0.01 && r.x >= edge) : (x0 >= edge - 0.01 && r.x <= edge)) { r.x = edge; r.vx = 0; r.on = cand[i]; r.spin = 0; break; }
         }
-        // in den Pfeiler hinein (von unten/oben) oder aus dem Bild
-        var p = pillarAt(y);
-        if (!r.on && p && Math.abs(r.x - W / 2) < PW / 2 + RR * 0.6) { r.dead = true; why[s] = "Gegen den Pfeiler"; }
-        if (r.x < -RR * 2 || r.x > W + RR * 2) { r.dead = true; why[s] = "Durch die Lücke gefallen"; }
+        if (r.x < -RR * 2 || r.x > W + RR * 2) { r.dead = true; why[s] = "Durch die Lücke gefallen"; continue; }
       }
-      // Kisten
-      for (k = 0; k < crates.length && !r.dead; k++) {
+      // Kisten und Pfeilerenden sind fest: von unten halten sie auf, von der Seite stoppen sie den Flug
+      for (k = 0; k < crates.length; k++) {
         var c = crates[k];
-        if (c.y < y - CS * 2 || c.y > y + CS * 2) { continue; }
+        if (c.y > r.wy + CS * 2 || c.y + CS < r.wy - CS * 2) { continue; }
         if (c.s.charAt(0) === "P" && !pillarAt(c.y)) { continue; }
-        var cx0 = c.s === "L" || c.s === "PR" ? surfaceX(c.s) : surfaceX(c.s) - CS, cx1 = cx0 + CS;
-        var nx = Math.max(cx0, Math.min(r.x, cx1)), ny = Math.max(c.y, Math.min(y, c.y + CS));
-        if ((nx - r.x) * (nx - r.x) + (ny - y) * (ny - y) < RR * RR * 0.7) { r.dead = true; why[s] = "Gegen eine Kiste"; }
+        var cx0 = c.s === "L" || c.s === "PR" ? surfaceX(c.s) : surfaceX(c.s) - CS;
+        block(r, cx0, cx0 + CS, c.y, c.y + CS);
       }
+      var p = pillarAt(r.wy + RR) || pillarAt(r.wy - RR);
+      if (p && !(r.on === "PL" || r.on === "PR")) { block(r, W / 2 - PW / 2, W / 2 + PW / 2, p[0], p[1]); }
+      if (home(s) - r.wy > H * BACK) { r.dead = true; why[s] = "Aus dem Bild geschoben"; }
     }
     if (crates.length && crates[0].y < scroll - CS * 2) { crates.shift(); }
     if (runners[0].dead || runners[1].dead) {
@@ -129,8 +143,8 @@
     return false;
   }
   function opposite(r) {                                       // Fläche, auf der ein Umdrehen landen würde
-    if (r.g < 0) { return pillarAt(worldY()) && r.x > W / 2 ? "PL" : "R"; }
-    return pillarAt(worldY()) && r.x < W / 2 ? "PR" : "L";
+    if (r.g < 0) { return pillarAt(r.wy) && r.x > W / 2 ? "PL" : "R"; }
+    return pillarAt(r.wy) && r.x < W / 2 ? "PR" : "L";
   }
   /* erste gefährliche Stelle auf Fläche s zwischen Welt-y a und b (Lücke oder Kiste), sonst -1 */
   function hazardY(s, a, b) {
@@ -144,7 +158,7 @@
   }
   /* Je Hindernis wählt das Gerät einmal, wie knapp es reagiert; zu knapp heißt: zu spät. */
   function cpu(dt) {
-    var r = runners[1], L = AI[cfg.level] || AI.mid, y = worldY();
+    var r = runners[1], L = AI[cfg.level] || AI.mid, y = r.wy;
     if (r.dead || !r.on) { return; }
     cpuT -= dt;
     if (cpuT > 0) { return; }
@@ -181,7 +195,7 @@
     }
   }
   function runner(r, col) {
-    var c = A.ctx, y = RY;
+    var c = A.ctx, y = sy(r.wy);
     c.save(); c.translate(r.x, y);
     c.rotate(r.on ? (r.g < 0 ? Math.PI / 2 : -Math.PI / 2) : r.spin);
     c.fillStyle = r.dead ? "#666" : "#2b2f3a"; c.strokeStyle = "#111"; c.lineWidth = RR * 0.15;
@@ -228,5 +242,5 @@
     round: function () { reset(); playing = true; },
     stop: function () { playing = false; A.halt(); }
   });
-  w.__gr = { hazardY: hazardY, opposite: function (s) { return opposite(runners[s]); }, s: function () { return { runners: runners, playing: playing, t: tRound, y: worldY(), v: v, W: W, XL: XL, XR: XR }; }, flip: flip, danger: danger, solid: solid };
+  w.__gr = { hazardY: hazardY, home: home, opposite: function (s) { return opposite(runners[s]); }, s: function () { return { runners: runners, playing: playing, t: tRound, y: worldY(), v: v, W: W, XL: XL, XR: XR }; }, flip: flip, danger: danger, solid: solid };
 })(window, document);

@@ -1,11 +1,12 @@
-/* edding – Symbol-Duell (nach dem Prinzip von Dobble). Reines ES5 (läuft auch im IE11 auf Windows Phone 8.1).
+/* edding – Double (nach dem Prinzip von Dobble; bis 12.12.2026 „Symbol-Duell“, Kennung bleibt „symbole“). Reines ES5 (läuft auch im IE11 auf Windows Phone 8.1).
    Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js, duell.js, mehrspieler.js, onlineduell.js,
    rangliste.js und einzel.js.
 
    57 Karten mit je 8 Symbolen; zwei beliebige Karten haben immer genau ein Symbol gemeinsam (endliche projektive
-   Ebene der Ordnung 7). Man sieht die Karte in der Mitte und die eigene Karte und tippt das gemeinsame Symbol an
-   (auf einer der beiden Karten). Falsch getippt: 1 Sekunde gesperrt.
-   Zu zweit / gegen das Gerät: Wer zuerst richtig tippt, bekommt den Punkt. Online: gleichzeitig, beide bekommen dieselben
+   Ebene der Ordnung 7). Man tippt das gemeinsame Symbol zweier Karten an (auf einer der beiden). Falsch getippt:
+   1 Sekunde gesperrt.
+   Zu zweit / gegen das Gerät: Jeder hat eine Karte und vergleicht sie mit der des Gegners; wer zuerst richtig tippt,
+   bekommt den Punkt. Online: gleichzeitig, beide bekommen dieselben
    Karten, gewertet wird die Zeit (Server, wie Reflex-Rennen). Allein: 60 Sekunden, so viele Karten wie möglich
    (Rangliste); die eigene Karte wandert jeweils in die Mitte. */
 (function (w, d) {
@@ -24,6 +25,8 @@
     c = []; for (k = 0; k <= n; k++) { c.push(n * n + k); } cards.push(c);
     return cards;
   })();
+  /* fester Zufall (mulberry32): dieselbe Karte sieht in beiden Hälften gleich aus */
+  function seeded(a) { return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul ? Math.imul(a ^ (a >>> 15), 1 | a) : (a ^ (a >>> 15)) * (1 | a); t = (t + (Math.imul ? Math.imul(t ^ (t >>> 7), 61 | t) : (t ^ (t >>> 7)) * (61 | t))) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function common(a, b) { for (var i = 0; i < 8; i++) { if (DECK[b].indexOf(DECK[a][i]) >= 0) { return DECK[a][i]; } } return -1; }
 
   /* Karte als Element: 8 Symbole, eins in der Mitte, sieben im Kreis, Größe und Drehung zufällig (rand) */
@@ -72,21 +75,23 @@
   var cfg, deal = null, locked = [0, 0], timers = [], token = 0, ui = [];
   function later(fn, ms) { var t = token; timers.push(setTimeout(function () { if (t === token && Duell.live()) { fn(); } }, ms)); }
   function clear() { token++; while (timers.length) { clearTimeout(timers.pop()); } }
+  /* Jeder hat genau eine Karte; beide suchen das Symbol, das ihre Karte mit der Karte des Gegners gemeinsam hat */
   function buildRound() {
-    var mid = Math.floor(Math.random() * 57), own = [], i, k;
-    while (own.length < 2) { k = Math.floor(Math.random() * 57); if (k !== mid && own.indexOf(k) < 0) { own.push(k); } }
-    deal = { mid: mid, own: own, ans: [common(mid, own[0]), common(mid, own[1])] };
+    var pair = pickTwo(Math.random), i;
+    deal = { cards: pair, ans: common(pair[0], pair[1]), seed: [rnd(1e9), rnd(1e9)] };
     for (i = 0; i < 2; i++) {
       var h = Duell.half(i), boxW = h.clientWidth, boxH = h.clientHeight - 60, size = sizeFor(boxW, boxH, true);
       if (ui[i] && ui[i].parentNode) { ui[i].parentNode.removeChild(ui[i]); }
       ui[i] = d.createElement("div"); ui[i].style.paddingTop = Duell.cpu() && i === 1 ? "30px" : "0";
-      var pair = d.createElement("div"); pair.className = "sy-pair";
+      var pair2 = d.createElement("div"); pair2.className = "sy-pair";
       (function (seat) {
-        pair.appendChild(cardEl(mid, size, Math.random, function (sym, span) { answer(seat, sym, span); }));
-        pair.appendChild(cardEl(own[seat], size, Math.random, function (sym, span) { answer(seat, sym, span); }));
+        pair2.appendChild(cardEl(deal.cards[1 - seat], size, seeded(deal.seed[1 - seat]), function (sym, span) { answer(seat, sym, span); }));
+        pair2.appendChild(cardEl(deal.cards[seat], size, seeded(deal.seed[seat]), function (sym, span) { answer(seat, sym, span); }));
       })(i);
-      ui[i].appendChild(pair);
-      var lbl = d.createElement("div"); lbl.className = "sy-lbl"; lbl.innerHTML = "<span>Mitte</span><span>" + (Duell.cpu() && i === 1 ? "Karte des Geräts" : "Deine Karte") + "</span>";
+      ui[i].appendChild(pair2);
+      var lbl = d.createElement("div"); lbl.className = "sy-lbl";
+      var other = Duell.cpu() ? (i === 0 ? "Karte des Geräts" : "Deine Karte") : (i === 0 ? "Karte von Rot" : "Karte von Blau");
+      lbl.innerHTML = "<span>" + other + "</span><span>" + (Duell.cpu() && i === 1 ? "Karte des Geräts" : "Deine Karte") + "</span>";
       ui[i].appendChild(lbl);
       h.appendChild(ui[i]);
     }
@@ -94,7 +99,7 @@
   function answer(seat, sym, span) {
     if (!Duell.live() || !deal || locked[seat] > +new Date()) { return; }
     if (seat === 1 && Duell.cpu() && !answer.cpu) { return; }
-    if (sym === deal.ans[seat]) { clear(); flash(span, true); Duell.point(seat, "Gefunden!", "Die andere Seite war schneller"); return; }
+    if (sym === deal.ans) { clear(); flash(span, true); Duell.point(seat, "Gefunden!", "Die andere Seite war schneller"); return; }
     flash(span, false); locked[seat] = +new Date() + LOCK;
     ui[seat].className = "sy-lock"; setTimeout(function () { if (ui[seat]) { ui[seat].className = ""; } }, LOCK);
     Duell.say(seat, "Falsch – 1 Sekunde Pause");
@@ -104,11 +109,11 @@
     var L = DELAY[cfg.level] || DELAY.mid, wait = L[0] + rnd(L[1] - L[0]);
     later(function () {
       var spans = ui[1].getElementsByTagName("span"), k;
-      for (k = 0; k < spans.length; k++) { if (+spans[k].getAttribute("data-s") === deal.ans[1]) { answer.cpu = true; answer(1, deal.ans[1], spans[k]); answer.cpu = false; return; } }
+      for (k = 0; k < spans.length; k++) { if (+spans[k].getAttribute("data-s") === deal.ans) { answer.cpu = true; answer(1, deal.ans, spans[k]); answer.cpu = false; return; } }
     }, wait);
   }
   Duell.init({
-    game: "symbole", title: "Symbol-Duell", el: $("#duSetup"),
+    game: "symbole", title: "Double", el: $("#duSetup"),
     levels: [["easy", "Leicht"], ["mid", "Mittel"], ["hard", "Schwer"]], level: "mid",
     goal: [5, 10, 15], goalDef: 10,
     start: function (c) { cfg = c; clear(); deal = null; locked = [0, 0]; },
@@ -124,7 +129,7 @@
   var ot = 0;
   if (w.OnlineDuell && $("#mpBox")) {
     OnlineDuell.init({
-      game: "symbole", title: "Symbol-Duell", el: $("#mpBox"), stop: function () { clearTimeout(ot); },
+      game: "symbole", title: "Double", el: $("#mpBox"), stop: function () { clearTimeout(ot); },
       play: function (n, rand, box, done) {
         var pair = pickTwo(rand), ans = common(pair[0], pair[1]), over = false, lockUntil = 0, t0;
         var size = sizeFor(box.clientWidth, box.clientHeight / 2 - 10, false), wrap = d.createElement("div");
@@ -170,7 +175,7 @@
       var now = +new Date(); left -= (now - last) / 1000; last = now;
       if (left <= 0) {
         left = 0; clearInterval(iv); head();
-        var rec = w.Einzel ? Einzel.finish({ key: "sy.best", score: sc, board: "symbole", game: "Symbol-Duell", variant: "60 Sekunden" }) : false;
+        var rec = w.Einzel ? Einzel.finish({ key: "sy.best", score: sc, board: "symbole", game: "Double", variant: "60 Sekunden" }) : false;
         var e = d.createElement("div"); e.className = "end";
         e.innerHTML = "<p>" + sc + (sc === 1 ? " Karte" : " Karten") + (rec && sc > 0 ? " – Rekord!" : "") + '</p><button type="button">Nochmal</button><button type="button">Beenden</button>';
         el.appendChild(e);
