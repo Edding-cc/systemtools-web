@@ -142,9 +142,13 @@
       return '<div class="mc-p' + (can ? " can" : "") + (i === lastPit ? " last" : "") + '" data-p="' + i + '" style="width:' + cs + "px;height:" + cs + 'px">' +
         '<b class="mc-n" style="font-size:' + Math.round(cs * 0.46) + "px;line-height:" + cs + 'px">' + n + "</b></div>";
     }
-    for (k = 0; k < Math.min(n, 12); k++) { dots += '<i style="left:' + (18 + ((k * 37) % 64)) + "%;top:" + (16 + ((k * 53) % 62)) + '%"></i>'; }
-    return '<div class="mc-p' + (can ? " can" : "") + (i === lastPit ? " last" : "") + '" data-p="' + i + '" style="width:' + cs + "px;height:" + cs + 'px">' + dots +
-      '<b style="font-size:' + Math.round(cs * 0.3) + 'px">' + n + "</b></div>";
+    // nur Punkte: jeder Stein ein Punkt, spiralförmig verteilt; bei vielen Steinen werden sie kleiner
+    var sz = n > 10 ? Math.max(6, 12 * Math.sqrt(10 / n)) : 12;
+    for (k = 0; k < n; k++) {
+      var rr = n === 1 ? 0 : (40 - sz / 2) * Math.sqrt((k + 0.5) / n), an = k * 2.39996;
+      dots += '<i style="width:' + sz.toFixed(1) + "%;height:" + sz.toFixed(1) + "%;left:" + (50 + rr * Math.cos(an) - sz / 2).toFixed(1) + "%;top:" + (50 + rr * Math.sin(an) - sz / 2).toFixed(1) + '%"></i>';
+    }
+    return '<div class="mc-p' + (can ? " can" : "") + (i === lastPit ? " last" : "") + '" data-p="' + i + '" style="width:' + cs + "px;height:" + cs + 'px">' + dots + "</div>";
   }
   function render() {
     var W = fitWidth(520, 0.45, el), cs = Math.floor(W / 8.4), me = bottom(), top = 3 - me, h = "", i, can = locked() ? [] : legal(b, turn);
