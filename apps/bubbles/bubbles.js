@@ -3,7 +3,7 @@
    ($, store, rnd, fitWidth) und rangliste.js (LBC).
 
    Zielen durch Ziehen oder Tippen, loslassen schießt. Drei gleiche Farben platzen, was danach nicht mehr an
-   der Decke hängt, fällt herunter (doppelte Punkte). Alle 7 Schüsse ohne Treffer rückt eine neue Reihe nach.
+   der Decke hängt, fällt herunter (doppelte Punkte). Alle 5 Schüsse ohne Treffer rückt eine neue Reihe nach.
    Erreicht eine Kugel die Linie unten, ist das Spiel vorbei. */
 (function (w, d) {
   "use strict";
@@ -11,6 +11,8 @@
   var cv = $("#bbCv"), ctx = cv.getContext("2d"), box = $("#bbBoard");
   var R, W, H, grid, shift, shot, cur, nxt, aim, score, best = store.get("bb.best", 0), misses, over, fx, raf = 0, last = 0, nColors, combo;
   var rafFn = w.requestAnimationFrame || w.msRequestAnimationFrame || function (f) { return setTimeout(function () { f(+new Date()); }, 16); };
+
+  var MISS = 5;                                               // Fehlschüsse bis zur neuen Reihe
 
   /* ---------- Raster (versetzte Reihen) ---------- */
   function shifted(r) { return (r + shift) % 2 === 1; }
@@ -49,7 +51,7 @@
     $("#bbMsg").textContent = "Zielen und loslassen";
     stats(); loop();
   }
-  function stats() { $("#bbScore").textContent = score; $("#bbBest").textContent = best; $("#bbLeft").textContent = 7 - misses; }
+  function stats() { $("#bbScore").textContent = score; $("#bbBest").textContent = best; $("#bbLeft").textContent = MISS - misses; }
   function fire() {
     if (over || shot) { return; }
     var sp = R * 0.55;
@@ -115,7 +117,7 @@
       }
     } else {
       combo = 0; misses++;
-      if (misses >= 7) { misses = 0; pushRow(); }
+      if (misses >= MISS) { misses = 0; pushRow(); }
     }
     if (present().indexOf(cur) < 0) { cur = pick(); }
     if (present().indexOf(nxt) < 0) { nxt = pick(); }
