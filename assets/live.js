@@ -7,7 +7,8 @@
    - Sucht jemand „Gegen Zufall“, erscheint oben ein Hinweis für 5 s; ein Tipp darauf tritt genau dieser Partie bei.
      Kein Hinweis, solange man selbst in einer Runde ist (Online-Partie, Suche, Werwolf, Duell-Arena) oder die Hinweise
      abgeschaltet hat (localStorage live.notify = off; umschalten in den Design-Einstellungen oder im Hinweis selbst).
-     Schon gezeigte Suchen merkt sich nur der aktuelle Tab (sessionStorage), damit beim Seitenwechsel nichts doppelt kommt. */
+     Schon gezeigte Suchen merkt sich nur die aktuelle Seite (im Speicher), damit der Hinweis dort nicht alle 10 s neu kommt.
+     Nach einem Seitenwechsel erscheint eine noch laufende Suche wieder (Wunsch vom 13.12.2026). */
 (function (w, d) {
   "use strict";
   if (w.EddingLive) { return; }
@@ -19,15 +20,6 @@
       if (v === null) { w.localStorage.removeItem(k); } else { w.localStorage.setItem(k, v); }
     } catch (e) {}
     return null;
-  }
-  function loadShown() { try { shown = JSON.parse(w.sessionStorage.getItem("live.shown") || "{}") || {}; } catch (e) { shown = {}; } }
-  function saveShown() {
-    var keys = [], k;
-    for (k in shown) { if (shown.hasOwnProperty(k)) { keys.push(+k); } }
-    keys.sort(function (a, b) { return b - a; });
-    var keep = {}; for (k = 0; k < Math.min(keys.length, 40); k++) { keep[keys[k]] = 1; }
-    shown = keep;
-    try { w.sessionStorage.setItem("live.shown", JSON.stringify(shown)); } catch (e) {}
   }
   function enabled() { return ls("live.notify") !== "off"; }
   function hidden() { return !!(d.hidden || d.msHidden || d.webkitHidden); }
@@ -70,7 +62,7 @@
     for (i = 0; i < list.length; i++) {
       s = list[i];
       if (shown[s.id] || (me && String(s.name).toLowerCase() === me)) { continue; }
-      shown[s.id] = 1; saveShown();
+      shown[s.id] = 1;
       show(s);
       return;                                  // immer nur ein Hinweis auf einmal
     }
@@ -139,7 +131,7 @@
     set: function (on) { ls("live.notify", on ? null : "off"); if (!on) { hide(); } },
     test: function (s) { css(); show(s || { id: 0, game: "schach", title: "Schach", name: "Testspieler" }); }
   };
-  loadShown();
+  try { w.sessionStorage.removeItem("live.shown"); } catch (e) {}   // Rest der früheren Merkliste aufräumen
   var vis = d.hidden !== undefined ? "visibilitychange" : d.msHidden !== undefined ? "msvisibilitychange" : "webkitvisibilitychange";
   if (d.addEventListener) { d.addEventListener(vis, function () { if (!hidden()) { tick(); } }, false); }
   tick();
