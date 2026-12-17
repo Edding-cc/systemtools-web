@@ -210,7 +210,7 @@
     if (c === cv) { size(); return; }
     cv = c; ctx = cv.getContext("2d"); size();
     function hit(e) {
-      var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, B = buttons(), s, k, b;
+      var p = Duell.pos(e, cv), x = p[0], y = p[1], B = buttons(), s, k, b;
       for (s = 0; s < 2; s++) { for (k = 0; k < 2; k++) { b = B[s][k]; if ((x - b.x) * (x - b.x) + (y - b.y) * (y - b.y) < b.r * b.r * 1.7) { return b; } } }
       return null;
     }

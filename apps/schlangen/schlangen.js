@@ -21,7 +21,7 @@
     if (c === cv) { size(); return; }
     cv = c; ctx = cv.getContext("2d"); size();
     w.addEventListener("resize", function () { if (Duell.canvas() === cv) { size(); } }, false);
-    function xy(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    function xy(e) { return Duell.pos(e, cv); }
     function down(id, e) {
       var p = xy(e), s = p[1] > H / 2 ? 0 : 1;
       if (s === 1 && Duell.cpu()) { return; }

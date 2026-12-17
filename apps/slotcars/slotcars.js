@@ -74,7 +74,7 @@
     var c = Duell.canvas();
     if (c === cv) { size(); return; }
     cv = c; ctx = cv.getContext("2d"); size();
-    function seatAt(e) { var r = cv.getBoundingClientRect(); return e.clientY - r.top > H / 2 ? 0 : 1; }
+    function seatAt(e) { return Duell.pos(e, cv)[1] > H / 2 ? 0 : 1; }
     function sync() { hold = [false, false]; for (var k in ptr) { if (ptr.hasOwnProperty(k)) { hold[ptr[k]] = true; } } }
     function down(id, e) { var s = seatAt(e); if (s === 1 && Duell.cpu()) { return; } ptr[id] = s; sync(); }
     function up(id) { delete ptr[id]; sync(); }

@@ -26,7 +26,7 @@
       if (opt.size) { opt.size(A.W, A.H); }
     }
     A.seatAt = function (y) { return Duell.cpu() ? 0 : (y > A.H / 2 ? 0 : 1); };
-    function xy(e) { var r = A.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    function xy(e) { return Duell.pos(e, A.cv); }
     function down(id, e) {
       var p = xy(e), s = A.seatAt(p[1]);
       if (Duell.cpu() && p[1] < A.H / 2 && opt.joy) { return; }        // gegen das Gerät: Joystick nur unten

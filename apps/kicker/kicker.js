@@ -32,7 +32,7 @@
     if (c === cv) { size(); return; }
     cv = c; ctx = cv.getContext("2d"); size();
     w.addEventListener("resize", function () { if (Duell.canvas() === cv) { size(); } }, false);
-    function xy(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    function xy(e) { return Duell.pos(e, cv); }
     function aim(s, p) { ut[s] = Math.max(-1, Math.min(1, (p[0] - W / 2) / (W * 0.4))); }      // die Figuren folgen dem Finger
     function down(id, e) { var p = xy(e), s = p[1] > H / 2 ? 0 : 1; if (s === 1 && Duell.cpu()) { return; } ptr[id] = s; aim(s, p); shoot(s); }
     function move(id, e) { if (ptr[id] === undefined) { return; } aim(ptr[id], xy(e)); }

@@ -3,7 +3,9 @@
 
    Beide Vögel fliegen im selben Feld waagerecht hin und her und prallen von den Seitenwänden ab. Tippen in die eigene
    Hälfte lässt den eigenen Vogel flattern (wie Flappy Bird). Oben und unten sind immer Zacken; an den Seitenwänden
-   ändern sich die Zacken nach jedem Abprall auf der Gegenseite. Wer einen Zacken berührt, verliert die Runde. */
+   ändern sich die Zacken nach jedem Abprall auf der Gegenseite. Wer einen Zacken berührt, verliert die Runde.
+   Zu zweit fliegt der rote Vogel (oben) kopfüber mit umgekehrter Schwerkraft: er fällt nach oben und flattert nach unten,
+   damit es für den gegenüber sitzenden Spieler richtig herum ist. */
 (function (w, d) {
   "use strict";
   var NS = 9;                                                   // Plätze für Zacken je Seitenwand
@@ -39,11 +41,12 @@
     ];
     for (i = 0; i < 2; i++) { birds[i].wantT = 0; }
   }
+  function grav(s) { return s === 1 && !Duell.cpu() ? -1 : 1; }   // Schwerkraft-Richtung je Vogel
   function flap(s) {
     var b = birds[s];
     if (!playing || !b || b.dead) { return; }
     if (s === 1 && Duell.cpu() && !b.byCpu) { return; }
-    b.vy = -FLAP; b.flapT = 0.18;
+    b.vy = -FLAP * grav(s); b.flapT = 0.18;
   }
 
   /* ---------- Treffer ---------- */
@@ -72,7 +75,7 @@
     for (s = 0; s < 2; s++) {
       b = birds[s];
       if (b.dead) { continue; }
-      b.vy += G * dt; b.y += b.vy * dt;
+      b.vy += G * grav(s) * dt; b.y += b.vy * dt;
       var sp = VX * (1 + Math.min(0.35, tRound * 0.008));
       b.vx = b.vx > 0 ? sp : -sp;
       b.x += b.vx * dt;
@@ -133,8 +136,8 @@
   /* ---------- Zeichnen ---------- */
   function tri(x1, y1, x2, y2, x3, y3, col) { var c = A.ctx; c.fillStyle = col; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.closePath(); c.fill(); }
   function bird(b, col, s) {
-    var c = A.ctx, r = BR, dir = b.vx >= 0 ? 1 : -1, tilt = Math.max(-0.5, Math.min(0.6, b.vy / FLAP * 0.5));
-    c.save(); c.translate(b.x, b.y); c.scale(dir, 1); c.rotate(tilt);
+    var c = A.ctx, r = BR, g = grav(s), dir = b.vx >= 0 ? 1 : -1, tilt = Math.max(-0.5, Math.min(0.6, b.vy * g / FLAP * 0.5));
+    c.save(); c.translate(b.x, b.y); c.scale(dir, g); c.rotate(tilt);
     c.lineWidth = r * 0.16; c.strokeStyle = "#111"; c.lineJoin = "round";
     c.fillStyle = b.dead ? "#333" : col;
     c.beginPath(); c.ellipse ? c.ellipse(0, 0, r * 1.05, r * 0.85, 0, 0, Math.PI * 2) : c.arc(0, 0, r, 0, Math.PI * 2); c.fill(); c.stroke();
@@ -172,6 +175,7 @@
     if (!playing && birds.length && !birds[0].dead && !birds[1].dead) {
       c.fillStyle = "rgba(0,0,0,.35)"; c.font = "600 " + Math.round(Math.min(W, H) * 0.045) + "px sans-serif"; c.textAlign = "center";
       c.fillText(Duell.cpu() ? "Tippen = flattern" : "Tippt in eure Hälfte zum Flattern", W / 2, H * 0.75);
+      if (!Duell.cpu()) { c.save(); c.translate(W / 2, H * 0.25); c.rotate(Math.PI); c.fillText("Tippt in eure Hälfte zum Flattern", 0, 0); c.restore(); }
     }
   }
 
