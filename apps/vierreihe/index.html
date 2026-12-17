@@ -62,9 +62,12 @@
 const C = 7, R = 6, ORDER = [3, 2, 4, 1, 5, 0, 6], COL = ["", "#e0483e", "#e8b81a"], SC = [0, 1, 8, 40, 0];
 const DEPTH = { easy: 2, mid: 4, hard: 6 };
 let mode = "cpu", level = "mid", score = store.get("c4.score", { a: 0, b: 0, d: 0 }), pending = [];
-/* online: Rot (1) gehört dem Sitz, der beginnt */
-const myP = () => (MP.seat() === MP.first() ? 1 : 2);
-const seatOf = p => (p === 1 ? MP.first() : 1 - MP.first());
+/* gegen das Gerät: Farbe wechselt bei jedem Laden der Seite (Rot, dann Gelb, …) und bleibt bis zum nächsten Laden */
+const side = store.get("c4.side", 0); store.set("c4.side", 1 - side);
+const human = side ? 2 : 1, cpuP = 3 - human;
+/* online: Rot (1) gehört dem Sitz, der die erste Partie der Revanche-Folge begonnen hat – die Farbe bleibt bei der Revanche */
+const myP = () => (MP.seat() === MP.origin() ? 1 : 2);
+const seatOf = p => (p === 1 ? MP.origin() : 1 - MP.origin());
 const cv = $("#cv"), ctx = cv.getContext("2d");
 let cs = 0, b = Array(C * R).fill(0), h, turn, over, moves, win, starter = 1, busy = false, fall = null, rafId = 0, cpuT = 0;
 onLeave(() => { cancelAnimationFrame(rafId); clearTimeout(cpuT); });
@@ -121,8 +124,8 @@ function cpuMove() {
   if (level === "easy" && rnd(100) < 35) return free[rnd(free.length)];
   for (const c of free) {
     const cell = c * R + h[c];
-    b[cell] = 2; h[c]++;
-    const v = wins(cell, 2) ? 1e9 : -negamax(depth - 1, -Infinity, -bestV, 1);
+    b[cell] = cpuP; h[c]++;
+    const v = wins(cell, cpuP) ? 1e9 : -negamax(depth - 1, -Infinity, -bestV, human);
     h[c]--; b[cell] = 0;
     if (v > bestV) { bestV = v; bestC = c; }
   }
@@ -164,22 +167,23 @@ function animate(c, r, p, done) {
   }
   rafId = requestAnimationFrame(step);
 }
-const cpuTurn = () => mode === "cpu" && turn === 2;
+const cpuTurn = () => mode === "cpu" && turn === cpuP;
 const locked = () => cpuTurn() || (mode === "online" && turn !== myP());
 const NAME = p => (p === 1 ? "Rot" : "Gelb");
 function labels() {
-  const n = MP.names(), me = mode === "online" ? myP() : 1;
-  const lab = p => mode === "local" ? NAME(p) : mode === "online" ? (p === me ? "Du (" + NAME(p) + ")" : n[seatOf(p)] + " (" + NAME(p) + ")") : p === 1 ? "Du (Rot)" : "Computer (Gelb)";
-  $("#cAl").textContent = lab(1); $("#cBl").textContent = lab(2);
+  const n = MP.names(), me = mode === "online" ? myP() : human;
+  const lab = p => mode === "local" ? NAME(p) : mode === "online" ? (p === me ? "Du (" + NAME(p) + ")" : n[seatOf(p)] + " (" + NAME(p) + ")") : "";
+  /* gegen das Gerät: links immer du, rechts das Gerät */
+  $("#cAl").textContent = mode === "cpu" ? "Du (" + NAME(human) + ")" : lab(1); $("#cBl").textContent = mode === "cpu" ? "Computer (" + NAME(cpuP) + ")" : lab(2);
   $("#cA").textContent = score.a; $("#cB").textContent = score.b; $("#cD").textContent = score.d;
   $("#cNew").disabled = mode === "online";
-  if (!over) $("#cMsg").textContent = mode === "local" ? NAME(turn) + " ist dran" : mode === "online" ? (turn === me ? "Du bist dran" : "Gegner ist dran …") : turn === 1 ? "Du bist dran" : "Computer denkt …";
+  if (!over) $("#cMsg").textContent = mode === "local" ? NAME(turn) + " ist dran" : mode === "online" ? (turn === me ? "Du bist dran" : "Gegner ist dran …") : turn === human ? "Du bist dran" : "Computer denkt …";
 }
 function newRound() {
   clearTimeout(cpuT); cancelAnimationFrame(rafId);
   b = Array(C * R).fill(0);
   h = [0, 0, 0, 0, 0, 0, 0]; moves = 0; over = false; win = null; busy = false; fall = null; pending = [];
-  if (mode === "online") turn = 1; else { turn = starter; starter = 3 - starter; }
+  if (mode === "online") turn = MP.first() === MP.origin() ? 1 : 2; else { turn = starter; starter = 3 - starter; }
   labels(); draw();
   if (cpuTurn()) cpuT = setTimeout(cpu, 400);
 }
@@ -191,9 +195,9 @@ function settle(c, r, p, quiet) {
   win = wins(cell, p);
   if (win || moves === C * R) {
     over = true;
-    if (win) score[p === 1 ? "a" : "b"]++; else score.d++;
+    if (win) score[(mode === "cpu" ? p === human : p === 1) ? "a" : "b"]++; else score.d++;
     if (mode !== "online") store.set("c4.score", score);
-    const me = mode === "online" ? myP() : 1;
+    const me = mode === "online" ? myP() : human;
     $("#cMsg").textContent = !win ? "Unentschieden – das Feld ist voll" : mode === "local" ? NAME(p) + " gewinnt!" : p === me ? "Du gewinnst!" : mode === "online" ? "Gegner gewinnt." : "Der Computer gewinnt.";
     if (mode === "online") MP.end(win ? seatOf(p) : -1);
   } else turn = 3 - p;

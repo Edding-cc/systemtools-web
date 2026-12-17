@@ -1,7 +1,8 @@
 /* edding – Zielschießen. Reines ES5. Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js und duell.js.
    Bogenschießen zu zweit (Blick von oben, das Handy liegt zwischen euch). In der Mitte dreht sich eine Form aus kleinen
    Zielscheiben. Jeder hat drei Pfeile: In der eigenen Hälfte den Finger aufsetzen, nach hinten ziehen (der Bogen spannt
-   sich und zielt in die Gegenrichtung) und loslassen. Jede getroffene Scheibe ist ein Punkt. Sind alle Scheiben weg
+   sich und zielt in die Gegenrichtung) und loslassen. Pfeile fliegen durch die Scheiben hindurch und treffen alle auf
+   ihrem Weg; jede getroffene Scheibe ist ein Punkt. Sind alle Scheiben weg
    oder alle Pfeile verschossen, kommt eine neue Form, und die Köcher werden wieder gefüllt. */
 (function (w, d) {
   "use strict";
@@ -125,17 +126,16 @@
     for (i = arrows.length - 1; i >= 0; i--) {
       var ar = arrows[i];
       ar.x += ar.vx * dt; ar.y += ar.vy * dt;
-      var tipx = ar.x + Math.cos(ar.a) * H * 0.03, tipy = ar.y + Math.sin(ar.a) * H * 0.03, hit = false;
+      var tipx = ar.x + Math.cos(ar.a) * H * 0.03, tipy = ar.y + Math.sin(ar.a) * H * 0.03;
       for (k = 0; k < tg.length; k++) {
         if (!tg[k].on) { continue; }
         var q = tpos(tg[k], rot), rr = tg[k].r * S();
         if ((tipx - q[0]) * (tipx - q[0]) + (tipy - q[1]) * (tipy - q[1]) < rr * rr) {
-          tg[k].on = false; hit = true; fx.push({ x: q[0], y: q[1], r: rr, t: tNow, s: ar.s });
+          tg[k].on = false; fx.push({ x: q[0], y: q[1], r: rr, t: tNow, s: ar.s });   // Pfeil fliegt weiter
           Duell.add(ar.s, 1);
-          break;
         }
       }
-      if (hit || ar.x < -40 || ar.x > W + 40 || ar.y < -40 || ar.y > H + 40) { arrows.splice(i, 1); }
+      if (ar.x < -40 || ar.x > W + 40 || ar.y < -40 || ar.y > H + 40) { arrows.splice(i, 1); }
       if (!playing || !Duell.live()) { return; }
     }
     var left = 0; for (k = 0; k < tg.length; k++) { if (tg[k].on) { left++; } }

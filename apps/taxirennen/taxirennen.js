@@ -5,6 +5,8 @@
 (function (w, d) {
   "use strict";
   var AI = { easy: { look: 15, react: 0.42, err: 0.16 }, mid: { look: 23, react: 0.25, err: 0.06 }, hard: { look: 32, react: 0.12, err: 0.01 } };
+  var JUMP = 0.55;                                     // Sekunden in der Luft (vorher 0,75)
+  var V0 = 25, VPLUS = 21, ACC = 16;                   // Tempo: Start-Höchstwert, Zuwachs über die Strecke, Beschleunigung (vorher 22, 18, 14)
   var CARS = ["#f2b822", "#22b5a0", "#7a5ccf", "#e8803a", "#3fa34d", "#d94b8a"];
   var cfg, cv, ctx, W = 0, H = 0, dpr = 1, loopId = 0, lastT = 0, playing = false, goal = 1500, obs = [], pl = [], ptr = {}, seed = 1, cpuT = 0;
   var rAF = w.requestAnimationFrame || function (f) { return setTimeout(function () { f(+new Date()); }, 16); };
@@ -33,7 +35,7 @@
 
   /* ---------- Steuerung ---------- */
   function move(s, dir) { var p = pl[s]; if (!p || p.crash > 0) { return; } p.lane = Math.max(0, Math.min(2, p.lane + dir)); }
-  function jump(s) { var p = pl[s]; if (p && p.jump <= 0 && p.crash <= 0) { p.jump = 0.75; } }
+  function jump(s) { var p = pl[s]; if (p && p.jump <= 0 && p.crash <= 0) { p.jump = JUMP; } }
   function setup() {
     var c = Duell.canvas();
     if (c === cv) { size(); return; }
@@ -99,8 +101,8 @@
       p.x += (p.lane - p.x) * Math.min(1, dt * 12);
       if (p.jump > 0) { p.jump -= dt; }
       if (p.crash > 0) { p.crash -= dt; p.v = 0; continue; }
-      maxV = 22 + Math.min(18, p.z / 60);
-      p.v = Math.min(maxV, p.v + 14 * dt);
+      maxV = V0 + Math.min(VPLUS, p.z / 60);
+      p.v = Math.min(maxV, p.v + ACC * dt);
       p.z += p.v * dt;
       for (i = 0; i < obs.length; i++) {
         o = obs[i];
@@ -112,7 +114,7 @@
     }
   }
   function clearSay(s) { setTimeout(function () { if (Duell.live()) { Duell.say(s, ""); } }, 1100); }
-  function jumpH(p) { if (p.jump <= 0) { return 0; } var t = 1 - p.jump / 0.75; return Math.sin(t * Math.PI); }
+  function jumpH(p) { if (p.jump <= 0) { return 0; } var t = 1 - p.jump / JUMP; return Math.sin(t * Math.PI); }
 
   /* ---------- Zeichnen ---------- */
   function view(s, top, hv) {

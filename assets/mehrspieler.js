@@ -20,7 +20,8 @@
      MP.online()      true während eines Online-Spiels
      Optionen onlineOnly (nur Gegen Zufall / Code, ohne Gerät und gleiches Gerät) und simul (beide spielen gleichzeitig,
      der Server wertet jede Runde aus – Reflex-Rennen, Mathe-Duell); MP.resign() gibt auf
-     MP.myTurn()      online: bin ich dran?   MP.seat() eigener Sitz   MP.first() wer begonnen hat */
+     MP.myTurn()      online: bin ich dran?   MP.seat() eigener Sitz   MP.first() wer begonnen hat
+                     MP.origin() wer die erste Partie der Revanche-Folge begonnen hat (feste Farbe/Form) */
 (function (w, d) {
   "use strict";
   var API = "/api/mp.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net";
@@ -504,6 +505,7 @@
     myTurn: function () { return !!st && st.status === "playing" && st.turn === st.me && st.phase !== "setup" && !sending; },
     seat: function () { return st ? st.me : 0; },
     first: function () { return st ? st.first : 0; },
+    origin: function () { return st ? (st.origin != null ? st.origin : st.first) : 0; },   // wer die erste Partie einer Revanche-Folge begonnen hat
     names: function () { return st ? st.names : []; }
   };
 })(window, document);

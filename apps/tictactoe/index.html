@@ -31,6 +31,7 @@
 #tt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,360px);margin:0 auto 12px;container-type:inline-size;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #tt .f{aspect-ratio:1;border:0;padding:0;border-radius:12px;background:var(--surface-2);cursor:pointer;display:grid;place-items:center;font-weight:700;font-size:18cqw;line-height:1;color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
 #tt .f:disabled{cursor:default}
+#tt .f svg{display:block;width:62%;height:62%}
 #tt .f:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #tt .X{color:var(--accent)}
 :root[data-dark="1"] #tt .X{color:color-mix(in srgb,var(--accent) 45%,#fff)}
@@ -71,25 +72,30 @@ let mode = "cpu", level = "hard", cfg = { mode: "cpu" };   // mode: cpu | local 
 let score = Object.assign({ X: 0, O: 0, D: 0 }, store.get("ttt.score", {}));
 let b, turn, over, starter = "X", cpuTimer = 0;
 onLeave(() => clearTimeout(cpuTimer));
-/* online: X gehört dem Sitz, der beginnt */
-const mySym = () => (MP.seat() === MP.first() ? "X" : "O");
-const seatOf = sym => (sym === "X" ? MP.first() : 1 - MP.first());
-const isCpu = () => mode === "cpu" && turn === "O";
+/* gegen das Gerät: Form wechselt bei jedem Laden der Seite (X, dann O, …) und bleibt bis zum nächsten Laden */
+const side = store.get("ttt.side", 0); store.set("ttt.side", 1 - side);
+const human = side ? "O" : "X", cpuSym = side ? "X" : "O";
+/* Zählerstand gegen das Gerät: X = du, O = Gerät (unabhängig von der Form) */
+const key = sym => (mode === "cpu" ? (sym === "D" ? "D" : sym === human ? "X" : "O") : sym);
+/* online: X gehört dem Sitz, der die erste Partie der Revanche-Folge begonnen hat – die Form bleibt bei der Revanche */
+const mySym = () => (MP.seat() === MP.origin() ? "X" : "O");
+const seatOf = sym => (sym === "X" ? MP.origin() : 1 - MP.origin());
+const isCpu = () => mode === "cpu" && turn === cpuSym;
 const blocked = () => isCpu() || (mode === "online" && turn !== mySym());
 
 function winner(bd) {
   for (const l of LINES) if (bd[l[0]] && bd[l[0]] === bd[l[1]] && bd[l[1]] === bd[l[2]]) return { p: bd[l[0]], l };
   return bd.every(Boolean) ? { p: "D", l: [] } : null;
 }
-/* Minimax mit Tiefe: schnellster Sieg, spätester Verlust */
+/* Minimax mit Tiefe aus Sicht des Geräts: schnellster Sieg, spätester Verlust */
 function minimax(bd, p, depth) {
-  const w = winner(bd);
-  if (w) return { s: w.p === "O" ? 10 - depth : w.p === "X" ? depth - 10 : 0 };
-  let best = { s: p === "O" ? -99 : 99, i: -1 };
+  const w = winner(bd), me = p === cpuSym;
+  if (w) return { s: w.p === cpuSym ? 10 - depth : w.p === human ? depth - 10 : 0 };
+  let best = { s: me ? -99 : 99, i: -1 };
   for (let i = 0; i < 9; i++) {
     if (bd[i]) continue;
     bd[i] = p; const r = minimax(bd, p === "O" ? "X" : "O", depth + 1); bd[i] = "";
-    if ((p === "O" && r.s > best.s) || (p === "X" && r.s < best.s)) best = { s: r.s, i };
+    if ((me && r.s > best.s) || (!me && r.s < best.s)) best = { s: r.s, i };
   }
   return best;
 }
@@ -97,29 +103,32 @@ function cpuMove() {
   const free = b.reduce((a, v, i) => (v || a.push(i), a), []);
   if (level === "easy" && rnd(100) < 60) return free[rnd(free.length)];
   if (free.length === 9) return [0, 2, 4, 6, 8][rnd(5)];
-  return minimax(b, "O", 0).i;
+  return minimax(b, cpuSym, 0).i;
 }
 function cpuTurn() { clearTimeout(cpuTimer); cpuTimer = setTimeout(() => play(cpuMove()), 350); }
 function newRound() {
   clearTimeout(cpuTimer);
   b = Array(9).fill(""); over = false;
-  if (mode === "online") turn = "X";
+  if (mode === "online") turn = MP.first() === MP.origin() ? "X" : "O";
   else { turn = starter; starter = starter === "X" ? "O" : "X"; }
   labels(); render([]);
   if (isCpu()) cpuTurn();
 }
 function labels() {
-  const n = MP.names(), me = mode === "online" ? mySym() : "X";
-  $("#tXl").textContent = mode === "local" ? "Spieler X" : mode === "online" ? (me === "X" ? "Du (X)" : n[seatOf("X")] + " (X)") : "Du (X)";
-  $("#tOl").textContent = mode === "local" ? "Spieler O" : mode === "online" ? (me === "O" ? "Du (O)" : n[seatOf("O")] + " (O)") : "Computer (O)";
+  const n = MP.names(), me = mode === "online" ? mySym() : human;
+  $("#tXl").textContent = mode === "local" ? "Spieler X" : mode === "online" ? (me === "X" ? "Du (X)" : n[seatOf("X")] + " (X)") : "Du (" + human + ")";
+  $("#tOl").textContent = mode === "local" ? "Spieler O" : mode === "online" ? (me === "O" ? "Du (O)" : n[seatOf("O")] + " (O)") : "Computer (" + cpuSym + ")";
   $("#tX").textContent = score.X; $("#tO").textContent = score.O; $("#tD").textContent = score.D;
   $("#tNew").disabled = mode === "online";
-  if (!over) $("#tMsg").textContent = mode === "local" ? turn + " ist dran" : mode === "online" ? (turn === me ? "Du bist dran" : "Gegner ist dran …") : turn === "X" ? "Du bist dran" : "Computer denkt …";
+  if (!over) $("#tMsg").textContent = mode === "local" ? turn + " ist dran" : mode === "online" ? (turn === me ? "Du bist dran" : "Gegner ist dran …") : turn === human ? "Du bist dran" : "Computer denkt …";
 }
+/* Symbole als kleine Grafik statt Schrift: sitzen auf jedem Gerät genau mittig */
+const SYM_X = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M24 24L76 76M76 24L24 76" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/></svg>';
+const SYM_O = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="27" fill="none" stroke="currentColor" stroke-width="10"/></svg>';
 function render(win) {
   const lock = blocked();
   $("#tt").innerHTML = b.map((v, i) =>
-    `<button class="f ${v}${win.includes(i) ? " win" : ""}" data-i="${i}" aria-label="Feld ${i + 1}${v ? ": " + v : ""}"${v || over || lock ? " disabled" : ""}>${v === "X" ? "✕" : v === "O" ? "○" : ""}</button>`).join("");
+    `<button class="f ${v}${win.includes(i) ? " win" : ""}" data-i="${i}" aria-label="Feld ${i + 1}${v ? ": " + v : ""}"${v || over || lock ? " disabled" : ""}>${v === "X" ? SYM_X : v === "O" ? SYM_O : ""}</button>`).join("");
 }
 function play(i, quiet) {
   if (over || b[i] || i < 0 || i > 8) return false;
@@ -127,9 +136,9 @@ function play(i, quiet) {
   const w = winner(b);
   if (w) {
     over = true;
-    if (mode !== "online") { score[w.p]++; store.set("ttt.score", score); }
+    if (mode !== "online") { score[key(w.p)]++; store.set("ttt.score", score); }
     else if (!quiet) { score[w.p]++; }
-    const me = mode === "online" ? mySym() : "X";
+    const me = mode === "online" ? mySym() : human;
     $("#tMsg").textContent = w.p === "D" ? "Unentschieden" : mode === "local" ? w.p + " gewinnt!" : w.p === me ? "Du gewinnst!" : mode === "online" ? "Gegner gewinnt." : "Der Computer gewinnt.";
     if (mode === "online") MP.end(w.p === "D" ? -1 : seatOf(w.p));
     labels(); render(w.l); return true;

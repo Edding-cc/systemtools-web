@@ -3,11 +3,13 @@
 
    Regeln: Mit einer 6 eine Figur aufs Startfeld setzen (Pflicht, solange das Startfeld frei ist), eigenes Startfeld räumen,
    nach einer 6 noch einmal würfeln, ohne Figur auf dem Feld bis zu dreimal würfeln. Schlagen auf dem Zielfeld,
-   im Haus wird nicht übersprungen. Wer zuerst alle vier Figuren im Haus hat, gewinnt.
+   im Haus wird nicht übersprungen. Wer zuerst alle vier Figuren im Haus hat, gewinnt. Nach dem Zug (ohne 6) gibt man den Würfel
+   mit „Würfel weitergeben“ ab, erst dann darf der Nächste würfeln (Computer-Plätze geben selbst weiter).
    Gegen das Gerät: 1–3 Gegner; gleiches Gerät: 2–4 Spieler, freie Plätze leer oder vom Gerät gespielt; online: 2–4 Spieler per Code
    (freie Plätze leer oder Computer) bzw. zu zweit gegen Zufall.
    Position einer Figur: -1 = Ausgangsfeld (B), 0–39 Schritte ab dem eigenen Startfeld, 40–43 = Haus.
-   Online würfelt der Server ({r: [Wurf]}), gezogen wird mit {m: Figur oder -1, nx: nächster Platz}. */
+   Online würfelt der Server ({r: [Wurf]}), gezogen wird mit {m: Figur, nx: eigener Platz} – die anderen sehen den Zug sofort –,
+   weitergegeben mit {m: -2, nx: nächster Platz}; ging kein Zug, mit {m: -1, nx: nächster Platz}. */
 (function (w, d) {
   "use strict";
   var NAMES = ["Rot", "Blau", "Grün", "Gelb"], COLORS = ["#e53935", "#1e88e5", "#43a047", "#fdd835"];
@@ -128,7 +130,7 @@
       else { phase = "pass"; }
     } else { phase = "move"; }
   }
-  /* Figur ziehen (m = -1: kein Zug möglich, der Nächste ist dran) */
+  /* Figur ziehen; danach muss der Würfel weitergegeben werden (außer nach einer 6) */
   function doPick(m) {
     if (over) { return; }
     if (m >= 0) {
@@ -136,9 +138,16 @@
       move(turn, m, die);
       if (done(turn)) { over = true; winner = turn; phase = "end"; return; }
       if (die === 6) { phase = "roll"; tries = 0; return; }
+      phase = "give"; return;
     }
+    doGive();                                     // m = -1 (kein Zug möglich) oder -2 (weitergegeben)
+  }
+  /* Würfel weitergeben: der Nächste ist dran */
+  function doGive() {
+    if (over) { return; }
     turn = nextColor(); die = 0; tries = 0; phase = "roll";
   }
+  function handing() { return phase === "give" || phase === "pass"; }
   /* Nach jeder Änderung: anzeigen, Gerät/Automatik weiterlaufen lassen */
   function step(quiet) {
     if (quiet) { fx = false; return; }
@@ -156,7 +165,8 @@
     render(); clearTimeout(cpuT);
     if (over) { finish(); return; }
     if (mode === "online") { onlineStep(); return; }
-    if (phase === "pass") { cpuT = setTimeout(function () { doPick(-1); step(); }, 700); return; }
+    if (handing() && !isHuman(turn)) { cpuT = setTimeout(function () { if (handing()) { doGive(); step(); } }, 700); return; }   // Computer gibt selbst weiter
+    if (handing()) { return; }                    // Mensch: wartet auf „Würfel weitergeben“
     if (!isHuman(turn)) {
       cpuT = setTimeout(function () {
         if (phase === "roll") { doRoll(1 + rnd(6)); } else if (phase === "move") { doPick(choose(turn, die, legal(turn, die))); }
@@ -170,7 +180,7 @@
   function onlineStep() {
     if (waiting || !actorFor(turn)) { return; }
     var s = seatOf(turn), bot = !!onl.bots[s], as = bot ? s : null;
-    if (phase === "pass") { sendPick(-1, as); return; }
+    if (handing()) { if (bot) { cpuT = setTimeout(function () { if (!waiting && handing() && actorFor(turn) && seatOf(turn) === s) { sendGive(as); } }, 700); } return; }
     if (bot) {
       cpuT = setTimeout(function () {
         if (waiting || over || !actorFor(turn) || seatOf(turn) !== s) { return; }
@@ -181,18 +191,29 @@
     if (phase === "move") { var op = legal(turn, die); if (op.length === 1) { cpuT = setTimeout(function () { if (phase === "move" && !waiting) { sendPick(op[0], null); } }, 450); } }
   }
   function sendPick(m, as) {
-    var nx = m >= 0 && die === 6 ? seatOf(turn) : seatOf(nextColor());
     waiting = true; render();
-    MP.send({ m: m, nx: nx }, as);
+    MP.send({ m: m, nx: seatOf(turn) }, as);      // der Zug ist sofort für alle sichtbar, der Würfel bleibt noch hier
+  }
+  function sendGive(as) {
+    waiting = true; render();
+    MP.send({ m: phase === "pass" ? -1 : -2, nx: seatOf(nextColor()) }, as);
   }
   /* Zug vom Server (in Reihenfolge, auch die eigenen) */
   function serverMove(dd, quiet) {
     waiting = false;
     if (!dd) { return; }
-    if (dd.r) { doRoll(dd.r[0]); } else if (dd.m != null) { doPick(dd.m); }
+    if (dd.r) { if (handing()) { doGive(); } doRoll(dd.r[0]); }     // (ältere Spielstände ohne Weitergeben)
+    else if (dd.m === -2 || dd.m === -1) { if (handing()) { doGive(); } }
+    else if (dd.m != null) { doPick(dd.m); }
     step(quiet);
   }
+  function userGive() {
+    if (!handing() || locked()) { return; }
+    if (mode === "online") { sendGive(null); return; }
+    doGive(); step();
+  }
   function userRoll() {
+    if (handing()) { userGive(); return; }
     if (phase !== "roll" || locked()) { return; }
     if (mode === "online") { waiting = true; render(); MP.roll(); return; }
     doRoll(1 + rnd(6)); step();
@@ -217,9 +238,12 @@
   function msg() {
     if (over) { return label(winner) + (winner === 0 && mode === "cpu" || mode === "online" && winner === myColor() ? " – gewonnen!" : " gewinnt!"); }
     var s = label(turn);
-    if (anim || !isHuman(turn) || phase === "pass") { return s + (shown ? " würfelt …" : die ? " würfelt " + die : " ist dran …"); }
-    if (mode === "online" && turn !== myColor()) { return s + " ist dran …"; }
+    if (!anim && handing() && mode === "online" && turn !== myColor()) { return s + " gibt den Würfel weiter …"; }
+    if (anim || !isHuman(turn)) { return s + (shown ? " würfelt …" : die ? " würfelt " + die : " ist dran …"); }
+    if (mode === "online" && turn !== myColor()) { return s + (handing() ? " gibt den Würfel weiter …" : " ist dran …"); }
     if (waiting) { return s + " …"; }
+    if (phase === "pass") { return (mode === "local" ? s + ": " : "") + "Leider " + die + " – kein Zug möglich. Würfel weitergeben"; }
+    if (phase === "give") { return (mode === "local" ? s + ": " : "") + "Würfel weitergeben"; }
     if (phase === "roll") { return (mode === "local" ? s + ": " : "") + (tries && die ? "Leider " + die + ". " : "") + (die === 6 && tries === 0 ? "6! Noch einmal würfeln" : "Würfeln") + (tries && stuckInGoal(turn) ? " (Versuch " + (tries + 1) + " von 3)" : ""); }
     return (mode === "local" ? s + ": " : "") + "Eine " + die + " – tippe eine Figur an";
   }
@@ -254,20 +278,20 @@
       }
     }
     // Würfel in der Mitte
-    var canRoll = phase === "roll" && !locked();
+    var canRoll = phase === "roll" && !locked(), canGive = handing() && !locked();
     h += '<div class="lu-die' + (canRoll ? " can" : "") + '" id="luDie" style="' + (shown ? "transform:rotate(" + (rnd(60) - 30) + "deg);" : "") + 'left:' + (5.02 * cs) + "px;top:" + (5.02 * cs) + "px;width:" + (0.96 * cs) + "px;height:" + (0.96 * cs) + "px;line-height:" + (0.96 * cs) + "px;font-size:" + Math.round(cs * 1.05) + "px;color:" + COLORS[turn] + '">' + (shown ? FACES[shown] : die ? FACES[die] : "?") + "</div>";
     el.style.width = el.style.height = W + "px";
     el.innerHTML = h;
     $("#luMsg").textContent = msg();
-    $("#luRoll").disabled = !canRoll;
+    $("#luRoll").disabled = !canRoll && !canGive;
+    $("#luRoll").textContent = handing() && isHuman(turn) && (mode !== "online" || turn === myColor()) ? "Würfel weitergeben" : "Würfeln";
     $("#luWins").textContent = mode === "cpu" ? "Gegen das Gerät: " + wins.w + " Siege, " + wins.l + " Niederlagen" : "";
     $("#luNew").disabled = mode === "online";
-    $("#luRoll").disabled = !canRoll;
     $("#luCountRow").style.display = mode === "cpu" ? "" : "none";
   }
   el.onclick = function (e) {
     var t = e.target || e.srcElement;
-    if (t && t.id === "luDie") { userRoll(); return; }
+    if (t && t.id === "luDie") { if (!handing()) { userRoll(); } return; }
     while (t && t !== el && !(t.getAttribute && t.getAttribute("data-i"))) { t = t.parentNode; }
     if (t && t !== el) { userPick(+t.getAttribute("data-i")); }
   };

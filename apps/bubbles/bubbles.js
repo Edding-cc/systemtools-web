@@ -3,7 +3,7 @@
    ($, store, rnd, fitWidth) und rangliste.js (LBC).
 
    Zielen durch Ziehen oder Tippen, loslassen schießt. Drei gleiche Farben platzen, was danach nicht mehr an
-   der Decke hängt, fällt herunter (doppelte Punkte). Nach jeweils 5 Treffern rückt eine neue Reihe nach.
+   der Decke hängt, fällt herunter (doppelte Punkte). Nach jeweils 5 Schüssen rückt eine neue Reihe nach.
    Erreicht eine Kugel die Linie unten, ist das Spiel vorbei. */
 (function (w, d) {
   "use strict";
@@ -12,7 +12,7 @@
   var R, W, H, grid, shift, shot, cur, nxt, aim, score, best = store.get("bb.best", 0), hits, over, fx, raf = 0, last = 0, nColors, combo;
   var rafFn = w.requestAnimationFrame || w.msRequestAnimationFrame || function (f) { return setTimeout(function () { f(+new Date()); }, 16); };
 
-  var HITS = 5;                                               // Treffer bis zur neuen Reihe
+  var HITS = 5;                                               // Schüsse bis zur neuen Reihe
 
   /* ---------- Raster (versetzte Reihen) ---------- */
   function shifted(r) { return (r + shift) % 2 === 1; }
@@ -116,16 +116,18 @@
         cur = pick(); nxt = pick();
         hits = 0;                                              // Zähler beginnt mit den neuen Reihen von vorn
       } else {
-        hits++;
-        if (hits >= HITS) { hits = 0; pushRow(); }             // nach jedem 5. Treffer rückt eine Reihe nach
+        shotDone();
       }
     } else {
-      combo = 0;                                               // daneben: Serie vorbei, Zähler bleibt
+      combo = 0;                                               // daneben: Serie vorbei
+      shotDone();
     }
     if (present().indexOf(cur) < 0) { cur = pick(); }
     if (present().indexOf(nxt) < 0) { nxt = pick(); }
     checkOver(); stats();
   }
+  /* jeder Schuss zählt: nach jedem 5. Schuss rückt eine Reihe nach */
+  function shotDone() { hits++; if (hits >= HITS) { hits = 0; pushRow(); } }
   function flood(r0, c0, same) {
     var seen = {}, out = [], st = [[r0, c0]], p, nb, i;
     seen[r0 + "," + c0] = 1;
