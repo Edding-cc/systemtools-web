@@ -3,7 +3,8 @@
    Wird von design.js nachgeladen, aber nur auf dem eigenen Server (nicht auf GitHub Pages) und nicht in der Verwaltung.
 
    - Meldet sich bei /api/da.php: sichtbare Seite alle 10 s, im Hintergrund alle 60 s (mit Systembenachrichtigung alle 15 s).
-     Im Browser wird dafür nichts gespeichert.
+     Im Browser wird dafür nichts gespeichert. Liegt die Seite im Hintergrund, steht v=0 dabei: Das zählt für die
+     Besucherstatistik nicht als Aktivität (Paket 5, 17.12.2026).
    - Element #sOnline (Startseiten) bekommt die Zahl der Besucher der letzten 75 s.
    - Sucht jemand „Gegen Zufall“, erscheint oben ein Hinweis für 8 s; ein Tipp darauf tritt genau dieser Partie bei.
      Wird die Seite gerade nicht bedient (Hintergrund-Tab, anderes Fenster vorne), kommt zusätzlich eine Systembenachrichtigung –
@@ -109,7 +110,7 @@
   function tick() {
     clearTimeout(timer);
     var hid = hidden(), want = enabled() && (!hid || sysOn()) && !busy();
-    get(API + "?s=" + (want ? 1 : 0) + "&_=" + (+new Date()), function (r) {
+    get(API + "?s=" + (want ? 1 : 0) + (hidden() ? "&v=0" : "") + "&_=" + (+new Date()), function (r) {
       if (r) {
         var el = d.getElementById("sOnline");
         if (el && typeof r.online === "number") { el.textContent = String(Math.max(1, r.online)); }
