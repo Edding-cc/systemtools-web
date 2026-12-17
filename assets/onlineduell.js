@@ -11,6 +11,8 @@
                                                // done(ms): gemessene Zeit, -1 zu früh, -2 nichts getippt, -3 falsch
      stop: function () {}                      // laufende Runde abbrechen (Timer aufräumen)
    });
+   Ist der Gegner ohne Lebenszeichen (siehe mehrspieler.js), erscheint oben ein Streifen mit „Spiel beenden (ohne Elo-Verlust)“
+   und nach 60 s „Sieg einfordern“.
    OnlineDuell.tap(el, fn) – schnelle Berührung (Zeiger, Touch oder Maus)
    OnlineDuell.now()       – Zeit in ms, so genau wie möglich */
 (function (w, d) {
@@ -32,6 +34,8 @@
       ".od-box{position:absolute;left:12px;right:12px;top:68px;bottom:92px;border-radius:22px;background:#1a1e30;overflow:hidden}" +
       ".od-st{position:absolute;left:0;right:0;bottom:0;height:86px;padding:6px 16px;box-sizing:border-box;text-align:center;font-size:18px;font-weight:700;line-height:1.3}" +
       ".od-st small{display:block;font-size:14px;font-weight:500;opacity:.8}" +
+      ".od-away{position:absolute;left:12px;right:12px;top:62px;z-index:4;padding:10px 12px;border-radius:14px;background:#3a1d26;color:#fff;font-size:15px;line-height:1.3;text-align:center}" +
+      ".od-away button{margin:8px 4px 0;height:36px;padding:0 14px;border:0;border-radius:18px;font-size:14px;font-weight:700;background:#7cf0ff;color:#0d0f1a;cursor:pointer}" +
       ".od-end{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(13,15,26,.94);text-align:center;padding-top:28vh;z-index:3}" +
       ".od-end p{font-size:28px;font-weight:800;margin:0 0 18px}.od-end button{min-width:160px;height:46px;border:0;border-radius:23px;font-size:17px;font-weight:700;background:#7cf0ff;color:#0d0f1a;cursor:pointer}";
     if (s.styleSheet) { s.styleSheet.cssText = t; } else { s.appendChild(d.createTextNode(t)); }
@@ -104,10 +108,30 @@
     var me = cfg.me, win = st.result === String(me), lose = st.result === String(1 - me);
     var e = d.createElement("div"); e.className = "od-end";
     e.innerHTML = "<p>" + (win ? "Du gewinnst!" : lose ? opName() + " gewinnt" : "Spiel beendet") + '</p><p style="font-size:20px;font-weight:600">' + pts[me] + " : " + pts[1 - me] +
-      (st.reason === "aufgabe" ? (win ? " – " + esc(opName()) + " hat aufgegeben" : " – aufgegeben") : st.reason === "verlassen" ? " – Spiel verlassen" : "") +
+      (st.reason === "aufgabe" ? (win ? " – " + esc(opName()) + " hat aufgegeben" : " – aufgegeben") : st.reason === "verlassen" ? " – Spiel verlassen" :
+        st.reason === "beendet" ? (st.result === "q" + me ? " – du warst zu lange weg" : " – " + esc(opName()) + " war nicht mehr da (ohne Wertung für dich)") : "") +
       '</p><button type="button">Zurück</button>';
     arena.appendChild(e);
     e.getElementsByTagName("button")[0].onclick = close;
+  }
+
+  /* Streifen „Gegner ist weg“ */
+  var awayKey = "";
+  function away() {
+    if (!arena) { return; }
+    var a = MP.away(), el = arena.querySelector(".od-away"), key, t;
+    if (!a || a.s <= 7) { if (el) { arena.removeChild(el); } awayKey = ""; return; }
+    key = [a.bg, a.quit, a.claim].join();
+    if (el && key === awayKey) { return; }
+    awayKey = key;
+    if (!el) { el = d.createElement("div"); el.className = "od-away"; arena.appendChild(el); }
+    t = esc(a.name) + (a.claim ? " ist seit über einer Minute weg." : a.bg ? " ist gerade in einer anderen App." : " reagiert nicht mehr.");
+    el.innerHTML = t + (a.quit ? '<br><button type="button" data-q="1">Spiel beenden (ohne Elo-Verlust)</button>' : "") +
+      (a.claim ? '<button type="button" data-c="1">Sieg einfordern</button>' : "");
+    var bs = el.getElementsByTagName("button"), i;
+    for (i = 0; i < bs.length; i++) {
+      bs[i].onclick = function () { if (this.getAttribute("data-q")) { MP.quit(); } else { MP.claim(); } };
+    }
   }
 
   w.OnlineDuell = {
@@ -122,7 +146,10 @@
           open(); score(); begin();
         },
         move: function (dd) { if (cfg && arena) { result(dd, false); } },
-        state: function (st) { if (cfg && st.status === "done" && arena && !arena.querySelector(".od-end")) { finish(st); } }
+        state: function (st) {
+          if (cfg && arena) { away(); }
+          if (cfg && st.status === "done" && arena && !arena.querySelector(".od-end")) { finish(st); }
+        }
       });
     },
     tap: function (el, fn) {
