@@ -47,7 +47,7 @@
   }
   var NAME_RE = /^[^\s<>"'&;\\\/]{1}[^<>"'&;\\\/]{0,14}[^\s<>"'&;\\\/]$/;
   function nameError(n) {
-    if (n.length < 2 || n.length > 16) { return "Der Nickname braucht 2 bis 16 Zeichen."; }
+    if (n.length < 3 || n.length > 15) { return "Der Nickname braucht 3 bis 15 Zeichen."; }
     if (!NAME_RE.test(n) || /\s\s/.test(n)) { return "Erlaubt sind Buchstaben, Ziffern, Leerzeichen sowie _ . -"; }
     return "";
   }
@@ -133,7 +133,7 @@
   function ask(board, value, tiebreak, game, variant) {
     open("<h3>In die Rangliste eintragen?</h3>" +
       "<p>Wähle einen Nickname. Er gilt für alle Spiele auf diesem Gerät und kann von niemand anderem benutzt werden.</p>" +
-      '<input type="text" id="lbName" maxlength="16" autocomplete="nickname" autocapitalize="off" spellcheck="false" placeholder="Nickname" aria-label="Nickname">' +
+      '<input type="text" id="lbName" maxlength="15" autocomplete="nickname" autocapitalize="off" spellcheck="false" placeholder="Nickname" aria-label="Nickname">' +
       '<p class="lb-err err" id="lbErr"></p>' +
       '<div class="lb-row"><button type="button" class="btn" id="lbGo">Eintragen</button><button type="button" class="btn text" id="lbNo">Nicht jetzt</button></div>' +
       '<label class="lb-ask"><input type="checkbox" id="lbNever"> Nicht mehr fragen</label>' +
@@ -179,7 +179,7 @@
     function draw(name, msg) {
       var token = ls("lb.token");
       el.innerHTML = (token ? "<p>Dein Nickname: <b>" + esc(name || ls("lb.name") || "…") + "</b></p>" : "<p>Noch kein Nickname auf diesem Gerät.</p>") +
-        '<input type="text" id="lbSetName" maxlength="16" autocapitalize="off" spellcheck="false" placeholder="' + (token ? "Neuer Nickname" : "Nickname") + '" aria-label="Nickname">' +
+        '<input type="text" id="lbSetName" maxlength="15" autocapitalize="off" spellcheck="false" placeholder="' + (token ? "Neuer Nickname" : "Nickname") + '" aria-label="Nickname">' +
         '<p class="err" id="lbSetErr" style="font-size:14px;min-height:20px;margin:6px 0">' + esc(msg || "") + "</p>" +
         '<div class="row"><button type="button" class="btn" id="lbSetGo">' + (token ? "Ändern" : "Festlegen") + "</button>" +
         '<a class="btn text" href="/ranglisten/">Ranglisten ansehen</a></div>' +

@@ -138,7 +138,7 @@
     post(LB, { a: "me" }, function (e, r) {
       if (r && r.token) { ls("lb.token", r.token); ls("lb.name", r.name); next(); return; }
       box.innerHTML = '<h2>Nickname</h2><p>Unter diesem Namen spielst du. Er gilt auch für die Ranglisten.</p>' +
-        '<input type="text" id="wName" maxlength="16" placeholder="Nickname" autocomplete="nickname"><button type="button" class="btn big" id="wNameGo">Festlegen</button>' +
+        '<input type="text" id="wName" maxlength="15" placeholder="Nickname" autocomplete="nickname"><button type="button" class="btn big" id="wNameGo">Festlegen</button>' +
         '<p class="muted">Schon einen Nickname auf einem anderen Gerät? Dort unter Einstellungen → Rangliste einen Code erzeugen:</p>' +
         '<div class="row"><input type="text" id="wLink" maxlength="9" placeholder="Code" style="max-width:160px;margin:0 3px 6px"><button type="button" class="btn tonal" id="wLinkGo">Übernehmen</button></div>' +
         '<button type="button" class="btn text" id="wBack">Zurück</button><p class="err" id="wErr"></p>';

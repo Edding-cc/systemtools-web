@@ -252,14 +252,6 @@ const TOOLS = [
   { id: "buchstabieren", group: "Technik & Lernen", dir: "apps", icon: "buchstabieren", title: "Buchstabieren & Morse", desc: "NATO-Alphabet, deutsche Tafel, Morsecode" }
 ];
 const toolHref = (t, root = ROOT) => t.href || root + t.dir + "/" + t.id + "/";
-const NOT_POSSIBLE = [
-  ["Systemfarbe einstellen", "Browser dürfen die Systemfarbe nicht ändern. Hier gibt es stattdessen „Farbe & Palette“."],
-  ["Temperaturen auslesen", "Browser haben keinen Zugriff auf Temperatursensoren."],
-  ["Austaste-Aktionen", "Hardwaretasten sind für Webseiten nicht erreichbar."],
-  ["Datenverbrauch-Widget", "Kein Zugriff auf die Nutzungsstatistik, und Webseiten können keine Widgets anlegen."],
-  ["iperf3", "Browser können keine rohen TCP-Verbindungen öffnen."],
-  ["Bildschirm übertragen", "Miracast und Cast-Suche per mDNS sind im Browser nicht verfügbar. Chrome bietet „Streamen“ im eigenen Menü."]
-];
 
 /* ---------- Einstellungen / Theme ---------- */
 const settings = Object.assign({}, store.get("settings", {}));

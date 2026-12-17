@@ -32,6 +32,9 @@ html.d-metro #groups.v-list .tools{grid-template-columns:1fr}
 html.d-metro #groups.v-list .tool{display:flex;align-items:center;gap:14px;aspect-ratio:auto;padding:10px 12px}
 html.d-metro #groups.v-list .tool b{position:static}
 html.d-metro #groups.v-list .tool span{display:block;color:inherit;opacity:.85;font-size:13px}
+/* Silbentrennung nur für Wörter, die sonst überstehen (setzt hyph() im Skript) */
+#groups .tool b span,#groups.v-grid .tool b span,html.d-metro #groups .tool b span{display:inline;font:inherit;color:inherit;opacity:1}
+.tool b .hy{-webkit-hyphens:auto;-ms-hyphens:auto;hyphens:auto}.tool b.brk{overflow-wrap:break-word;word-wrap:break-word}
 </style>
 
 <script>var ROOT="";</script>
@@ -62,10 +65,6 @@ html.d-metro #groups.v-list .tool span{display:block;color:inherit;opacity:.85;f
   <div class="chips" id="flt" role="group" aria-label="Filter"></div>
   <div id="groups"></div>
   <p class="muted" id="noHit" hidden>Kein Werkzeug gefunden.</p>
-  <div id="nopeBox">
-    <h2>In der Web-Version nicht möglich</h2>
-    <div class="card" id="nope"></div>
-  </div>
 </main>
 
 <script>
@@ -84,9 +83,6 @@ addEventListener("hashchange", redirect);
 /* Auf dem edding-Server führt der Pfeil oben links zurück zur Startseite */
 if (window.UI && UI.onServer) $("#homeBtn").hidden = false;
 
-$("#nope").innerHTML = `<ul class="nope" style="margin:0;padding-left:18px">${NOT_POSSIBLE.map(([a, b]) => `<li><b>${a}</b>: ${b}</li>`).join("")}</ul>
-  <p class="muted" style="font-size:14px;margin:10px 0 0">Diese Werkzeuge gibt es in der Android-App.</p>`;
-
 /* Zwei Bereiche: Tools & Nützliches, Unterhaltung & Spiele. Gewählt über ?bereich=… (z. B. von der
    edding-Startseite), sonst der zuletzt benutzte. Beim Suchen werden beide Bereiche durchsucht. */
 const AREAS = {
@@ -103,7 +99,6 @@ const setArea = (a, push) => {
   // Metro-Pivot auf schmalen Bildschirmen: gewählten Bereich an den Anfang rollen
   const cur = $(`#areas a[data-a="${a}"]`); $("#areas").scrollLeft = cur ? cur.offsetLeft - $("#areas").offsetLeft : 0;
   $("#areaSub").textContent = AREAS[a].sub;
-  $("#nopeBox").hidden = a !== "tools";
   if (push) history.replaceState(null, "", "?bereich=" + a);
   draw($("#q").value);
 };
@@ -131,6 +126,7 @@ const metro = () => document.documentElement.classList.contains("d-metro");
 let view = store.get("home.view", "");
 const applyView = () => {
   const v = view || (metro() ? "grid" : "list");
+  requestAnimationFrame(hyph);
   $("#groups").className = v === "grid" && !metro() ? "v-grid" : v === "list" && metro() ? "v-list" : "";
   $("#viewBtn").innerHTML = v === "grid" ? ICON_LIST : ICON_GRID;
   $("#viewBtn").setAttribute("aria-label", v === "grid" ? "Als Liste anzeigen" : "Als Kacheln anzeigen");
@@ -139,19 +135,70 @@ $("#viewBtn").onclick = () => { view = (view || (metro() ? "grid" : "list")) ===
 applyView();
 
 const box = $("#groups");
+/* Innerhalb jeder Gruppe alphabetisch (Umlaute wie der Grundbuchstabe) */
+const byTitle = (a, b) => a.title.localeCompare(b.title, "de");
+/* Lange Wörter in Titeln (z. B. „Galgenmännchen“ in der Kachelansicht) nur dann mit Bindestrich trennen,
+   wenn sie sonst über den Rand ragen würden: jedes Wort als eigene Spanne messen, zu breite bekommen .hy */
+function hyph() {
+  $$("#groups .tool b").forEach(b => {
+    if (!b.firstElementChild) {
+      if (b.scrollWidth <= b.clientWidth + 1) return;
+      b.innerHTML = b.textContent.split(" ").map(w => `<span>${esc(w)}</span>`).join(" ");
+    }
+    const w = b.clientWidth;
+    [...b.children].forEach(s => { s.classList.remove("hy"); if (s.offsetWidth > w + 1) s.classList.add("hy"); });
+    // trennt der Browser nicht (steht noch über): eigene Trennstellen, zur Not irgendwo umbrechen
+    if (b.scrollWidth > w + 1) [...b.querySelectorAll(".hy")].forEach(s => { if (s.textContent.indexOf("\u00AD") < 0) s.textContent = silben(s.textContent); });
+    b.classList.toggle("brk", b.scrollWidth > w + 1);
+  });
+}
+  /* Eigene Silbentrennung als Rückfall, wenn der Browser nicht trennt (z. B. IE11 ohne Wörterbuch):
+   einfache deutsche Regel – zwischen zwei Vokalgruppen kommt der letzte Mitlaut (ch, ck, sch, ph, qu als einer) in die neue Silbe.
+   Eingefügt werden weiche Trennstellen (\u00AD), die nur beim Umbruch einen Strich zeigen. */
+function silben(w) {
+  var V = "aeiouäöüyAEIOUÄÖÜY", i = 0, n = w.length, units = [], u, out = "", k, lastV = -1, cons = [];
+  if (n < 6) { return w; }
+  while (i < n) {   // in Laute zerlegen
+    u = w.substr(i, 3).toLowerCase() === "sch" ? w.substr(i, 3) : /^(ch|ck|ph|qu|th)$/i.test(w.substr(i, 2)) ? w.substr(i, 2) : w.charAt(i);
+    units.push(u); i += u.length;
+  }
+  function isV(x) { return x.length === 1 && V.indexOf(x) >= 0; }
+  function isL(x) { return /^[A-Za-zÄÖÜäöüß]+$/.test(x); }
+  var cut = {};   // Index in units, vor dem getrennt werden darf
+  for (k = 0; k < units.length; k++) {
+    if (!isL(units[k])) { lastV = -1; cons = []; continue; }
+    if (isV(units[k])) {
+      if (lastV >= 0 && cons.length) {   // „bl, br, pl, pr, tr, dr, kr, kl, gr, gl, fr, fl, schr, schl, schw, kn“ bleiben zusammen (Mauer-bre-cher)
+        var c2 = cons.length >= 2 ? (units[cons[cons.length - 2]] + units[cons[cons.length - 1]]).toLowerCase() : "";
+        cut[/^(bl|br|pl|pr|tr|dr|kr|kl|gr|gl|fr|fl|schr|schl|schw|kn)$/.test(c2) ? cons[cons.length - 2] : cons[cons.length - 1]] = 1;
+      }
+      lastV = k; cons = [];
+    } else if (lastV >= 0) { cons.push(k); }
+  }
+  var pos = 0;
+  for (k = 0; k < units.length; k++) {
+    if (cut[k] && pos >= 2 && n - pos >= 2) { out += "\u00AD"; }
+    out += units[k]; pos += units[k].length;
+  }
+  return out;
+}
+
+let hyT = 0;
+addEventListener("resize", () => { clearTimeout(hyT); hyT = setTimeout(hyph, 150); });
 const draw = q => {
   q = q.trim().toLowerCase();
   const f = FILTERS.find(x => x.id === flt) || FILTERS[0];
   const hits = TOOLS.filter(t => (q ? (t.title + " " + t.desc).toLowerCase().includes(q) : areaOf(t.group) === area) && f.ok(t));
   const item = t => { const on = isFav(t.id); return `<a class="tool" href="${toolHref(t, "")}"><div class="ic">${ICONS[t.icon] || ICONS.info}</div><div><b>${t.title}</b><span>${t.desc}</span></div><i class="fav${on ? " on" : ""}" role="button" tabindex="0" data-fav="${t.id}" aria-pressed="${on}" aria-label="${on ? "Aus Favoriten entfernen" : "Als Favorit markieren"}">${STAR(on)}</i></a>`; };
   // Favoriten aus allen Bereichen stehen oben (nicht bei einer Suche)
-  const favs = q ? [] : favList().map(id => TOOLS.find(t => t.id === id)).filter(t => t && f.ok(t));
+  const favs = q ? [] : favList().map(id => TOOLS.find(t => t.id === id)).filter(t => t && f.ok(t)).sort(byTitle);
   box.innerHTML = (favs.length ? `<section class="group"><h2>Favoriten</h2><div class="tools">${favs.map(item).join("")}</div></section>` : "") + GROUPS.map(g => {
-    const items = hits.filter(t => t.group === g);
+    const items = hits.filter(t => t.group === g).sort(byTitle);
     if (!items.length) return "";
     return `<section class="group"><h2>${esc(g)}</h2><div class="tools">${items.map(item).join("")}</div></section>`;
   }).join("");
   $("#noHit").hidden = hits.length > 0;
+  hyph();
 };
 const instDraw = () => { $("#installCard").hidden = !install.prompt || install.standalone; };
 $("#installBtn").onclick = () => installApp();
