@@ -197,7 +197,7 @@
       if (r && r.token) { ls("lb.token", r.token); ls("lb.name", r.name); next(); return; }
       view = "name";
       box.innerHTML = '<div class="card mp-card"><h3>Nickname für Online-Spiele</h3><p>Unter diesem Namen spielst du online und erscheinst in der Wertung. Er gilt auch für die Ranglisten.</p>' +
-        '<input type="text" id="mpName" maxlength="16" autocomplete="nickname" placeholder="Nickname" style="margin:0 0 8px">' +
+        '<input type="text" id="mpName" maxlength="15" autocomplete="nickname" placeholder="Nickname" style="margin:0 0 8px">' +
         '<div class="mp-sub"><button type="button" class="btn" id="mpNameGo">Festlegen</button><button type="button" class="btn text" id="mpBack">Zurück</button></div>' +
         '<p class="mp-note" style="margin-top:6px">Schon einen Nickname auf einem anderen Gerät? Dort unter Einstellungen → Rangliste einen Code erzeugen und hier eingeben:</p>' +
         '<input type="text" class="mp-in" id="mpLink" maxlength="9" placeholder="Code" autocomplete="off"><button type="button" class="btn tonal" id="mpLinkGo">Übernehmen</button>' +
