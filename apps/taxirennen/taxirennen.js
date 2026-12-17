@@ -48,7 +48,7 @@
     var c = Duell.canvas();
     if (c === cv) { size(); return; }
     cv = c; ctx = cv.getContext("2d"); size();
-    function xy(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    function xy(e) { return Duell.pos(e, cv); }
     function down(id, e) { var q = xy(e), s = q[1] > H / 2 ? 0 : 1; if (s === 1 && Duell.cpu()) { return; } ptr[id] = { x: q[0], y: q[1], s: s, used: false }; }
     function mv(id, e) {
       var t = ptr[id]; if (!t || t.used) { return; }

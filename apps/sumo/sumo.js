@@ -20,7 +20,7 @@
     if (c === cv) { size(); return; }
     cv = c; ctx = cv.getContext("2d"); size();
     function down(e) {
-      var r = cv.getBoundingClientRect(), s = e.clientY - r.top > H / 2 ? 0 : 1;
+      var s = Duell.pos(e, cv)[1] > H / 2 ? 0 : 1;
       if (s === 1 && Duell.cpu()) { return; }
       dash(s);
     }

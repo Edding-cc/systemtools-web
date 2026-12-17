@@ -26,10 +26,10 @@
     }
     var h = function (e) {
       if (e.preventDefault) { e.preventDefault(); }
-      var r = cv.getBoundingClientRect(), y = (e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0)) - r.top;
+      var t = e.clientY !== undefined ? e : (e.touches && e.touches[0] ? e.touches[0] : { clientX: 0, clientY: 0 }), y = Duell.pos(t, cv)[1];
       tap(y > H / 2 ? 0 : 1);
     };
-    if (w.PointerEvent) { cv.addEventListener("pointerdown", h, false); } else { cv.addEventListener("touchstart", function (e) { for (var i = 0; i < e.changedTouches.length; i++) { h({ clientY: e.changedTouches[i].clientY, preventDefault: function () {} }); } e.preventDefault(); }, false); cv.addEventListener("mousedown", h, false); }
+    if (w.PointerEvent) { cv.addEventListener("pointerdown", h, false); } else { cv.addEventListener("touchstart", function (e) { for (var i = 0; i < e.changedTouches.length; i++) { h({ clientX: e.changedTouches[i].clientX, clientY: e.changedTouches[i].clientY, preventDefault: function () {} }); } e.preventDefault(); }, false); cv.addEventListener("mousedown", h, false); }
   }
   function tap(seat) {
     if (!Duell.live()) { return; }
