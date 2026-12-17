@@ -1,6 +1,6 @@
 /* edding – Taxi-Rennen. Reines ES5. Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js und duell.js.
    Geteilter Bildschirm, jeder fährt sein Taxi auf einer dreispurigen Straße. Wischen nach links/rechts wechselt die Spur,
-   Wischen nach vorn springt über ein Auto. Wer ein Auto rammt, steht kurz still. Wer zuerst die Strecke geschafft hat,
+   Wischen nach vorn springt über ein Auto. Ab 200 m kommen ab und zu drei Autos nebeneinander – da hilft nur Springen. Wer ein Auto rammt, steht kurz still. Wer zuerst die Strecke geschafft hat,
    gewinnt die Runde. Beide Seiten bekommen dieselben Hindernisse. */
 (function (w, d) {
   "use strict";
@@ -17,14 +17,22 @@
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
-  /* gleiche Hindernisse für beide: Abstand 16–38 m, nie alle drei Spuren zu */
+  /* gleiche Hindernisse für beide: Abstand 12–30 m (später etwas weniger). Ab 200 m ist etwa jede 8. Reihe ganz zu
+     (drei Autos nebeneinander, man muss springen); davor und danach bleiben mindestens FULL_GAP m frei */
+  var FULL_FROM = 200, FULL_P = 0.125, FULL_GAP = 25;
   function makeObstacles() {
     obs = []; seed = (rnd(1e6) + 7) | 0;
-    var z = 45, n, k, lanes;
+    var z = 45, n, k, lanes, prev = -1e9, i;
     while (z < goal + 60) {
+      if (z >= FULL_FROM && rng() < FULL_P) {
+        z = Math.max(z, prev + FULL_GAP);
+        for (k = 0; k < 3; k++) { obs.push({ z: z, lane: k, col: CARS[Math.floor(rng() * CARS.length)] }); }
+        prev = z; z += FULL_GAP + rng() * 10;
+        continue;
+      }
       n = rng() < 0.28 ? 2 : 1; lanes = [0, 1, 2];
-      for (k = 0; k < n; k++) { var i = Math.floor(rng() * lanes.length); obs.push({ z: z, lane: lanes[i], col: CARS[Math.floor(rng() * CARS.length)] }); lanes.splice(i, 1); }
-      z += 16 + rng() * 22 - Math.min(8, z / 400);
+      for (k = 0; k < n; k++) { i = Math.floor(rng() * lanes.length); obs.push({ z: z, lane: lanes[i], col: CARS[Math.floor(rng() * CARS.length)] }); lanes.splice(i, 1); }
+      prev = z; z += 12 + rng() * 18 - Math.min(6, z / 400);
     }
   }
   function reset() {
@@ -86,11 +94,12 @@
       if (o.z - p.z > 1 && o.z - p.z < a.look && o.lane === p.lane) { threat = o; break; }
     }
     if (!threat || Math.random() < a.err) { return; }
-    var opts = [p.lane - 1, p.lane + 1].filter(function (l) { return l >= 0 && l <= 2 && free(l, threat.z); });
+    var opts = [p.lane - 1, p.lane + 1].filter(function (l) { return l >= 0 && l <= 2 && free(l, p.z - 1.5, threat.z + 9); });
     if (opts.length) { move(1, opts[rnd(opts.length)] - p.lane); }
-    else if (threat.z - p.z < 9 + p.v * 0.15) { jump(1); }
+    else if (threat.z - p.z < 2.4 + p.v * 0.275) { jump(1); }   // so springen, dass das Auto in die hohe Phase des Sprungs fällt
   }
-  function free(l, z) { for (var i = 0; i < obs.length; i++) { if (obs[i].lane === l && Math.abs(obs[i].z - z) < 9) { return false; } } return true; }
+  /* Spur l zwischen from und to frei? (auch Autos, die gerade neben einem stehen) */
+  function free(l, from, to) { for (var i = 0; i < obs.length; i++) { if (obs[i].lane === l && obs[i].z > from && obs[i].z < to) { return false; } } return true; }
 
   /* ---------- Ablauf ---------- */
   function step(dt) {
