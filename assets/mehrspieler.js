@@ -21,13 +21,20 @@
      Optionen onlineOnly (nur Gegen Zufall / Code, ohne Gerät und gleiches Gerät) und simul (beide spielen gleichzeitig,
      der Server wertet jede Runde aus – Reflex-Rennen, Mathe-Duell); MP.resign() gibt auf
      MP.myTurn()      online: bin ich dran?   MP.seat() eigener Sitz   MP.first() wer begonnen hat
-                     MP.origin() wer die erste Partie der Revanche-Folge begonnen hat (feste Farbe/Form) */
+                     MP.origin() wer die erste Partie der Revanche-Folge begonnen hat (feste Farbe/Form)
+     MP.away()        1 gegen 1: {s: Sekunden ohne Lebenszeichen des Gegners, bg: er ist in einer anderen App, quit: darf beenden,
+                      claim: darf Sieg einfordern, name} oder null;  MP.quit() beenden ohne eigene Wertung;  MP.claim() Sieg einfordern
+
+   Lebenszeichen (Wunsch vom 17.12.2026): Jede Abfrage meldet „ich bin da“ (sichtbar jede Sekunde, im Hintergrund alle 5 s, dann mit
+   bg=1). Beim Wechsel in eine andere App/einen anderen Tab geht sofort eine Meldung bg=1 raus, beim Schließen der Seite bg=0.
+   Ohne Lebenszeichen seit 7 s (nach bg=1: 30 s) darf der Gegner die Partie beenden: er verliert nichts, wer weg ist, verliert Elo.
+   Nach 60 s kann er wie bisher stattdessen den Sieg einfordern. Runden mit mehr als zwei Spielern bleiben wie bisher. */
 (function (w, d) {
   "use strict";
   var API = "/api/mp.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net";
   var server = !!(w.UI && w.UI.onServer && w.XMLHttpRequest);
-  var o = null, box = null, st = null, room = 0, seq = 0, timer = 0, busy = false, ended = false, searchStart = 0, sent = 0;
-  var view = "pick", tab = "cpu", sending = 0, delivered = 0;
+  var bound = false, o = null, box = null, st = null, room = 0, seq = 0, timer = 0, busy = false, ended = false, searchStart = 0, sent = 0;
+  var view = "pick", tab = "cpu", sending = 0, delivered = 0, AWAY = 7;
 
   /* ---------- Hilfen ---------- */
   function ls(k, v) {
@@ -66,6 +73,20 @@
     x.ontimeout = function () { cb("Zeitüberschreitung", null, 0); };
     x.send(body.join("&"));
   }
+  /* Lebenszeichen auch beim Verlassen der Seite: sendBeacon kommt noch an, wenn die Seite gleich eingefroren oder geschlossen wird */
+  function beacon(bg) {
+    if (!room || !st || st.status !== "playing") { return; }
+    var p = { a: "state", room: room, since: 999999, bg: bg, token: ls("lb.token") || "" }, k, f;
+    try {
+      if (w.navigator.sendBeacon && w.FormData) {
+        f = new w.FormData();
+        for (k in p) { if (Object.prototype.hasOwnProperty.call(p, k)) { f.append(k, String(p[k])); } }
+        if (w.navigator.sendBeacon(API, f)) { return; }
+      }
+    } catch (e) {}
+    post(API, p, function () {});
+  }
+  function hiddenNow() { return !!(d.hidden || d.msHidden || d.webkitHidden); }
   function q(sel) { return box.querySelector(sel); }
   function on(sel, fn) { var e = q(sel); if (e) { e.onclick = fn; } }
   function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
@@ -230,7 +251,7 @@
     if (!room || busy) { timer = setTimeout(poll, 500); return; }
     busy = true;
     var since = o.move ? delivered : seq;
-    post(API, { a: "state", room: room, since: since }, function (e, r, status) {
+    post(API, { a: "state", room: room, since: since, bg: hiddenNow() ? 1 : 0 }, function (e, r, status) {
       busy = false;
       r && (r._since = since);
       if (e) {
@@ -238,7 +259,7 @@
         timer = setTimeout(poll, 3000); return;
       }
       update(r);
-      if (room) { timer = setTimeout(poll, d.hidden ? 5000 : (st && st.status === "done" && !(st.rematch[st.me]) ? 3000 : 1000)); }
+      if (room) { timer = setTimeout(poll, hiddenNow() ? 5000 : (st && st.status === "done" && !(st.rematch[st.me]) ? 3000 : 1000)); }
     });
   }
 
@@ -387,12 +408,18 @@
     var me = st.me, op = 1 - me, done = st.status === "done", h, res = "", turnMe = st.turn === me && !done && st.phase !== "setup" && !o.simul;
     var name = function (s) { return esc(st.names[s] || "?") + "</b><span>" + (st.elo[s] != null ? st.elo[s] + " Elo" : "") + "</span>"; };
     h = '<div class="mp-vs"><div class="' + (turnMe ? "on" : "") + '"><b>' + name(me) + '</div><i>gegen</i><div class="' + (!turnMe && !done ? "on" : "") + '">' +
-      '<b><span class="mp-dot ' + (st.away != null && st.away > 15 ? "away" : "ok") + '"></span>' + name(op) + "</div></div>";
+      '<b><span class="mp-dot ' + (st.away != null && st.away > AWAY ? "away" : "ok") + '"></span>' + name(op) + "</div></div>";
     if (!done) {
       h += '<p class="mp-note">' + (o.simul ? "Ihr spielt gleichzeitig, jeder auf seinem Gerät." : st.phase === "setup" ? (st.ready[me] ? "Warte, bis " + esc(st.names[op]) + " die Schiffe gesetzt hat …" : "Setze deine Schiffe.") :
         turnMe ? "Du bist dran." : esc(st.names[op]) + " ist dran …") + "</p>";
-      if (st.away != null && st.away > 60) {
-        h += '<p class="mp-err">' + esc(st.names[op]) + ' ist seit über einer Minute weg.</p><div class="mp-sub"><button type="button" class="btn" id="mpClaim">Sieg einfordern</button></div>';
+      if (st.away != null && st.away > AWAY) {
+        h += '<p class="mp-err">' + esc(st.names[op]) + (st.away > 60 ? " ist seit über einer Minute weg." : st.awaybg ? " ist gerade in einer anderen App." : " reagiert nicht mehr.") + "</p>";
+        if (st.quit || st.away > 60) {
+          h += '<div class="mp-sub">' + (st.quit ? '<button type="button" class="btn tonal" id="mpQuit">Spiel beenden (ohne Elo-Verlust)</button>' : "") +
+            (st.away > 60 ? '<button type="button" class="btn" id="mpClaim">Sieg einfordern</button>' : "") + "</div>";
+        } else {
+          h += '<p class="mp-note">Wenn ' + esc(st.names[op]) + " nicht zurückkommt, kannst du das Spiel gleich ohne Elo-Verlust beenden.</p>";
+        }
       }
       h += '<div class="mp-sub"><button type="button" class="btn text" id="mpResign">Aufgeben</button></div>';
     } else {
@@ -400,6 +427,9 @@
       res = st.result === "x" ? "Ergebnis unklar – ohne Wertung" : win ? "Gewonnen!" : lose ? "Verloren" : st.result === "d" ? "Unentschieden" : "Spiel beendet";
       if (st.reason === "aufgabe") { res += win ? " – " + esc(st.names[op]) + " hat aufgegeben" : " – aufgegeben"; }
       if (st.reason === "verlassen") { res += win ? " – Gegner hat das Spiel verlassen" : " – zu lange weg"; }
+      if (st.reason === "beendet") {
+        res = st.result === "q" + me ? "Spiel beendet – du warst zu lange weg" : "Spiel beendet – " + esc(st.names[op]) + " war nicht mehr da (ohne Wertung für dich)";
+      }
       if (st.reason === "abbruch") { res = "Spiel abgebrochen"; }
       h += '<p class="mp-res">' + res + "</p>";
       if (dl != null) { h += '<p class="' + (dl > 0 ? "mp-up" : dl < 0 ? "mp-down" : "") + '" style="margin:0 0 8px;font-weight:600">' + (dl > 0 ? "+" : dl < 0 ? "−" : "±") + Math.abs(dl) + " Elo · jetzt " + st.elo[me] + "</p>"; }
@@ -411,7 +441,8 @@
     box.innerHTML = '<div class="card mp-card">' + h + "</div>";
     view = "game";
     on("#mpResign", function () { if (w.confirm("Wirklich aufgeben?")) { post(API, { a: "resign", room: room }, function (e, r) { if (r) { update(r); } }); } });
-    on("#mpClaim", function () { post(API, { a: "timeout", room: room }, function (e, r) { if (r) { update(r); } }); });
+    on("#mpClaim", claim);
+    on("#mpQuit", quit);
     on("#mpRematch", function () { post(API, { a: "rematch", room: room }, function (e, r) { if (r) { update(r); } }); });
     on("#mpNew", function () { leave(); drawPick(); });
   }
@@ -431,6 +462,9 @@
       drawGame();
     });
   }
+
+  function claim() { post(API, { a: "timeout", room: room }, function (e, r) { if (r) { update(r); } }); }
+  function quit() { post(API, { a: "quit", room: room }, function (e, r) { if (r) { update(r); } }); }
 
   function leave() {
     clearTimeout(timer); room = 0; st = null; o.active = o.active === "online" ? null : o.active;
@@ -464,6 +498,15 @@
         drawPick(); o.start({ mode: o.active, level: o.level });
       }
       if (typeof onLeave === "function") { onLeave(function () { clearTimeout(timer); }); }   // systemtools common.js
+      if (!bound && d.addEventListener) {
+        bound = true;
+        var vis = d.hidden !== undefined ? "visibilitychange" : d.msHidden !== undefined ? "msvisibilitychange" : "webkitvisibilitychange";
+        d.addEventListener(vis, function () {
+          if (hiddenNow()) { beacon(1); }                 // „bin kurz in einer anderen App“
+          else if (room && !busy) { poll(); }             // zurück: sofort melden
+        }, false);
+        w.addEventListener("pagehide", function () { beacon(0); }, false);   // Seite wird geschlossen/verlassen: wie Verbindung weg
+      }
     },
     send: function (data, as) {
       if (!room || !st || st.status !== "playing") { return; }
@@ -506,6 +549,12 @@
     seat: function () { return st ? st.me : 0; },
     first: function () { return st ? st.first : 0; },
     origin: function () { return st ? (st.origin != null ? st.origin : st.first) : 0; },   // wer die erste Partie einer Revanche-Folge begonnen hat
-    names: function () { return st ? st.names : []; }
+    names: function () { return st ? st.names : []; },
+    away: function () {
+      if (!room || !st || st.status !== "playing" || st.group || st.away == null) { return null; }
+      return { s: st.away, bg: !!st.awaybg, quit: !!st.quit, claim: st.away > 60, name: st.names[1 - st.me] || "?" };
+    },
+    quit: function () { if (room && st && st.quit) { quit(); } },
+    claim: function () { if (room && st && st.away > 60) { claim(); } }
   };
 })(window, document);

@@ -1,7 +1,8 @@
 /* Service Worker: macht edding sytes installierbar und offline nutzbar.
    Eigene Dateien: erst Netz, bei Fehler aus dem Cache (Updates kommen sofort an).
-   Fremde Adressen (CDN, Sprachmodelle, Speedtest, IP-Abfrage) werden nicht angefasst. */
-const CACHE = "st-app-v34";
+   Fremde Adressen (CDN, Sprachmodelle, Speedtest, IP-Abfrage) werden nicht angefasst.
+   Systembenachrichtigungen von live.js („… sucht einen Gegner“): ein Tipp öffnet die Partie (data.url). */
+const CACHE = "st-app-v35";
 const PRECACHE = [
   "./",
   "einstellungen/",
@@ -194,5 +195,18 @@ self.addEventListener("fetch", e => {
       if (req.mode === "navigate") { const home = await caches.match(new URL("./", self.registration.scope).href); if (home) return home; }
       throw err;
     }
+  })());
+});
+
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = e.notification.data && e.notification.data.url;
+  if (!url || new URL(url).origin !== location.origin) return;
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of list) {
+      if (c.url === url && "focus" in c) { try { await c.focus(); return; } catch (err) {} }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(url);
   })());
 });
