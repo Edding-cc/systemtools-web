@@ -3,16 +3,18 @@
    ($, store, rnd, fitWidth) und rangliste.js (LBC).
 
    Zielen durch Ziehen oder Tippen, loslassen schießt. Drei gleiche Farben platzen, was danach nicht mehr an
-   der Decke hängt, fällt herunter (doppelte Punkte). Nach jeweils 5 Schüssen rückt eine neue Reihe nach.
+   der Decke hängt, fällt herunter (doppelte Punkte). Nach 8 Schüssen rückt eine neue Reihe nach; alle 5000 Punkte ein Schuss weniger,
+   aber nie weniger als 4.
    Erreicht eine Kugel die Linie unten, ist das Spiel vorbei. */
 (function (w, d) {
   "use strict";
   var COLS = 9, ROWS = 14, SQ3 = Math.sqrt(3), COLORS = ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#9b5de5", "#f78c3b"];
   var cv = $("#bbCv"), ctx = cv.getContext("2d"), box = $("#bbBoard");
-  var R, W, H, grid, shift, shot, cur, nxt, aim, score, best = store.get("bb.best", 0), hits, over, fx, raf = 0, last = 0, nColors, combo;
+  var R, W, H, grid, shift, shot, cur, nxt, aim, score, best = store.get("bb.best", 0), left, over, fx, raf = 0, last = 0, nColors, combo;
   var rafFn = w.requestAnimationFrame || w.msRequestAnimationFrame || function (f) { return setTimeout(function () { f(+new Date()); }, 16); };
 
-  var HITS = 5;                                               // Schüsse bis zur neuen Reihe
+  var SHOTS = 8, SHOTS_MIN = 4, STEP = 5000;                  // Schüsse bis zur neuen Reihe: 8, alle 5000 Punkte einer weniger, mindestens 4
+  function maxShots() { return Math.max(SHOTS_MIN, SHOTS - Math.floor(score / STEP)); }
 
   /* ---------- Raster (versetzte Reihen) ---------- */
   function shifted(r) { return (r + shift) % 2 === 1; }
@@ -44,14 +46,14 @@
   /* ---------- Spielablauf ---------- */
   function newGame() {
     var r, c;
-    grid = []; shift = 0; hits = 0; score = 0; over = false; shot = null; fx = []; combo = 0;
+    grid = []; shift = 0; score = 0; left = SHOTS; over = false; shot = null; fx = []; combo = 0;
     nColors = 5;
     for (r = 0; r < ROWS; r++) { grid.push([]); for (c = 0; c < COLS; c++) { grid[r].push(r < 5 && c < cols(r) ? rnd(nColors) : null); } }
     cur = pick(); nxt = pick(); aim = -Math.PI / 2;
     $("#bbMsg").textContent = "Zielen und loslassen";
     stats(); loop();
   }
-  function stats() { $("#bbScore").textContent = score; $("#bbBest").textContent = best; $("#bbLeft").textContent = HITS - hits; }
+  function stats() { $("#bbScore").textContent = score; $("#bbBest").textContent = best; left = Math.min(left, maxShots()); $("#bbLeft").textContent = left; }
   function fire() {
     if (over || shot) { return; }
     var sp = R * 0.55;
@@ -114,7 +116,7 @@
         if (nColors < COLORS.length) { nColors++; }
         pushRow(); pushRow(); pushRow();
         cur = pick(); nxt = pick();
-        hits = 0;                                              // Zähler beginnt mit den neuen Reihen von vorn
+        left = maxShots();                                     // Zähler beginnt mit den neuen Reihen von vorn
       } else {
         shotDone();
       }
@@ -126,8 +128,8 @@
     if (present().indexOf(nxt) < 0) { nxt = pick(); }
     checkOver(); stats();
   }
-  /* jeder Schuss zählt: nach jedem 5. Schuss rückt eine Reihe nach */
-  function shotDone() { hits++; if (hits >= HITS) { hits = 0; pushRow(); } }
+  /* jeder Schuss zählt; sinkt der Höchstwert, wird der Zähler sofort gekürzt */
+  function shotDone() { left = Math.min(left, maxShots()) - 1; if (left <= 0) { pushRow(); left = maxShots(); } }
   function flood(r0, c0, same) {
     var seen = {}, out = [], st = [[r0, c0]], p, nb, i;
     seen[r0 + "," + c0] = 1;

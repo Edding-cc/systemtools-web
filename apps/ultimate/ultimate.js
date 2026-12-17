@@ -9,6 +9,9 @@
   var LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
   var mode = "cpu", level = "mid", score = store.get("ut.score", { a: 0, b: 0, d: 0 });
   var S, starter = 1, cpuT = 0, over = false, last = null;
+  /* gegen das Gerät: Form wechselt bei jedem Laden der Seite (✕, dann ○, …) und bleibt bis zum nächsten Laden */
+  var side = store.get("ut.side", 0); store.set("ut.side", 1 - side);
+  var human = side ? 2 : 1, cpuP = 3 - human;
   var el = $("#utBoard");
 
   /* Zustand: c[81] (Feld = Brett*9 + Zelle), small[9] (0 offen, 1/2 Sieger, 3 voll), next (Pflichtbrett oder -1), turn */
@@ -86,19 +89,20 @@
   }
 
   /* ---------- Ablauf ---------- */
-  var myP = function () { return MP.seat() === MP.first() ? 1 : 2; };
-  var seatOf = function (p) { return p === 1 ? MP.first() : 1 - MP.first(); };
+  /* online: ✕ gehört dem Sitz, der die erste Partie der Revanche-Folge begonnen hat – die Form bleibt bei der Revanche */
+  var myP = function () { return MP.seat() === MP.origin() ? 1 : 2; };
+  var seatOf = function (p) { return p === 1 ? MP.origin() : 1 - MP.origin(); };
   function name(p) {
     var sym = p === 1 ? "✕" : "○";
     if (mode === "local") { return "Spieler " + sym; }
     if (mode === "online") { return p === myP() ? "Du (" + sym + ")" : (MP.names()[seatOf(p)] || "Gegner") + " (" + sym + ")"; }
-    return p === 1 ? "Du (✕)" : "Gerät (○)";
+    return p === human ? "Du (" + sym + ")" : "Gerät (" + sym + ")";
   }
-  function isCpu() { return mode === "cpu" && S.turn === 2 && !over; }
+  function isCpu() { return mode === "cpu" && S.turn === cpuP && !over; }
   function locked() { return over || isCpu() || (mode === "online" && S.turn !== myP()); }
   function newGame() {
     clearTimeout(cpuT);
-    if (mode === "online") { S = fresh(1); } else { S = fresh(starter); starter = 3 - starter; }
+    if (mode === "online") { S = fresh(MP.first() === MP.origin() ? 1 : 2); } else { S = fresh(starter); starter = 3 - starter; }
     over = false; last = null; render();
     if (isCpu()) { cpuGo(); }
   }
@@ -108,7 +112,7 @@
     var r = result(S);
     if (r) {
       over = true;
-      if (mode !== "online") { if (r === 3) { score.d++; } else if (r === 1) { score.a++; } else { score.b++; } store.set("ut.score", score); }
+      if (mode !== "online") { if (r === 3) { score.d++; } else if (r === (mode === "cpu" ? human : 1)) { score.a++; } else { score.b++; } store.set("ut.score", score); }
       if (mode === "online") { MP.end(r === 3 ? -1 : seatOf(r)); }
     }
     if (!quiet) { render(); if (isCpu()) { cpuGo(); } }
@@ -118,7 +122,7 @@
   function msg() {
     var r = result(S);
     if (r === 3) { return "Unentschieden"; }
-    if (r) { return mode === "online" ? (r === myP() ? "Du gewinnst!" : "Gegner gewinnt.") : mode === "cpu" ? (r === 1 ? "Du gewinnst!" : "Das Gerät gewinnt.") : name(r) + " gewinnt!"; }
+    if (r) { return mode === "online" ? (r === myP() ? "Du gewinnst!" : "Gegner gewinnt.") : mode === "cpu" ? (r === human ? "Du gewinnst!" : "Das Gerät gewinnt.") : name(r) + " gewinnt!"; }
     if (isCpu()) { return "Das Gerät denkt …"; }
     if (mode === "online") { return S.turn === myP() ? "Du bist dran" + (S.next >= 0 ? " – im markierten Feld" : " – frei wählbar") : "Gegner ist dran …"; }
     var where = S.next >= 0 ? " – im markierten Feld" : " – frei wählbar";
@@ -126,6 +130,12 @@
   }
 
   /* ---------- Anzeige ---------- */
+  /* Symbole als kleine Grafik statt Schrift: sitzen auf jedem Gerät genau mittig (Größe z, Kasten k) */
+  function sym(p, z, k) {
+    var m = Math.round((k - z) / 2);
+    return '<svg viewBox="0 0 100 100" width="' + z + '" height="' + z + '" style="display:block;margin:' + m + 'px auto 0" aria-hidden="true">' +
+      (p === 1 ? '<path d="M24 24L76 76M76 24L24 76" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>' : '<circle cx="50" cy="50" r="27" fill="none" stroke="currentColor" stroke-width="10"/>') + "</svg>";
+  }
   function render() {
     var W = fitWidth(480, 1, el), gap = Math.max(4, Math.round(W / 70)), sb = Math.floor((W - gap * 2) / 3), cs = Math.floor(sb / 3), h = "", b, c, m, allowed = {}, ms = locked() ? [] : moves(S), i;
     for (i = 0; i < ms.length; i++) { allowed[(ms[i] - ms[i] % 9) / 9] = 1; }
@@ -135,17 +145,17 @@
         (b > 2 ? gap : 0) + "px " + (b % 3 < 2 ? gap : 0) + 'px 0 0">';
       for (c = 0; c < 9; c++) {
         m = b * 9 + c;
-        h += '<div class="ut-c' + (S.c[m] ? " p" + S.c[m] : "") + (m === last ? " last" : "") + '" data-m="' + m + '" style="width:' + cs + "px;height:" + cs + "px;line-height:" + cs + "px;font-size:" + Math.round(cs * 0.62) + 'px">' +
-          (S.c[m] === 1 ? "✕" : S.c[m] === 2 ? "○" : "") + "</div>";
+        h += '<div class="ut-c' + (S.c[m] ? " p" + S.c[m] : "") + (m === last ? " last" : "") + '" data-m="' + m + '" style="width:' + cs + "px;height:" + cs + 'px">' +
+          (S.c[m] ? sym(S.c[m], Math.round(cs * 0.62), cs - 2) : "") + "</div>";
       }
-      if (won === 1 || won === 2) { h += '<div class="ut-big" style="font-size:' + Math.round(cs * 2.4) + "px;line-height:" + cs * 3 + 'px">' + (won === 1 ? "✕" : "○") + "</div>"; }
+      if (won === 1 || won === 2) { h += '<div class="ut-big">' + sym(won, Math.round(cs * 2.4), cs * 3) + "</div>"; }
       h += "</div>";
     }
     el.style.width = cs * 9 + gap * 2 + "px";
     el.innerHTML = h;
     $("#utMsg").textContent = msg();
     $("#utA").textContent = score.a; $("#utB").textContent = score.b; $("#utD").textContent = score.d;
-    $("#utAl").textContent = name(1); $("#utBl").textContent = name(2);
+    $("#utAl").textContent = name(mode === "cpu" ? human : 1); $("#utBl").textContent = name(mode === "cpu" ? cpuP : 2);   // gegen das Gerät: links du
     $("#utNew").disabled = mode === "online";
   }
   el.onclick = function (e) {
