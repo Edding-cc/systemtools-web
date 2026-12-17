@@ -2,13 +2,16 @@
    Identische Kopie in systemtools-web und WP-web.apps. Braucht design.js, common.js ($, store, rnd, fitWidth) und mehrspieler.js.
 
    Abwechselnd eine Linie zwischen zwei benachbarten Punkten ziehen. Wer ein Kästchen schließt, bekommt es und zieht
-   noch einmal. Wer am Ende mehr Kästchen hat, gewinnt. Online wird ein ganzer Zug (mit Extrazügen) als Folge geschickt.
+   noch einmal. Ab dem zweiten Kästchen im selben Zug darf man nur ein Kästchen schließen, das an das zuletzt geschlossene
+   grenzt (gemeinsame Seite, nicht schräg); Linien, die ein anderes Kästchen schließen würden, sind gesperrt. Geht dann
+   keine Linie mehr, ist der andere dran. Wer am Ende mehr Kästchen hat, gewinnt. Online wird ein ganzer Zug (mit Extrazügen) als Folge geschickt.
    Linien: waagerecht r*C+c (r = 0…R), senkrecht HN + r*(C+1)+c. */
 (function (w, d) {
   "use strict";
   var R = 5, C = 5, HN = (R + 1) * C, N = HN + R * (C + 1);
   var mode = "cpu", level = "mid", score = store.get("kk.score", { a: 0, b: 0, d: 0 });
   var lines, owner, turn, over, starter = 1, cpuT = 0, seq = [], lastLine = -1, anim = false;
+  var chain = [];                                  // Kästchen, die die letzte Linie dieses Zugs geschlossen hat
   var el = $("#kkBoard");
 
   /* Kanten eines Kästchens und Kästchen an einer Kante */
@@ -29,6 +32,21 @@
     return k;
   }
 
+  /* Kästchen, die die Linie e schließen würde */
+  function closes(L, e) { var bs = boxesOf(e), o = [], i; if (L[e]) { return o; } for (i = 0; i < bs.length; i++) { if (sides(L, bs[i]) === 3) { o.push(bs[i]); } } return o; }
+  function adj(a, b) { return Math.abs(Math.floor(a / C) - Math.floor(b / C)) + Math.abs(a % C - b % C) === 1; }
+  /* Darf die Linie gezogen werden? Nach einem geschlossenen Kästchen nur noch angrenzende schließen */
+  function allowed(e) {
+    if (lines[e]) { return false; }
+    if (!chain.length) { return true; }
+    var cl = closes(lines, e), i, j;
+    if (!cl.length) { return true; }
+    for (i = 0; i < cl.length; i++) { for (j = 0; j < chain.length; j++) { if (adj(cl[i], chain[j])) { return true; } } }
+    return false;
+  }
+  function anyAllowed() { for (var e = 0; e < N; e++) { if (allowed(e)) { return true; } } return false; }
+  function only(list) { var o = [], i; for (i = 0; i < list.length; i++) { if (allowed(list[i])) { o.push(list[i]); } } return o; }
+
   /* ---------- Gegner Gerät ---------- */
   function closing(L) { var o = [], f = free(L), i, bs, j; for (i = 0; i < f.length; i++) { bs = boxesOf(f[i]); for (j = 0; j < bs.length; j++) { if (sides(L, bs[j]) === 3) { o.push(f[i]); break; } } } return o; }
   function safe(L) { var o = [], f = free(L), i, bs, j, ok; for (i = 0; i < f.length; i++) { bs = boxesOf(f[i]); ok = true; for (j = 0; j < bs.length; j++) { if (sides(L, bs[j]) === 2) { ok = false; } } if (ok) { o.push(f[i]); } } return o; }
@@ -40,12 +58,12 @@
     return n;
   }
   function cpuMove() {
-    var c = closing(lines), s, f, i, best, bv, g;
-    if (level === "easy" && rnd(100) < 50) { f = free(lines); return f[rnd(f.length)]; }
+    var c = only(closing(lines)), s, f, i, best, bv, g;
+    if (level === "easy" && rnd(100) < 50) { f = only(free(lines)); return f[rnd(f.length)]; }
     if (c.length) { return c[rnd(c.length)]; }
-    s = safe(lines);
+    s = only(safe(lines));
     if (s.length) { return s[rnd(s.length)]; }
-    f = free(lines);
+    f = only(free(lines));
     if (level === "mid") { return f[rnd(f.length)]; }
     best = f[0]; bv = 1e9;
     for (i = 0; i < f.length; i++) { g = giveaway(lines, f[i]); if (g < bv) { bv = g; best = f[i]; } }
@@ -67,19 +85,20 @@
     var i;
     clearTimeout(cpuT); lines = []; owner = [];
     for (i = 0; i < N; i++) { lines.push(0); } for (i = 0; i < R * C; i++) { owner.push(0); }
-    over = false; seq = []; lastLine = -1; anim = false;
+    over = false; seq = []; lastLine = -1; anim = false; chain = [];
     if (mode === "online") { turn = 1; } else { turn = starter; starter = 3 - starter; }
     render(); if (isCpu()) { cpuGo(); }
   }
   function play(e, quiet) {
-    if (over || e < 0 || e >= N || lines[e]) { return -1; }
-    var p = turn, k = draw1(lines, owner, e, p);
-    lastLine = e;
+    if (over || e < 0 || e >= N || !allowed(e)) { return -1; }
+    var p = turn, cl = closes(lines, e), k = draw1(lines, owner, e, p);
+    lastLine = e; chain = cl;
     if (count(1) + count(2) === R * C) {
       over = true;
       var a = count(1), bb = count(2);
       if (mode !== "online") { if (a === bb) { score.d++; } else if (a > bb) { score.a++; } else { score.b++; } if (!quiet) { store.set("kk.score", score); } }
     } else if (!k) { turn = 3 - p; }
+    else if (!anyAllowed()) { turn = 3 - p; chain = []; }   // keine erlaubte Linie mehr: der andere ist dran
     if (!quiet) { render(); }
     return k ? 1 : 0;
   }
@@ -113,8 +132,9 @@
       return (r === my ? "Du gewinnst " : mode === "online" ? "Gegner gewinnt " : "Das Gerät gewinnt ") + Math.max(a, bb) + " zu " + Math.min(a, bb);
     }
     if (isCpu() || anim) { return mode === "online" ? "Gegner zieht …" : "Das Gerät zieht …"; }
-    if (mode === "online") { return turn === myP() ? "Du bist dran" : "Gegner ist dran …"; }
-    return mode === "cpu" ? "Du bist dran" : "Spieler " + turn + " ist dran";
+    var hint = chain.length ? " – nur ein angrenzendes Kästchen schließen" : "";
+    if (mode === "online") { return turn === myP() ? "Du bist dran" + hint : "Gegner ist dran …"; }
+    return (mode === "cpu" ? "Du bist dran" : "Spieler " + turn + " ist dran") + hint;
   }
 
   /* ---------- Anzeige (SVG) ---------- */
@@ -135,7 +155,7 @@
       if (lines[e]) { h += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + COL[lines[e]] + '" stroke-width="' + Math.max(3, g * 0.09) + '" stroke-linecap="round"' + (e === lastLine ? ' stroke-dasharray="' + g * 0.18 + " " + g * 0.08 + '"' : "") + "/>"; }
       else {
         h += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + cc.bd + '" stroke-width="2" stroke-dasharray="2 6"/>';
-        if (can) { h += '<line class="kk-hit" data-e="' + e + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="transparent" stroke-width="' + g * 0.42 + '"/>'; }
+        if (can && allowed(e)) { h += '<line class="kk-hit" data-e="' + e + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="transparent" stroke-width="' + g * 0.42 + '"/>'; }
       }
     }
     for (r = 0; r <= R; r++) { for (c = 0; c <= C; c++) { h += '<circle cx="' + (o + c * g) + '" cy="' + (o + r * g) + '" r="' + Math.max(3, g * 0.07) + '" fill="' + cc.tx + '"/>'; } }

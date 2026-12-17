@@ -7,21 +7,24 @@
    nur der Server die geheimen Figuren und beantwortet die Fragen (api/mp.php, gleiche Figurentabelle). */
 (function (w, d) {
   "use strict";
-  /* Haar (0 schwarz, 1 braun, 2 blond, 3 rot, 4 grau, 5 kahl), lang, Brille, Hut, Bart, Ohrringe, Lächeln, Oberteil (0 rot, 1 blau, 2 grün, 3 gelb) */
+  /* Haar (0 schwarz, 1 braun, 2 blond, 3 rot, 4 grau, 5 kahl), lang, Brille, Hut, Bart, Ohrringe, Lächeln, Oberteil (0 rot, 1 blau, 2 grün, 3 gelb),
+     Haut (0 hell, 1 mittel, 2 dunkel; je 8 Figuren), Frau (1 = ja; ergibt sich aus dem Namen, je 12) */
   var CH = [
-    [2, 1, 0, 0, 0, 1, 1, 0], [1, 0, 1, 0, 0, 0, 0, 1], [3, 1, 0, 1, 0, 0, 1, 2], [0, 0, 0, 0, 1, 0, 1, 3], [5, 0, 1, 0, 1, 0, 0, 0], [4, 1, 1, 0, 0, 1, 1, 1],
-    [4, 0, 0, 1, 1, 0, 0, 2], [0, 1, 0, 0, 0, 1, 0, 3], [1, 1, 1, 1, 0, 0, 1, 0], [2, 0, 0, 0, 0, 0, 1, 2], [5, 0, 0, 1, 0, 1, 1, 1], [3, 1, 1, 0, 0, 1, 0, 3],
-    [1, 0, 0, 1, 1, 0, 1, 3], [0, 1, 1, 0, 0, 0, 1, 2], [4, 0, 1, 0, 0, 0, 1, 0], [2, 1, 0, 1, 0, 1, 0, 1], [3, 0, 0, 0, 1, 0, 0, 1], [1, 1, 0, 0, 0, 1, 1, 2],
-    [0, 0, 1, 1, 0, 1, 0, 0], [2, 1, 1, 0, 0, 0, 0, 3], [5, 0, 0, 0, 1, 0, 1, 2], [4, 1, 0, 1, 0, 1, 1, 0], [1, 0, 0, 0, 1, 1, 0, 2], [3, 1, 0, 0, 0, 0, 1, 1]
+    [2, 1, 0, 0, 0, 1, 1, 0, 0, 1], [1, 0, 1, 0, 0, 0, 0, 1, 1, 0], [3, 1, 0, 1, 0, 0, 1, 2, 1, 1], [0, 0, 0, 0, 1, 0, 1, 3, 0, 0], [5, 0, 1, 0, 1, 0, 0, 0, 0, 0], [4, 1, 1, 0, 0, 1, 1, 1, 1, 1],
+    [4, 0, 0, 1, 1, 0, 0, 2, 2, 0], [0, 1, 0, 0, 0, 1, 0, 3, 2, 1], [1, 1, 1, 1, 0, 0, 1, 0, 0, 1], [2, 0, 0, 0, 0, 0, 1, 2, 1, 0], [5, 0, 0, 1, 0, 1, 1, 1, 1, 0], [3, 1, 1, 0, 0, 1, 0, 3, 0, 1],
+    [1, 0, 0, 1, 1, 0, 1, 3, 0, 0], [0, 1, 1, 0, 0, 0, 1, 2, 1, 1], [4, 0, 1, 0, 0, 0, 1, 0, 2, 0], [2, 1, 0, 1, 0, 1, 0, 1, 2, 1], [3, 0, 0, 0, 1, 0, 0, 1, 0, 0], [1, 1, 0, 0, 0, 1, 1, 2, 1, 1],
+    [0, 0, 1, 1, 0, 1, 0, 0, 1, 0], [2, 1, 1, 0, 0, 0, 0, 3, 0, 1], [5, 0, 0, 0, 1, 0, 1, 2, 2, 0], [4, 1, 0, 1, 0, 1, 1, 0, 2, 1], [1, 0, 0, 0, 1, 1, 0, 2, 2, 0], [3, 1, 0, 0, 0, 0, 1, 1, 2, 1]
   ];
   var NAMES = ["Anna", "Ben", "Clara", "David", "Emil", "Frida", "Georg", "Hanna", "Ida", "Jonas", "Karl", "Lena",
     "Max", "Nora", "Otto", "Paula", "Quentin", "Rosa", "Sam", "Tina", "Udo", "Vera", "Willi", "Zoe"];
-  var SKIN = ["#f6d2b4", "#e8b48a", "#c98d5b", "#9a6239", "#f1c6a0", "#d8a274", "#b77a4a", "#f9dcc4"];
+  var SKIN = ["#f6d2b4", "#cf9463", "#8d5a36"];                // hell, mittel, dunkel – gut unterscheidbar
   var HAIR = ["#1f1f24", "#6b4226", "#e6c25c", "#c8501e", "#b5b5b5"];
   var SHIRT = ["#e8455a", "#2f7df6", "#2fb36b", "#f2c230"];
   var HAT = ["#4a3b6b", "#2d3a46", "#7a3b2e", "#3b5e3a"];
-  /* Fragen: [Schlüssel, Text, kurz, Gruppe] */
+  /* Fragen: [Schlüssel, Text, kurz, Gruppe, ganze Frage (sonst „Hat die Figur …?“)] */
   var Q = [
+    ["frau", "eine Frau", "Frau", "Person", "Ist es eine Frau?"],
+    ["h_hell", "helle Haut", "hell", "Haut"], ["h_mittel", "mittlere Haut", "mittel", "Haut"], ["h_dunkel", "dunkle Haut", "dunkel", "Haut"],
     ["schwarz", "schwarze Haare", "schwarz", "Haare"], ["braun", "braune Haare", "braun", "Haare"], ["blond", "blonde Haare", "blond", "Haare"],
     ["rot", "rote Haare", "rot", "Haare"], ["grau", "graue Haare", "grau", "Haare"], ["kahl", "eine Glatze", "Glatze", "Haare"], ["lang", "lange Haare", "lang", "Haare"],
     ["brille", "eine Brille", "Brille", "Gesicht"], ["bart", "einen Bart", "Bart", "Gesicht"], ["laecheln", "ein Lächeln mit Zähnen", "lächelt", "Gesicht"],
@@ -35,10 +38,11 @@
       case "grau": return a[0] === 4; case "kahl": return a[0] === 5; case "lang": return a[1] === 1; case "brille": return a[2] === 1;
       case "hut": return a[3] === 1; case "bart": return a[4] === 1; case "ohrringe": return a[5] === 1; case "laecheln": return a[6] === 1;
       case "o_rot": return a[7] === 0; case "o_blau": return a[7] === 1; case "o_gruen": return a[7] === 2; case "o_gelb": return a[7] === 3;
+      case "h_hell": return a[8] === 0; case "h_mittel": return a[8] === 1; case "h_dunkel": return a[8] === 2; case "frau": return a[9] === 1;
     }
     return false;
   }
-  function qText(q) { for (var i = 0; i < Q.length; i++) { if (Q[i][0] === q) { return Q[i][1]; } } return q; }
+  function qText(q) { for (var i = 0; i < Q.length; i++) { if (Q[i][0] === q) { return Q[i][4] || "Hat die Figur " + Q[i][1] + "?"; } } return q; }
 
   var mode = "cpu", level = "mid", me = 0, turn = 0, secret = [null, null], elim = [[], []], asked = [[], []], log = [], over = false, winner = -1;
   var sel = null, guessing = false, cover = -1, cpuT = 0, wins = store.get("wi.wins", { w: 0, l: 0 }), cells = [];
@@ -63,7 +67,7 @@
     var i;
     asked[s].push(q);
     for (i = 0; i < 24; i++) { if (!elim[s][i] && ans(i, q) !== a) { elim[s][i] = true; } }
-    log.unshift({ s: s, t: who(s) + (s === me && mode !== "local" ? " fragst" : " fragt") + ": „Hat die Figur " + qText(q) + "?“ – " + (a ? "Ja" : "Nein") });
+    log.unshift({ s: s, t: who(s) + (s === me && mode !== "local" ? " fragst" : " fragt") + ": „" + qText(q) + "“ – " + (a ? "Ja" : "Nein") });
     turn = 1 - s; sel = null; guessing = false;
     if (!quiet) { if (mode === "local") { cover = turn; } render(); auto(); }
   }
@@ -125,7 +129,7 @@
     c.quadraticCurveTo(x + wd, y + h, x + wd - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
   }
   function face(cv, i, W, H) {
-    var c = cv.getContext("2d"), a = CH[i], x = W / 2, y = H * 0.44, r = W * 0.25, hair = a[0] < 5 ? HAIR[a[0]] : null, skin = SKIN[(i * 5) % SKIN.length];
+    var c = cv.getContext("2d"), a = CH[i], x = W / 2, y = H * 0.44, r = W * 0.25, hair = a[0] < 5 ? HAIR[a[0]] : null, skin = SKIN[a[8]];
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px";
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.fillStyle = "#f3ede2"; rr(c, 0, 0, W, H, W * 0.12); c.fill();

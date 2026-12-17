@@ -2,18 +2,22 @@
    Identische Kopie in systemtools-web und WP-web.apps (apps/schiffe/schiffe.js). Braucht design.js, common.js
    ($, store, rnd, toast, fitWidth) und mehrspieler.js.
 
-   Regeln: 10 × 10 Felder, Flotte 5, 4, 3, 3, 2. Schiffe dürfen sich nicht berühren, auch nicht schräg.
+   Regeln: 10 × 10 Felder, Flotte Flugzeugträger (5), Kreuzer (4), Zerstörer (3), Schnellboot (3), U-Boot (2); alle gerade,
+   jedes mit eigenem Aussehen. Schiffe dürfen sich nicht berühren, auch nicht schräg.
    Wer trifft, schießt noch einmal. Versenkte Schiffe werden mit Wasser umrandet.
    Online prüft der Server die Flotten und Schüsse (die gegnerische Flotte kennt nur er). */
 (function (w, d) {
   "use strict";
   var N = 10, SHIPS = [5, 4, 3, 3, 2], LETTERS = "ABCDEFGHIJ";
+  /* Schiffstyp = Platz in der Flotte (auch online: der Server behält die Reihenfolge und meldet ihn beim Versenken als k) */
+  var TYPES = ["Flugzeugträger", "Kreuzer", "Zerstörer", "Schnellboot", "U-Boot"];
+  function typeName(t, len) { return t != null && TYPES[t] ? TYPES[t] : len + "er"; }
   var mode = "cpu", level = "mid", score = store.get("sv.score", { w: 0, l: 0 });
   /* Spielstand. Sitz 0/1; im Spiel gegen das Gerät ist das Gerät Sitz 1.
      fleet[p]  Schiffe als {x, y, l, v, c: [Felder]} (null = unbekannt)
      shots[p]  Schüsse AUF das Brett von p: Feld -> "w" (Wasser), "h" (Treffer), "v" (versenkt)
-     sunk[p]   versenkte Schiffe auf dem Brett von p (Feldlisten) */
-  var fleet, shots, sunk, ready, phase, turn, me, over, setupFor, sel, vert, busy, cpuT = 0, cover = false, lastShot;
+     sunk[p]   versenkte Schiffe auf dem Brett von p (Feldlisten), sunkT[p] ihr Typ (null = unbekannt) */
+  var fleet, shots, sunk, sunkT, ready, phase, turn, me, over, setupFor, sel, vert, busy, cpuT = 0, cover = false, lastShot;
   var elFoe = $("#svFoe"), elOwn = $("#svOwn"), cvFoe = $("#cvFoe"), cvOwn = $("#cvOwn");
   var cFoe = cvFoe.getContext("2d"), cOwn = cvOwn.getContext("2d"), csFoe = 0, csOwn = 0;
 
@@ -49,7 +53,7 @@
   /* Schiff aus einer Feldliste (Server) */
   function fromCells(c) { var v = c.length > 1 && c[1] - c[0] === N; return ship(c[0] % N, Math.floor(c[0] / N), c.length, v); }
   /* Felder um ein versenktes Schiff als Wasser markieren */
-  function surround(p, c) {
+  function surround(p, c, t) {
     var k, x, y, dx, dy, i;
     for (k = 0; k < c.length; k++) {
       x = c[k] % N; y = (c[k] - x) / N;
@@ -60,7 +64,7 @@
       } }
     }
     for (k = 0; k < c.length; k++) { shots[p][c[k]] = "v"; }
-    sunk[p].push(c);
+    sunk[p].push(c); sunkT[p].push(t == null ? null : t);
   }
   /* Schuss auf das Brett von p auswerten, wenn die Flotte bekannt ist (Gerät, gleiches Gerät) */
   function resolve(p, i) {
@@ -70,7 +74,7 @@
       shots[p][i] = "h";
       all = true;
       for (j = 0; j < f[k].c.length; j++) { if (!shots[p][f[k].c[j]]) { all = false; } }
-      if (all) { surround(p, f[k].c); return { r: "v", z: f[k].c }; }
+      if (all) { surround(p, f[k].c, k); return { r: "v", z: f[k].c, k: k }; }
       return { r: "h" };
     }
     shots[p][i] = "w";
@@ -151,12 +155,44 @@
     ctx.stroke();
     return o;
   }
-  function shipShape(ctx, cs, o, s, col) {
-    var pad = cs * 0.14, x = o + s.x * cs + pad, y = o + s.y * cs + pad, wd = (s.v ? 1 : s.l) * cs - 2 * pad, ht = (s.v ? s.l : 1) * cs - 2 * pad, rr = Math.min(wd, ht) / 2;
-    ctx.fillStyle = col; ctx.beginPath();
-    ctx.moveTo(x + rr, y); ctx.lineTo(x + wd - rr, y); ctx.arc(x + wd - rr, y + rr, rr, -Math.PI / 2, 0); ctx.lineTo(x + wd, y + ht - rr);
-    ctx.arc(x + wd - rr, y + ht - rr, rr, 0, Math.PI / 2); ctx.lineTo(x + rr, y + ht); ctx.arc(x + rr, y + ht - rr, rr, Math.PI / 2, Math.PI);
-    ctx.lineTo(x, y + rr); ctx.arc(x + rr, y + rr, rr, Math.PI, Math.PI * 1.5); ctx.fill();
+  /* Schiff zeichnen: jeder Typ hat ein eigenes Aussehen (Blick von oben, Bug rechts bzw. unten).
+     t = Typ (0 Flugzeugträger, 1 Kreuzer, 2 Zerstörer, 3 Schnellboot, 4 U-Boot); ohne Typ nach Länge */
+  function shipShape(ctx, cs, o, s, col, t) {
+    if (t == null) { t = s.l === 5 ? 0 : s.l === 4 ? 1 : s.l === 2 ? 4 : 2; }
+    var L = s.l * cs, T = cs, pad = cs * 0.12, x0 = pad, x1 = L - pad, m = T / 2, dark = "rgba(0,0,0,.28)", light = "rgba(255,255,255,.55)";
+    function hull(top, bot, bow, stern) {   // Rumpf von oben: Breite oben/unten, Bugspitze (Länge), Heckrundung
+      ctx.beginPath();
+      ctx.moveTo(x0 + stern, top); ctx.lineTo(x1 - bow, top);
+      if (bow) { ctx.quadraticCurveTo(x1 - bow * 0.35, top, x1, m); ctx.quadraticCurveTo(x1 - bow * 0.35, bot, x1 - bow, bot); } else { ctx.lineTo(x1, top); ctx.lineTo(x1, bot); }
+      ctx.lineTo(x0 + stern, bot);
+      if (stern) { ctx.quadraticCurveTo(x0, bot, x0, m); ctx.quadraticCurveTo(x0, top, x0 + stern, top); } else { ctx.lineTo(x0, bot); ctx.lineTo(x0, top); }
+      ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    }
+    function dot(x, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, m, r, 0, Math.PI * 2); ctx.fill(); }
+    function box(x, y, wd, ht, c) { ctx.fillStyle = c; ctx.fillRect(x, y, wd, ht); }
+    ctx.save();
+    if (s.v) { ctx.translate(o + (s.x + 1) * cs, o + s.y * cs); ctx.rotate(Math.PI / 2); } else { ctx.translate(o + s.x * cs, o + s.y * cs); }
+    if (t === 0) {            // Flugzeugträger: breites, flaches Deck mit Landebahn und Insel am Rand
+      hull(pad * 0.6, T - pad * 0.6, cs * 0.35, 0);
+      ctx.strokeStyle = light; ctx.lineWidth = Math.max(1, cs * 0.05); if (ctx.setLineDash) { ctx.setLineDash([cs * 0.22, cs * 0.16]); }
+      ctx.beginPath(); ctx.moveTo(x0 + cs * 0.3, m); ctx.lineTo(x1 - cs * 0.6, m); ctx.stroke(); if (ctx.setLineDash) { ctx.setLineDash([]); }
+      box(x0 + L * 0.55, pad * 0.6, cs * 0.55, cs * 0.18, dark);
+    } else if (t === 1) {     // Kreuzer: großer Rumpf, Aufbau in der Mitte, zwei Geschütztürme
+      hull(pad, T - pad, cs * 0.7, cs * 0.25);
+      box(x0 + L * 0.36, m - cs * 0.16, L * 0.22, cs * 0.32, dark);
+      dot(x0 + cs * 0.55, cs * 0.14, dark); dot(x1 - cs * 1.0, cs * 0.14, dark);
+    } else if (t === 2) {     // Zerstörer: schlank, spitzer Bug, eckiges Heck, zwei kleine Türme
+      hull(pad * 1.4, T - pad * 1.4, cs * 0.6, 0);
+      dot(x0 + cs * 0.45, cs * 0.11, dark); dot(x1 - cs * 0.85, cs * 0.11, dark);
+      box(x0 + L * 0.4, m - cs * 0.1, L * 0.16, cs * 0.2, dark);
+    } else if (t === 3) {     // Schnellboot: schmal, vorne spitz, kleine Kabine weit hinten
+      hull(pad * 1.9, T - pad * 1.9, cs * 1.2, cs * 0.08);
+      box(x0 + cs * 0.35, m - cs * 0.11, cs * 0.5, cs * 0.22, dark);
+    } else {                  // U-Boot: Zigarrenform mit rundem Turm
+      hull(pad * 1.8, T - pad * 1.8, cs * 0.45, cs * 0.45);
+      dot(x0 + L * 0.42, cs * 0.16, dark);
+    }
+    ctx.restore();
   }
   function marks(ctx, cs, o, s, p) {
     var c = C(), i, x, y;
@@ -178,14 +214,14 @@
     if (csOwn) {
       o = grid(cOwn, csOwn);
       f = fleet[own] || [];
-      for (k = 0; k < f.length; k++) { if (f[k]) { shipShape(cOwn, csOwn, o, f[k], phase === "setup" && sel === k ? c.ac : c.mu); } }
+      for (k = 0; k < f.length; k++) { if (f[k]) { shipShape(cOwn, csOwn, o, f[k], phase === "setup" && sel === k ? c.ac : c.mu, k); } }
       if (phase !== "setup") { marks(cOwn, csOwn, o, shots[own], own); }
     }
     if (csFoe) {
       o = grid(cFoe, csFoe);
       f = fleet[foe];
-      if (f && over) { for (k = 0; k < f.length; k++) { shipShape(cFoe, csFoe, o, f[k], c.bd); } }
-      for (k = 0; k < sunk[foe].length; k++) { shipShape(cFoe, csFoe, o, fromCells(sunk[foe][k]), c.mu); }
+      if (f && over) { for (k = 0; k < f.length; k++) { shipShape(cFoe, csFoe, o, f[k], c.bd, k); } }
+      for (k = 0; k < sunk[foe].length; k++) { shipShape(cFoe, csFoe, o, fromCells(sunk[foe][k]), c.mu, sunkT[foe][k]); }
       marks(cFoe, csFoe, o, shots[foe], foe);
     }
   }
@@ -199,7 +235,7 @@
   }
   function newGame(c) {
     clearTimeout(cpuT);
-    fleet = [null, null]; shots = [{}, {}]; sunk = [[], []]; ready = [false, false];
+    fleet = [null, null]; shots = [{}, {}]; sunk = [[], []]; sunkT = [[], []]; ready = [false, false];
     over = false; busy = false; lastShot = -1; lastShotOn = -1; cover = false;
     me = mode === "online" ? MP.seat() : 0;
     turn = mode === "online" ? MP.first() : 0;
@@ -218,7 +254,7 @@
   function setupUi() {
     var f = fleet[setupFor], h = "", k;
     for (k = 0; k < SHIPS.length; k++) {
-      h += '<button type="button" class="btn ' + (sel === k ? "mp-on" : "tonal") + '" data-k="' + k + '"' + (f[k] ? ' style="opacity:.5"' : "") + ">" + SHIPS[k] + "er</button>";
+      h += '<button type="button" class="btn ' + (sel === k ? "mp-on" : "tonal") + '" data-k="' + k + '"' + (f[k] ? ' style="opacity:.5"' : "") + ">" + TYPES[k] + " (" + SHIPS[k] + ")</button>";
     }
     $("#svShips").innerHTML = h;
     $("#svRot").textContent = vert ? "Senkrecht" : "Waagerecht";
@@ -274,7 +310,7 @@
   }
   function afterShot(shooter, target, res, i) {
     lastShot = i; lastShotOn = target;
-    if (res.r === "v") { toast((target === me && mode !== "local" ? "Dein " : "") + res.z.length + "er versenkt!"); }
+    if (res.r === "v") { toast((target === me && mode !== "local" ? "Dein " : "") + typeName(res.k, res.z.length) + " versenkt!"); }
     if (lost(target)) { finish(shooter); return; }
     if (res.r === "w") { turn = 1 - shooter; }
     draw(); status();
@@ -313,10 +349,10 @@
   function onlineShot(p, d) {
     var target = 1 - p;
     if (!d || d.s == null || shots[target][d.s] === "h" || shots[target][d.s] === "v") { return; }
-    if (d.r === "v") { shots[target][d.s] = "h"; surround(target, d.z); } else { shots[target][d.s] = d.r; }
+    if (d.r === "v") { shots[target][d.s] = "h"; surround(target, d.z, d.k); } else { shots[target][d.s] = d.r; }
     lastShot = d.s; lastShotOn = target;
     if (d.r === "w") { turn = 1 - p; }
-    if (d.r === "v" && !replaying) { toast((target === me ? "Dein " : "") + d.z.length + "er versenkt!"); }
+    if (d.r === "v" && !replaying) { toast((target === me ? "Dein " : "") + typeName(d.k, d.z.length) + " versenkt!"); }
   }
   var replaying = false;
   function stats() {
