@@ -138,13 +138,13 @@
     if (st.plan && st.plan.length && st.plan[0][0] === a && st.plan[0][1] === b) { st.plan.shift(); } else { st.plan = null; }
     st.hist.push([a, b]);
     st.pegs[b].push(st.pegs[a].pop());
-    st.moves++; st.sel = -1; st.drop = { i: b, t: 0 };
+    st.moves++; st.sel = -1; st.drop = { i: b, t: 0 }; SND.play("stein");
     if (mode === 1 && !st.started) { st.started = true; timerStart(); msg(""); }
     if (done(st.pegs)) { solvedLevel(); }
     hud(); run();
   }
   function solvedLevel() {
-    st.solved = true;
+    st.solved = true; SND.play("bonus", { delay: .2 });
     if (mode === 0) {
       msg("Level " + st.level + " gelöst!");
       store.set("rs.level", st.level + 1);

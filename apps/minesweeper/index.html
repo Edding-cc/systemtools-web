@@ -127,10 +127,10 @@ function chord(i) {
 }
 function toggleFlag(i) {
   const c = cells[i]; if (c.o) return;
-  c.f = !c.f; flags += c.f ? 1 : -1; draw(i); counter();
+  c.f = !c.f; flags += c.f ? 1 : -1; draw(i); counter(); SND.play("stein");
 }
 function lose(k) {
-  over = true; clearInterval(timer);
+  over = true; clearInterval(timer); SND.play("explosion");
   cells.forEach((c, i) => {
     if (c.m && !c.f) { c.o = true; draw(i); }
     else if (!c.m && c.f) els[i].innerHTML = "✕";
@@ -139,7 +139,7 @@ function lose(k) {
   $("#mMsg").textContent = "Mine getroffen. Neues Spiel?";
 }
 function win() {
-  over = true; clearInterval(timer);
+  over = true; clearInterval(timer); SND.play("sieg", { delay: .15 });
   const s = Math.max(1, Math.round((Date.now() - t0) / 1000)), rec = !best[lv] || s < best[lv];
   cells.forEach((c, i) => { if (c.m && !c.f) { c.f = true; draw(i); } });
   flags = LV[lv].m; counter();
@@ -151,11 +151,11 @@ function win() {
 function tap(i) {
   if (over) return;
   const c = cells[i];
-  if (c.o) { if (c.n) chord(i); return; }
+  if (c.o) { if (c.n) { SND.play("klick"); chord(i); } return; }
   if (flagMode) { toggleFlag(i); return; }
   if (c.f) return;
   if (!started) plant(i);
-  reveal(i);
+  SND.play("klick"); reveal(i);
 }
 
 /* Langes Drücken = Flagge */

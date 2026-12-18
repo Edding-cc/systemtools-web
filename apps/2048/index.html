@@ -120,12 +120,12 @@ function move(d) {
   }
   if (!moved) return;
   prev = { g: st.g.slice(), s: st.s, won: st.won };
-  st.g = g; st.s += pts;
+  st.g = g; st.s += pts; SND.play(pts ? "pop" : "klick");
   pops.push(addTile(g));
   if (st.s > best) { best = st.s; store.set("g2048.best", best); }
   let msg = "";
-  if (!st.won && maxTile() >= 2048) { st.won = true; msg = "2048 erreicht! Du kannst weiterspielen."; }
-  if (!canMove(g)) { msg = "Keine Züge mehr. Endstand: " + st.s; window.LBC && LBC.submit("2048", st.s, null, "2048", ""); }
+  if (!st.won && maxTile() >= 2048) { st.won = true; msg = "2048 erreicht! Du kannst weiterspielen."; SND.play("sieg", { delay: .15 }); }
+  if (!canMove(g)) { msg = "Keine Züge mehr. Endstand: " + st.s; SND.play("aus", { delay: .15 }); window.LBC && LBC.submit("2048", st.s, null, "2048", ""); }
   $("#gMsg").textContent = msg;
   save(); render(pops);
 }

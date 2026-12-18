@@ -79,7 +79,7 @@
     }
     while (st.cells.length && st.cells[st.cells.length - 1] === 0) { st.cells.pop(); }    // gestrichener Rest am Ende
     pts += removed * 10;
-    st.score += pts;
+    st.score += pts; SND.play("punkt");
     if (!active()) {
       st.score += 150; st.stage++;
       msg("Feld leer! +150 – Stufe " + st.stage);
@@ -113,7 +113,7 @@
     if (st.sel < 0) { st.sel = i; render(); return; }
     if (st.sel === i) { st.sel = -1; render(); return; }
     if (pairType(st.sel, i)) { strike(st.sel, i); return; }
-    var a = st.cells[st.sel], b = st.cells[i];
+    var a = st.cells[st.sel], b = st.cells[i]; SND.play("wand");
     msg(a !== b && a + b !== 10 ? a + " und " + b + " passen nicht zusammen" : "Die beiden liegen nicht frei nebeneinander");
     st.sel = i; render();
   }

@@ -155,7 +155,7 @@ function die(v, s, anim) {
 }
 function roll() {
   const r = Array.from({ length: cfg.n }, () => rnd(cfg.s) + 1), sum = r.reduce((a, b) => a + b, 0);
-  $("#dice").innerHTML = r.map(v => die(v, cfg.s, true)).join("");
+  $("#dice").innerHTML = r.map(v => die(v, cfg.s, true)).join(""); SND.play("wuerfel", { n: cfg.n });
   $("#wSum").textContent = sum;
   $("#wSumL").textContent = cfg.n > 1 ? `Summe aus ${cfg.n}W${cfg.s}` : `Ergebnis W${cfg.s}`;
   hist.unshift(`${cfg.n}W${cfg.s}: ${r.join(" + ")}${cfg.n > 1 ? " = " + sum : ""}`); hist = hist.slice(0, 30);
@@ -174,7 +174,7 @@ $("#wClr").onclick = () => { hist = []; store.set("dice.hist", hist); drawHist()
 const coinDraw = () => { $("#cK").textContent = cfg.k; $("#cZ").textContent = cfg.z; };
 function flip() {
   const c = $("#coin"), k = rnd(2) === 0;
-  c.classList.remove("roll"); c.textContent = "…";
+  c.classList.remove("roll"); c.textContent = "…"; SND.play("muenze");
   setTimeout(() => { c.classList.add("roll"); c.textContent = k ? "Kopf" : "Zahl"; if (k) cfg.k++; else cfg.z++; save(); coinDraw(); }, 120);
 }
 onPress($("#cFlip"), flip); onPress($("#coin"), flip);
@@ -192,7 +192,7 @@ $("#rGo").onclick = () => {
     const pool = new Set();
     while (out.length < n) { const v = a + rnd(b - a + 1); if (!pool.has(v)) { pool.add(v); out.push(v); } }
   } else for (let i = 0; i < n; i++) out.push(a + rnd(b - a + 1));
-  $("#rOut").style.fontSize = n > 1 ? "24px" : ""; $("#rOut").textContent = out.join(", ");
+  $("#rOut").style.fontSize = n > 1 ? "24px" : ""; $("#rOut").textContent = out.join(", "); SND.play("klick");
 };
 $("#rCopy").onclick = () => { const t = $("#rOut").textContent; if (t !== "–") copy(t); };
 

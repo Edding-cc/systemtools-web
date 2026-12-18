@@ -200,6 +200,7 @@ function input(d) {
   else {
     st.v[sel] = st.v[sel] === d ? 0 : d;
     if (st.v[sel] && st.v[sel] !== st.s[sel]) st.err++;
+    SND.play(st.v[sel] && st.v[sel] !== st.s[sel] && showErr ? "wand" : "klick");   // Fehler nur hörbar, wenn Fehler angezeigt werden
     if (st.v[sel]) clearNotes(sel, d);
   }
   check(); save(); render();
@@ -210,7 +211,7 @@ function clearNotes(i, d) {
 }
 function check() {
   for (let i = 0; i < 81; i++) if (st.v[i] !== st.s[i]) return;
-  st.done = true; sel = -1;
+  st.done = true; sel = -1; SND.play("sieg", { delay: .15 });
   const bk = store.get("sudoku.best", {}), rec = !bk[st.lvl] || st.t < bk[st.lvl];
   if (rec) { bk[st.lvl] = st.t; store.set("sudoku.best", bk); }
   $("#sMsg").textContent = "Gelöst in " + fmtDur(st.t) + (rec ? " – neue Bestzeit!" : "");
