@@ -117,7 +117,7 @@ function press(i) {
   if (phase !== "input") return;
   light(i, 180);
   if (seq[pos] !== i) {
-    phase = "over"; clearTimers();
+    phase = "over"; clearTimers(); SND.play("aus", { delay: .2 });
     const reached = seq.length - 1;
     if (reached > (best[fast] || 0)) { best[fast] = reached; store.set("simon.best", best); }
     $("#sMsg").textContent = "Falsch! Du hast " + reached + (reached === 1 ? " Feld" : " Felder") + " geschafft.";

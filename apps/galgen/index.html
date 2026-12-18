@@ -136,14 +136,17 @@ function guess(ch) {
   if (over || !word || guessed[ch]) return;
   guessed[ch] = true;
   if (!word.includes(ch)) wrong++;
+  SND.play(word.includes(ch) ? "punkt" : "wand");
   if (solved()) {
     over = true;
     if (!custom) { st.w++; st.s++; store.set("hang.stats", st); }
     $("#gMsg").textContent = wrong ? "Richtig! Mit " + wrong + (wrong === 1 ? " Fehler" : " Fehlern") : "Richtig – ganz ohne Fehler!";
+    SND.play("sieg", { delay: .3 });
   } else if (wrong >= MAX) {
     over = true;
     if (!custom) { st.l++; st.s = 0; store.set("hang.stats", st); }
     $("#gMsg").textContent = "Verloren. Gesucht war: " + word;
+    SND.play("niederlage", { delay: .3 });
   }
   render();
 }

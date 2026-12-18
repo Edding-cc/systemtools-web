@@ -124,12 +124,12 @@ function flip(i) {
     started = true; t0 = Date.now();
     timer = setInterval(() => { const e = $("#mT"); if (e) e.textContent = secs(); }, 500);
   }
-  k.up = true; draw(i); open.push(i);
+  k.up = true; draw(i); open.push(i); SND.play("karte");
   if (open.length < 2) return;
   moves++;
   const [ia, ib] = open, a = deck[ia], b = deck[ib];
   if (a.id === b.id) {
-    a.done = b.done = true; a.up = b.up = false; draw(ia); draw(ib); open = []; found++; pts[turn]++;
+    a.done = b.done = true; a.up = b.up = false; draw(ia); draw(ib); open = []; found++; pts[turn]++; SND.play("punkt", { delay: .12 });
     if (found === pairs) finish();
     stats();
   } else {
@@ -146,10 +146,12 @@ function finish() {
   clearInterval(timer);
   const t = Math.round((Date.now() - t0) / 1000);
   if (players === 2) {
+    SND.play(pts[0] === pts[1] ? "remis" : "sieg", { delay: .35 });
     $("#mMsg").textContent = pts[0] === pts[1] ? "Unentschieden!" : "Spieler " + (pts[0] > pts[1] ? 1 : 2) + " gewinnt!";
   } else {
     const b = best[pairs], rec = !b || moves < b.m || (moves === b.m && t < b.t);
     if (rec) { best[pairs] = { m: moves, t }; store.set("mem.best", best); bestList(); }
+    SND.play("sieg", { delay: .35 });
     $("#mMsg").textContent = "Geschafft: " + moves + " Züge in " + t + " s" + (rec ? " – Rekord!" : "");
     window.LBC && LBC.submit("memory." + pairs, moves, t, "Memory", pairs * 2 + " Karten");
   }

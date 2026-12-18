@@ -103,9 +103,9 @@ function render() {
 }
 function press(i) {
   if (done) return;
-  toggle(cells, i); user[i] ^= 1; moves++;
+  toggle(cells, i); user[i] ^= 1; moves++; SND.play("klick");
   if (!lit(cells)) {
-    done = true; level++; store.set("lights.level", level);
+    done = true; level++; store.set("lights.level", level); SND.play("sieg", { delay: .2 });
     $("#lMsg").textContent = "Alle Lichter aus – geschafft in " + moves + (moves === 1 ? " Zug!" : " Zügen!");
   }
   render();

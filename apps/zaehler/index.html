@@ -103,12 +103,12 @@ function draw() {
     `<div class="bar"><span class="grow">${esc(c.n)}</span><button class="btn tonal" data-a="dec" data-i="${i}" aria-label="Minus">−</button>` +
     `<button class="btn text" data-a="ren" data-i="${i}">Name</button><button class="btn text" data-a="rst" data-i="${i}" aria-label="Auf 0 setzen">0</button><button class="btn text" data-a="del" data-i="${i}" aria-label="Löschen">✕</button></div></div>`).join("")
     || '<div class="card muted">Kein Zähler vorhanden.</div>';
-  $$("#cList [data-a=dec]").forEach(b => onPress(b, () => { const c = list[+b.dataset.i]; c.v--; save(); b.closest(".cnt").querySelector(".v").textContent = c.v; }, 120));
+  $$("#cList [data-a=dec]").forEach(b => onPress(b, () => { const c = list[+b.dataset.i]; c.v--; save(); SND.play("klick", { vol: .7 }); b.closest(".cnt").querySelector(".v").textContent = c.v; }, 120));
 }
 $("#cList").onclick = e => {
   const b = e.target.closest("[data-a]"); if (!b) return;
   const i = +b.dataset.i, a = b.dataset.a, c = list[i];
-  if (a === "inc") { c.v++; save(); b.querySelector(".v").textContent = c.v; return; }
+  if (a === "inc") { c.v++; save(); SND.play("klick"); b.querySelector(".v").textContent = c.v; return; }
   if (a === "dec") return;
   if (a === "rst") { if (c.v && confirm(`„${c.n}“ auf 0 setzen?`)) c.v = 0; }
   else if (a === "ren") { const n = prompt("Neuer Name", c.n); if (n != null && n.trim()) c.n = n.slice(0, 40); }

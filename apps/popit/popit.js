@@ -77,7 +77,7 @@
       if (b.lit <= 0) { loseLife(b); run(); return; }
       b.lit = 0; st.score++;
     }
-    b.down = true; b.pop = 1;
+    b.down = true; b.pop = 1; SND.play("pop");
     if (popped() === bubbles.length) {                                  // alles gedrückt → umdrehen
       st.flip = 1; st.round++;
       if (mode === 0) { st.score += 5; msg("Umgedreht! +5 – jetzt schneller"); }

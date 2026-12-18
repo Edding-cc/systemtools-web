@@ -85,7 +85,7 @@ function arm() {
   state = "wait"; show("wait", "Warten …", "Tippe erst, wenn es grün wird");
   t0 = 0;
   timer = setTimeout(() => {
-    state = "go"; show("go", "Jetzt!", "Tippen!");
+    state = "go"; show("go", "Jetzt!", "Tippen!"); SND.play("tick");
     t0 = performance.now();
     // Startzeit erst beim nächsten Bild, also wenn Grün wirklich angezeigt wird
     raf = requestAnimationFrame(t => { t0 = performance.now(); });
@@ -98,7 +98,7 @@ function tap() {
   }
   if (state === "wait") {
     clearTimeout(timer); state = "early";
-    show("", "Zu früh!", "Tippe, um diesen Versuch zu wiederholen"); return;
+    SND.play("wand"); show("", "Zu früh!", "Tippe, um diesen Versuch zu wiederholen"); return;
   }
   if (state === "go") {
     cancelAnimationFrame(raf);

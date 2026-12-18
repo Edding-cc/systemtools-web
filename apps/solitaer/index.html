@@ -104,7 +104,7 @@ function move(from, i, to) {
   snap();
   dst.push(...src.splice(i, src.length - i));
   if (from[0] === "t" && src.length && !top(src).up) top(src).up = true;
-  G.moves++; started();
+  G.moves++; started(); SND.play(to[0] === "f" ? "punkt" : "karte");
   return true;
 }
 /* beste Stelle: einzelne Karte zuerst auf eine Ablage, sonst an eine Spalte (belegte vor leeren) */
@@ -123,13 +123,13 @@ function drawCards() {
   } else {
     for (let k = 0; k < draw && G.stock.length; k++) { const d = G.stock.pop(); d.up = true; G.waste.push(d); }
   }
-  G.moves++; started();
+  G.moves++; started(); SND.play("karte");
 }
 const allUp = () => !G.stock.length && !G.waste.length && G.t.every(p => p.every(c => c.up));
 function checkWin() {
   const n = G.f.reduce((a, p) => a + p.length, 0);
   if (n === 52 && !G.won) {
-    G.won = true; stopTimer(); stats.won++;
+    G.won = true; stopTimer(); stats.won++; SND.play("sieg", { delay: .3 });
     if (!stats.best[draw] || G.time < stats.best[draw]) stats.best[draw] = G.time;
     store.set("sol.stats", stats); save(); render();
     $("#sMsg").textContent = "Gewonnen in " + G.moves + " Zügen und " + fmtDur(G.time * 1000) + "!";
