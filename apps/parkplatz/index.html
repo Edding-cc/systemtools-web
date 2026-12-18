@@ -54,7 +54,7 @@
 </header>
 <main class="wrap" id="app">
 <div class="chips" id="ppMode"><button data-m="0">Level</button><button data-m="1">Zeitrennen (3 min)</button></div>
-<div class="stats"><div><b id="ppA">1</b><span id="ppAL">Level</span></div><div><b id="ppB">0</b><span id="ppBL">Züge</span></div><div><b id="ppC">–</b><span id="ppCL">Bestwert</span></div></div>
+<div class="stats"><div><b id="ppA">1</b><span id="ppAL">Level</span></div><div><b id="ppB">0</b><span id="ppBL">Züge</span><span id="ppBS"></span></div><div id="ppTips"><b id="ppD">0</b><span id="ppDL">Tipps</span></div><div><b id="ppC">–</b><span id="ppCL">Bestwert</span><span id="ppCS"></span></div></div>
 <p class="msg center" id="ppMsg" role="status"></p>
 <div id="ppGame">
 <div class="board" id="ppBoard"><canvas aria-label="Parkplatz"></canvas></div>
@@ -62,7 +62,7 @@
 <div class="ctl c1"><button id="ppNew" class="ac">Level wählen</button></div>
 </div>
 <div id="ppPick"><div id="ppPickList"></div><div class="ctl c1" style="margin-top:12px"><button id="ppPickClose" class="ac">Zurück zum Spiel</button></div></div>
-<p class="muted help" style="font-size:14px">Schiebe die Fahrzeuge mit dem Finger vor oder zurück, bis das rote Auto durch die Ausfahrt rechts fahren kann. Autos sind 2 Felder lang, Transporter 3, und keins kann sich drehen. Ein Zug ist ein Fahrzeug beliebig weit verschoben (Tastatur: Z = zurück). „Level“: 60 Level in 4 Stufen, jedes ist geprüft lösbar, die Mindestzahl an Zügen steht dabei, dein Fortschritt bleibt gespeichert. „Zeitrennen“: 3 Minuten ab dem ersten Zug, die Level werden immer schwerer, jedes geschaffte Level bringt 1 Punkt – das zählt für die Rangliste.</p>
+<p class="muted help" style="font-size:14px">Schiebe die Fahrzeuge mit dem Finger vor oder zurück, bis das rote Auto durch die Ausfahrt rechts fahren kann. Autos sind 2 Felder lang, Transporter 3, und keins kann sich drehen. Ein Zug ist ein Fahrzeug beliebig weit verschoben (Tastatur: Z = zurück). „Level“: 60 Level in 4 Stufen, jedes ist geprüft lösbar, die Mindestzahl an Zügen steht dabei, dein Fortschritt bleibt gespeichert. Als Bestwert zählt der Versuch mit den wenigsten Zügen (bei Gleichstand mit den wenigsten Tipps), seine Tipps stehen dabei. „Zeitrennen“: 3 Minuten ab dem ersten Zug, die Level werden immer schwerer, jedes geschaffte Level bringt 1 Punkt – das zählt für die Rangliste.</p>
 </main>
 <script src="parkplatz.js"></script>
 </body>

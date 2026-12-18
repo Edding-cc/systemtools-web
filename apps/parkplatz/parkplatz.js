@@ -163,7 +163,7 @@
     var L = mode === 0 ? levelData(st.level - 1) : raceCode(st.score);
     st.V = parse(L.code); st.min = L.min;
     st.pos = []; for (var k = 0; k < st.V.length; k++) { st.pos.push(st.V[k].pos); }
-    st.start = st.pos.slice(); st.hist = []; st.moves = 0; st.hint = null; st.plan = null; st.solved = false; st.exit = null; st.snap = null;
+    st.start = st.pos.slice(); st.hist = []; st.moves = 0; st.tips = 0; st.hint = null; st.plan = null; st.solved = false; st.exit = null; st.snap = null;
     drag = null; hud(); draw();
   }
   function newGame() {
@@ -178,13 +178,19 @@
   }
   function tierMsg() { return "Stufe " + TIERS[Math.floor((st.level - 1) / PER)] + " – schaffst du es in " + st.min + " Zügen?"; }
   function bestMoves() { return store.get("pp.bm7", {}); }
+  function bestTips() { return store.get("pp.bt7", {}); }                 // Tipps beim Bestwert (fehlt = 0)
+  function tipsTxt(n) { return n === 1 ? "1 Tipp" : n + " Tipps"; }
   function hud() {
-    var bm = bestMoves()[st.level];
+    var bm = bestMoves()[st.level], bt = bestTips()[st.level] || 0;
     $("#ppA").textContent = mode === 0 ? st.level : st.score;
     $("#ppAL").textContent = mode === 0 ? "Level" : "Punkte";
     $("#ppB").textContent = mode === 0 ? st.moves : fmtDur(Math.max(0, st.left) * 1000);
-    $("#ppBL").textContent = mode === 0 ? "Züge (mind. " + st.min + ")" : "Zeit";
+    $("#ppBL").textContent = mode === 0 ? "Züge" : "Zeit";
+    $("#ppBS").textContent = mode === 0 ? "mind. " + st.min : "";
     $("#ppC").textContent = mode === 0 ? (bm ? bm : "–") : store.get("pp.best", 0);
+    $("#ppCS").textContent = mode === 0 && bm && bt ? "mit " + tipsTxt(bt) : "";
+    $("#ppD").textContent = st.tips;
+    $("#ppTips").style.display = mode === 0 ? "" : "none";
     $("#ppCL").textContent = mode === 0 ? "Bestwert" : "Rekord";
     $("#ppUndo").disabled = !st.hist.length || st.over || st.solved;
   }
@@ -224,10 +230,13 @@
     st.solved = true; st.exit = { t: 0 };
     if (w.SND) { SND.play("bonus", { delay: .15 }); }
     if (mode === 0) {
-      var bm = bestMoves(), lv = st.level;
-      if (!bm[lv] || st.moves < bm[lv]) { bm[lv] = st.moves; store.set("pp.bm7", bm); }
+      var bm = bestMoves(), bt = bestTips(), lv = st.level;
+      /* Bestwert = wenigste Züge, bei Gleichstand wenigste Tipps; die Tipps gehören immer zu diesem Versuch */
+      if (!bm[lv] || st.moves < bm[lv] || (st.moves === bm[lv] && st.tips < (bt[lv] || 0))) {
+        bm[lv] = st.moves; bt[lv] = st.tips; store.set("pp.bm7", bm); store.set("pp.bt7", bt);
+      }
       if (lv + 1 > store.get("pp.max7", 1)) { store.set("pp.max7", Math.min(LEVELS.length, lv + 1)); }
-      msg("Level " + lv + " geschafft in " + st.moves + (st.moves === 1 ? " Zug" : " Zügen") + (st.moves <= st.min ? " – perfekt!" : " (mind. " + st.min + ")"));
+      msg("Level " + lv + " geschafft in " + st.moves + (st.moves === 1 ? " Zug" : " Zügen") + (st.tips ? " mit " + tipsTxt(st.tips) : "") + (st.moves <= st.min && !st.tips ? " – perfekt!" : " (mind. " + st.min + ")"));
     } else {
       st.score++;
       msg("+1 Punkt");
@@ -253,12 +262,13 @@
   }
   function restart() {
     if (st.over || st.solved) { return; }
-    st.pos = st.start.slice(); st.hist = []; st.moves = 0; st.hint = null; st.plan = null; drag = null;
+    st.pos = st.start.slice(); st.hist = []; st.moves = 0; st.tips = 0; st.hint = null; st.plan = null; drag = null;
     hud(); draw();
   }
   function hint() {
     if (st.over || st.solved) { return; }
-    if (st.plan && st.plan.length) { showHint(st.plan); return; }
+    if (st.hint) { showHint(st.plan); return; }                             // derselbe Hinweis steht noch: zählt nicht
+    if (st.plan && st.plan.length) { st.tips++; hud(); showHint(st.plan); return; }
     msg("Ich suche einen Tipp …");
     var lv = st.V, at = st.pos.slice();
     setTimeout(function () {
@@ -266,7 +276,7 @@
       var p = solve(lv, at, 800000);
       if (st.pos.join() !== at.join()) { return; }
       if (!p || !p.length) { msg("Von hier aus finde ich keinen Weg – mach ein paar Züge rückgängig"); return; }
-      showHint(p);
+      st.tips++; hud(); showHint(p);
     }, 30);
   }
   function showHint(p) {
@@ -277,13 +287,13 @@
 
   /* ---------- Level-Auswahl ---------- */
   function openPick() {
-    var C = E.c(), bm = bestMoves(), max = Math.max(1, store.get("pp.max7", 1)), h = "", t, k, n, ok;
+    var C = E.c(), bm = bestMoves(), bt = bestTips(), max = Math.max(1, store.get("pp.max7", 1)), h = "", t, k, n, ok;
     for (t = 0; t < TIERS.length; t++) {
       h += '<h3 class="pp-tier">' + TIERS[t] + "</h3><div class=\"pp-grid\">";
       for (k = 0; k < PER; k++) {
         n = t * PER + k + 1; ok = n <= max;
         h += '<button type="button" data-l="' + n + '"' + (ok ? "" : " disabled") + ' style="background:' + (n === st.level ? C.ac : C.sf2) + ";color:" + (n === st.level ? C.onac : C.tx) + '">' +
-          "<b>" + n + "</b><span>" + (bm[n] ? "✓ " + bm[n] : ok ? "neu" : "🔒") + "</span></button>";
+          "<b>" + n + "</b><span>" + (bm[n] ? "✓ " + bm[n] : ok ? "neu" : "🔒") + "</span>" + (bm[n] && bt[n] ? "<span>" + tipsTxt(bt[n]) + "</span>" : "") + "</button>";
       }
       h += "</div>";
     }
