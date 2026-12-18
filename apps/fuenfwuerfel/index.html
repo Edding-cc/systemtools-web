@@ -155,7 +155,7 @@ function roll() {
   // die Würfel rollen kurz, bevor die Augen stehen bleiben
   const fin = G.dice.map((v, k) => G.held[k] ? v : 1 + rnd(6));
   let n = 0;
-  spinning = true;
+  spinning = true; SND.play("wuerfel", { n: Math.min(3, G.held.filter(h => !h).length) });
   (function t() {
     if (n < 7) { for (let k = 0; k < 5; k++) if (!G.held[k]) G.dice[k] = 1 + rnd(6); render(true); n++; setTimeout(t, 70); return; }
     G.dice = fin; G.rolls++; spinning = false; save(); render(true);
@@ -166,7 +166,7 @@ function pick(k) {
   if (G.over || !G.rolls || G.sheets[G.p][k] !== null) return;
   const c = counts(G.dice), v = CATS[k].f(c.c, c.s);
   if (!v && !confirm(CATS[k].n + " mit 0 Punkten streichen?")) return;
-  G.sheets[G.p][k] = v;
+  G.sheets[G.p][k] = v; SND.play("klick");
   G.rolls = 0; G.held = [false, false, false, false, false];
   G.p = (G.p + 1) % G.n;
   if (G.sheets.every(sh => !sh.includes(null))) finish();
@@ -175,6 +175,7 @@ function pick(k) {
 function finish() {
   G.over = true;
   const t = G.sheets.map(total), m = Math.max(...t);
+  setTimeout(() => SND.end(G.n === 1 ? (m > best ? true : null) : t[0] === t[1] ? null : true), 300);   // allein: neuer Bestwert = Sieg
   if (m > best) { best = m; store.set("five.best", best); }
   if (G.n === 1) window.LBC && LBC.submit("fuenfwuerfel", t[0], null, "Fünf Würfel", "");
   $("#fMsg").textContent = G.n === 1 ? "Spielende: " + t[0] + " Punkte"
@@ -184,7 +185,7 @@ function finish() {
 const started = () => G.sheets[0].some(v => v !== null);
 $("#fd").onclick = e => {
   const b = e.target.closest("button"); if (!b || !G.rolls || G.over || spinning) return;
-  const k = +b.dataset.k; G.held[k] = !G.held[k]; save(); render();
+  const k = +b.dataset.k; G.held[k] = !G.held[k]; SND.play("klick"); save(); render();
 };
 $("#fs").onclick = e => { const r = e.target.closest("tr"); if (r && r.dataset.k != null) pick(+r.dataset.k); };
 $("#fRoll").onclick = roll;

@@ -39,6 +39,14 @@
       <div id="designSw"></div>
     </div>
     <div class="card">
+      <h3>Töne</h3>
+      <p class="muted" style="font-size:14px;margin:0 0 10px">Töne in Spielen und beim Zeichenblock. Gilt für alle Apps; in jedem Spiel gibt es dafür auch den Lautsprecher oben.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">
+        <div class="seg" id="sndOn"><button data-v="1">An</button><button data-v="0">Aus</button></div>
+        <div class="seg" id="sndVol"><button data-v="0">Leise</button><button data-v="1">Mittel</button><button data-v="2">Laut</button></div>
+      </div>
+    </div>
+    <div class="card">
       <h3>Rangliste</h3>
       <div id="lbSet"></div>
     </div>
@@ -57,6 +65,12 @@
       <button class="btn danger" id="wipe">Alle lokalen Daten löschen</button>
     </div>`;
   UI.switcher($("#designSw"));
+  const sndSeg = (id, cur, fn) => {
+    const el = $(id), up = v => $$("button", el).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === String(v)));
+    up(cur); el.onclick = e => { const x = e.target.closest("button"); if (x) { up(x.dataset.v); fn(x.dataset.v); } };
+  };
+  sndSeg("#sndOn", SND.on() ? 1 : 0, v => { SND.set({ on: v === "1" }); SND.play("klick"); });
+  sndSeg("#sndVol", SND.cfg().vol, v => { SND.set({ vol: +v }); SND.play("zug"); });
   LBC.settings($("#lbSet"));
   // Akzentfarbe und Hell/Dunkel gelten für alle Seiten und werden nur auf der edding-Startseite eingestellt
   $("#palNote").innerHTML = UI.onServer

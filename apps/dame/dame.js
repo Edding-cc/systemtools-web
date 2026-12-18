@@ -138,11 +138,12 @@
     if (r === 3) { score.d++; } else if ((mode === "online" ? r === myP() : r === 1)) { score.a++; } else { score.b++; }
     if (mode === "cpu") { store.set("dm.score", score); }
     if (mode === "online") { MP.end(r === 3 ? -1 : seatOf(r)); }
+    setTimeout(function () { SND.end(r === 3 ? null : mode === "local" || r === (mode === "online" ? myP() : 1)); }, 700);
     render();
   }
   function play(m, fromRemote, silent) {
     var onlyKings = king(b[m.path[0]]) && !m.caps.length;
-    if (!silent) { anim = { m: m, t: 0, v: b[m.path[0]] }; }
+    if (!silent) { anim = { m: m, t: 0, v: b[m.path[0]], h: 0 }; }
     apply(b, m);
     last = m; sel = -1; prefix = [];
     quiet = onlyKings ? quiet + 1 : 0;
@@ -252,6 +253,7 @@
   function step(dt) {
     if (!anim) { return false; }
     anim.t += dt * 5.5;
+    while (anim.h < Math.min(Math.floor(anim.t), anim.m.path.length - 1)) { anim.h++; SND.play(anim.m.caps.length ? "schlag" : "zug"); }   // Ton bei jeder Landung
     if (anim.t >= anim.m.path.length - 1) { anim = null; render(); if (isCpu()) { cpuGo(); } return false; }
     draw();
     return true;

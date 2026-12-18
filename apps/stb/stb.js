@@ -105,12 +105,12 @@
     waiting = false;
     if (!dd || phase === "end") { return; }
     if (dd.r) { dice = dd.r; sel = 0; if (!quiet) { spin(); } phase = combos(open, total()).length ? "pick" : "stuck"; }
-    else if (dd.f) { open &= ~dd.f; sel = 0; dice = null; phase = open ? "roll" : "stuck"; }
+    else if (dd.f) { if (!quiet) { klapp(dd.f); } open &= ~dd.f; sel = 0; dice = null; phase = open ? "roll" : "stuck"; }
     else if (dd.x) {
       var p = players[cur], pts = sumMask(open);
       p.last = pts; p.total += pts; note = p.name + ": " + (pts ? pts + " Punkte" : "Box geschlossen!");
       turnsDone++;
-      if (turnsDone >= players.length) { finish(); if (!quiet) { var best = Infinity, k, ws = []; for (k = 0; k < players.length; k++) { if (players[k].total < best) { best = players[k].total; } } for (k = 0; k < players.length; k++) { if (players[k].total === best) { ws.push(k); } } MP.end(ws.length === 1 ? ws[0] : -1); } return; }
+      if (turnsDone >= players.length) { finish(quiet); if (!quiet) { var best = Infinity, k, ws = []; for (k = 0; k < players.length; k++) { if (players[k].total < best) { best = players[k].total; } } for (k = 0; k < players.length; k++) { if (players[k].total === best) { ws.push(k); } } MP.end(ws.length === 1 ? ws[0] : -1); } return; }
       cur = (cur + 1) % players.length; open = (1 << R.tiles) - 1; dice = null; sel = 0; phase = "roll";
     }
     if (!quiet) { render(phase === "pick" && !players[cur].bot && cur === MP.seat() ? "Klappen mit der Summe " + total() + " wählen" : phase === "stuck" ? (open ? "Wurf " + total() + " passt nicht mehr" : "Box geschlossen!") : msgTurn()); act(); }
@@ -151,13 +151,15 @@
   function flip() {
     if (phase !== "pick" || sumMask(sel) !== total()) { return; }
     if (mode === "online") { if (cur === MP.seat() && !waiting) { waiting = true; render("…"); MP.send({ f: sel, nx: cur }); } return; }
-    open &= ~sel; sel = 0; dice = null;
+    klapp(sel); open &= ~sel; sel = 0; dice = null;
     if (!open) { endTurn(); return; }
     phase = "roll";
     render(players[cur].bot ? players[cur].name + " würfelt …" : "Würfeln!");
   }
+  function klapp(m) { for (var k = 0, n = bits(m); k < n; k++) { SND.play("zug", { delay: k * .09 }); } }   // jede Klappe ein Klack
   function endTurn() {
     var p = players[cur], pts = sumMask(open);
+    if (!open) { SND.play("bonus", { delay: .25 }); }
     p.last = pts; p.total += pts; phase = "done";
     render(!open ? p.name + ": Box geschlossen! 0 Punkte" : (dice ? "Wurf " + total() + " passt nicht mehr – " : "") + p.name + ": " + pts + " Punkte");
   }
@@ -171,10 +173,15 @@
     }
     beginTurn();
   }
-  function finish() {
-    var best = Infinity, k, win = [];
+  function finish(quiet) {
+    var best = Infinity, k, win = [], wi = [];
     for (k = 0; k < players.length; k++) { if (players[k].total < best) { best = players[k].total; } }
-    for (k = 0; k < players.length; k++) { if (players[k].total === best) { win.push(players[k].name); } }
+    for (k = 0; k < players.length; k++) { if (players[k].total === best) { win.push(players[k].name); wi.push(k); } }
+    if (!quiet) {   // allein: nur „perfekt“ (0 Punkte) ist ein Sieg; sonst gewinnt ein Mensch an diesem Gerät bzw. man selbst (online)
+      if (players.length === 1) { SND.end(best === 0 ? true : null); }
+      else if (wi.length > 1) { SND.end(null); }
+      else { SND.end(!players[wi[0]].bot && (mode !== "online" || wi[0] === MP.seat())); }
+    }
     if (players.length === 1 && mode !== "online") {
       stats.games++; if (stats.best == null || best < stats.best) { stats.best = best; } if (best === 0) { stats.shut++; }
       store.set("stb.stats", stats);
@@ -202,6 +209,7 @@
   function spin() {
     var first = +new Date() >= spinUntil;
     spinUntil = +new Date() + 560;
+    if (first) { SND.play("wuerfel", { n: dice && dice.length > 1 ? 2 : 1 }); }
     if (first) { (function t() { render(lastText); if (+new Date() < spinUntil) { setTimeout(t, 70); } else { render(lastText); } })(); }
   }
   function render(text) {

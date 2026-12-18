@@ -18,11 +18,13 @@
    Duell.point(seat, text) / Duell.none(text) -> Runde vorbei (Punkt bzw. kein Punkt), danach geht es selbst weiter
    Duell.add(seat, n) -> Punkt(e) ohne Rundenende; wer das Ziel erreicht, hat gewonnen
    Duell.tap(el, fn)  -> schnelle Berührung (Zeiger-, Touch- oder Mausereignis), auch mehrere Finger gleichzeitig
-   Duell.cpu()       -> true gegen das Gerät · Duell.live() -> Runde läuft */
+   Duell.cpu()       -> true gegen das Gerät · Duell.live() -> Runde läuft
+   Töne (Paket 6, über SND aus common.js): Countdown, „Los“, Punkt, Sieg/Niederlage am Ende. */
 (function (w, d) {
   "use strict";
   var o, cfg, arena, wrap = null, probe = null, rot = 0, cv = null, halves = [], scoreEl = [], banner = [], pts = [0, 0], live = false, timer = null, stats;
   var COL = ["#2f7df6", "#e8455a"];
+  function snd(n) { try { if (w.SND) { w.SND.play(n); } } catch (e) {} }   // Töne (common.js), ohne SND still
 
   function css() {
     if (d.getElementById("duellCss")) { return; }
@@ -151,8 +153,8 @@
     live = false;
     (function step() {
       if (!arena) { return; }
-      if (n === 0) { sayBoth(""); live = true; o.round(); return; }
-      sayBoth(String(n)); n--; timer = setTimeout(step, 600);
+      if (n === 0) { sayBoth(""); live = true; snd("los"); o.round(); return; }
+      sayBoth(String(n)); snd("tick"); n--; timer = setTimeout(step, 600);
     })();
   }
   function finish(text, winner) {
@@ -161,6 +163,7 @@
     scoreEl[0].textContent = pts[0]; scoreEl[1].textContent = pts[1];
     if (winner !== undefined) {
       if (cfg.mode === "cpu") { if (winner === 0) { stats.w++; } else { stats.l++; } store.set(key("stats"), stats); }
+      snd(cfg.mode === "cpu" && winner !== 0 ? "niederlage" : "sieg");
       var e = d.createElement("div"), msg = cfg.mode === "cpu" ? (winner === 0 ? "Du gewinnst!" : "Das Gerät gewinnt.") : (winner === 0 ? "Blau" : "Rot") + " gewinnt!", bs, i;
       function box(cls, a, b) {   // a = eigene Punkte (links, wie in der Leiste), b = die der anderen Seite
         return '<div class="du-eh ' + cls + '"><div><p>' + msg + '</p><p style="font-size:20px;font-weight:600">' + a + " : " + b + "</p>" +
@@ -212,6 +215,7 @@
       live = false; pts[seat]++;
       var tw = text || (cfg.mode === "cpu" && seat === 1 ? "Punkt für das Gerät" : "Punkt!"), tl = textOther || "Punkt für " + (cfg.mode === "cpu" ? (seat === 1 ? "das Gerät" : "dich") : "die andere Seite");
       say(seat, tw); say(1 - seat, tl);
+      if (pts[seat] < cfg.goal) { snd("punkt"); }
       finish("", pts[seat] >= cfg.goal ? seat : undefined);
     },
     none: function (text) { if (!live) { return; } live = false; sayBoth(text || "Kein Punkt"); finish(""); },
@@ -219,6 +223,7 @@
     add: function (seat, n) {
       if (!live) { return; }
       pts[seat] += n || 1; scoreEl[seat].textContent = pts[seat];
+      if (pts[seat] < cfg.goal) { snd("punkt"); }
       if (pts[seat] >= cfg.goal) { live = false; say(seat, "Gewonnen!"); say(1 - seat, ""); finish("", seat); }
     },
     tap: function (el, fn) {

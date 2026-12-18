@@ -83,8 +83,9 @@
   /* eine Mulde spielen; quiet = ohne Anzeige (Nachspielen) */
   function play(pit, quiet) {
     if (over || legal(b, turn).indexOf(pit) < 0) { return -1; }
-    var p = turn, nx = sow(b, p, pit);
+    var p = turn, seeds = b[pit], nx = sow(b, p, pit), k;
     lastPit = pit;
+    if (!quiet) { for (k = 0; k < Math.min(seeds, 12); k++) { SND.play("stein", { delay: k * .075 }); } }
     if (nx === 0) { finish(quiet); } else { turn = nx; }
     if (!quiet) { render(); }
     return nx === p ? 1 : 0;   // 1 = noch einmal dran
@@ -93,6 +94,7 @@
     over = true;
     var r = b[6] === b[13] ? 3 : b[6] > b[13] ? 1 : 2;
     if (mode !== "online") { if (r === 3) { score.d++; } else if (r === 1) { score.a++; } else { score.b++; } if (!quiet) { store.set("mc.score", score); } }
+    if (!quiet) { setTimeout(function () { SND.end(r === 3 ? null : mode === "local" || r === (mode === "online" ? myP() : 1)); }, 900); }
   }
   function result() { return b[6] === b[13] ? 3 : b[6] > b[13] ? 1 : 2; }
   function cpuGo() {

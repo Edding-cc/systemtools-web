@@ -153,6 +153,7 @@
     seqs = allSeqs(S, turn, left);
     phase = "move";
     if (!quietRoll) {
+      SND.play("wuerfel", { n: 2 });
       // die Würfel rollen kurz, bevor die Augen stehen bleiben
       spinUntil = +new Date() + 560;
       (function spin() { render(); if (+new Date() < spinUntil) { setTimeout(spin, 70); } else { render(); } })();
@@ -175,7 +176,9 @@
     }
     return out;
   }
-  function doMove(m) {
+  function doMove(m, silent) {
+    var to = m[1], hit = to > 0 && to < 25 && S.b[to] === (turn === 1 ? -1 : 1);
+    if (!silent) { SND.play(to === 0 || to === 25 ? "stein" : hit ? "schlag" : "zug"); }
     apply(S, turn, m); played.push(m);
     var k = left.indexOf(m[2]); if (k >= 0) { left.splice(k, 1); }
     sel = -1;
@@ -185,7 +188,7 @@
   function undo() {
     if (!played.length || locked()) { return; }
     S = copy(start); var p = played.slice(0, -1); played = []; left = dice[0] === dice[1] ? [dice[0], dice[0], dice[0], dice[0]] : dice.slice();
-    for (var i = 0; i < p.length; i++) { doMove(p[i]); }
+    for (var i = 0; i < p.length; i++) { doMove(p[i], true); }
     sel = -1; render();
   }
   function commit() {
@@ -208,6 +211,7 @@
       if (turn === myP()) { MP.send({ m: played.map(function (x) { return [x[0], x[1]]; }), nx: seatOf(3 - turn) }); }
       MP.end(seatOf(winner));
     }
+    setTimeout(function () { SND.end(mode === "local" || winner === me()); }, 400);
     render();
   }
   function auto() {

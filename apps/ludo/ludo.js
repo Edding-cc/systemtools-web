@@ -135,7 +135,7 @@
     if (over) { return; }
     if (m >= 0) {
       if (phase !== "move" || legal(turn, die).indexOf(m) < 0) { return; }
-      move(turn, m, die);
+      move(turn, m, die); sfx = lastMove && lastMove.hit ? "schlag" : "zug";
       if (done(turn)) { over = true; winner = turn; phase = "end"; return; }
       if (die === 6) { phase = "roll"; tries = 0; return; }
       phase = "give"; return;
@@ -149,12 +149,14 @@
   }
   function handing() { return phase === "give" || phase === "pass"; }
   /* Nach jeder Änderung: anzeigen, Gerät/Automatik weiterlaufen lassen */
+  var sfx = "";                                    // Ton des letzten Zugs (wird in step gespielt)
   function step(quiet) {
-    if (quiet) { fx = false; return; }
+    if (quiet) { fx = false; sfx = ""; return; }
+    if (sfx) { SND.play(sfx); sfx = ""; }
     if (spinning) { return; }                     // der Würfel rollt noch; danach geht es von selbst weiter
     if (fx) {
       // neuer Wurf: der Würfel rollt kurz, bevor die Zahl stehen bleibt
-      fx = false; spinning = true; anim = true; clearTimeout(cpuT);
+      fx = false; spinning = true; anim = true; clearTimeout(cpuT); SND.play("wuerfel");
       var n = 0;
       (function spin() {
         if (n < 8) { shown = 1 + rnd(6); n++; render(); setTimeout(spin, 70); return; }
@@ -229,6 +231,7 @@
     finished = true;
     if (mode === "cpu") { if (winner === 0) { wins.w++; } else { wins.l++; } store.set("lu.wins", wins); }
     if (mode === "online") { MP.end(seatOf(winner)); }
+    setTimeout(function () { SND.end(mode === "local" || winner === (mode === "online" ? myColor() : 0)); }, 400);
   }
   function label(p) {
     if (mode === "online") { return p === myColor() ? "Du (" + NAMES[p] + ")" : (onl.bots[seatOf(p)] ? "Computer" : MP.names()[seatOf(p)] || "Gegner") + " (" + NAMES[p] + ")"; }

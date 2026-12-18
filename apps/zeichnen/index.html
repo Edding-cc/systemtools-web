@@ -110,8 +110,12 @@ function redraw() {
   strokes.forEach(s => drawStroke(s));
 }
 function pt(e) { const rc = cv.getBoundingClientRect(); return [Math.round((e.clientX - rc.left) / W * S), Math.round((e.clientY - rc.top) / W * S)]; }
+// Stiftgeräusch: Zischen je nach Stiftart, Lautstärke folgt dem Strichtempo
+let pen = null, lastP = null;
+const PEN_KIND = () => cfg.erase ? "radierer" : cfg.s <= 2 ? "fein" : cfg.s <= 5 ? "mittel" : cfg.s <= 10 ? "dick" : "marker";
 function begin(e) {
   const p = pt(e);
+  pen?.stop(); pen = SND.pen(PEN_KIND()); lastP = { x: e.clientX, y: e.clientY, t: e.timeStamp };
   cur = { c: cfg.erase ? "#ffffff" : cfg.c, w: cfg.erase ? cfg.s * 2.5 + 8 : cfg.s, p: [p[0], p[1]] };
   strokes.push(cur); drawStroke(cur);
 }
@@ -122,6 +126,7 @@ function extend(e) {
   cur.p.push(p[0], p[1]); drawStroke(cur, n - 2);
 }
 function end() {
+  pen?.stop(); pen = null;
   if (!cur) return;
   cur = null; clearTimeout(saveT); saveT = setTimeout(save, 400);
 }
@@ -142,6 +147,7 @@ cv.addEventListener("pointermove", e => {
   if (!cur) return;
   e.preventDefault();
   (e.getCoalescedEvents?.() || [e]).forEach(extend);
+  if (pen && lastP) { const dt = Math.max(1, e.timeStamp - lastP.t); pen.move(Math.hypot(e.clientX - lastP.x, e.clientY - lastP.y) / dt); lastP = { x: e.clientX, y: e.clientY, t: e.timeStamp }; }
 });
 addEventListener("pointerup", end);
 addEventListener("pointercancel", end);

@@ -133,6 +133,7 @@ function render(win) {
 function play(i, quiet) {
   if (over || b[i] || i < 0 || i > 8) return false;
   b[i] = turn;
+  if (!quiet) SND.play("linie");
   const w = winner(b);
   if (w) {
     over = true;
@@ -141,6 +142,7 @@ function play(i, quiet) {
     const me = mode === "online" ? mySym() : human;
     $("#tMsg").textContent = w.p === "D" ? "Unentschieden" : mode === "local" ? w.p + " gewinnt!" : w.p === me ? "Du gewinnst!" : mode === "online" ? "Gegner gewinnt." : "Der Computer gewinnt.";
     if (mode === "online") MP.end(w.p === "D" ? -1 : seatOf(w.p));
+    if (!quiet) setTimeout(() => SND.end(w.p === "D" ? null : mode === "local" || w.p === me), 300);
     labels(); render(w.l); return true;
   }
   turn = turn === "X" ? "O" : "X";
