@@ -110,6 +110,7 @@ const ICONS = {
   holzfaeller: I('<path d="M9 2h6v20H9z"/><path d="M15 7h5"/><path d="M4 13h5"/>'),
   blockpuzzle: I('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>'),
   ringsort: I('<path d="M6 21V7M18 21V7M3 21h18"/><rect x="2.5" y="15" width="7" height="3" rx="1.5"/><rect x="14.5" y="15" width="7" height="3" rx="1.5"/><rect x="14.5" y="11" width="7" height="3" rx="1.5"/>'),
+  parkplatz: I('<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M4 6.5v3M20 6.5v3M4 14.5v3M20 14.5v3M9 9c2-1 4-1 6 0M9.5 16.5c1.7.6 3.3.6 5 0"/>'),
   popit: I('<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'),
   zahlenpaare: I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8l2-1v10"/><path d="M13 7h4l-3 10"/>'),
   popitduell: I('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><circle cx="12" cy="8" r="1.5"/><circle cx="16" cy="8" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="12" cy="16" r="1.5"/><circle cx="16" cy="16" r="1.5"/>'),
@@ -206,6 +207,7 @@ const TOOLS = [
   { id: "holzfaeller", group: "Spiele", dir: "apps", icon: "holzfaeller", title: "Holzfäller", desc: "Baum fällen, ohne vom Ast getroffen zu werden, mit Rangliste" },
   { id: "blockpuzzle", group: "Spiele", dir: "apps", icon: "blockpuzzle", title: "Block-Puzzle", desc: "Teile setzen, volle Reihen abräumen, mit Rangliste" },
   { id: "ringsort", group: "Spiele", dir: "apps", icon: "ringsort", title: "Ringe sortieren", desc: "Farbige Ringe auf die Stäbe sortieren, mit Rangliste" },
+  { id: "parkplatz", group: "Spiele", dir: "apps", icon: "parkplatz", title: "Parkplatzchaos", desc: "Autos verschieben, bis dein Auto rauskommt, mit Rangliste" },
   { id: "popit", group: "Spiele", dir: "apps", icon: "popit", title: "Pop-It", desc: "Leuchtende Blasen drücken, mit Rangliste" },
   { id: "zahlenpaare", group: "Spiele", dir: "apps", icon: "zahlenpaare", title: "Zahlenpaare", desc: "Gleiche Zahlen oder Summe 10 streichen, mit Rangliste" },
   { id: "popitduell", group: "Spiele", dir: "apps", icon: "popitduell", title: "Pop-It zu zweit", desc: "Abwechselnd drücken, wer die letzte Blase drückt, verliert" },
@@ -607,7 +609,7 @@ const SND_APPS = ["schach", "dame", "reversi", "mancala", "backgammon", "ludo", 
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
   "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",
   "asteroiden", "snake", "tetris", "mauerbrecher", "flattervogel", "pingpong", "bubbles", "messer", "holzfaeller", "wheelie", "animaltower", "blockpuzzle",
-  "minesweeper", "2048", "sudoku", "memory", "solitaer", "popit", "ringsort", "zahlenpaare", "codeknacken", "galgen", "schiebepuzzle", "lichteraus", "reaktion", "wuerfel", "gluecksrad", "zaehler"];
+  "minesweeper", "2048", "sudoku", "memory", "solitaer", "popit", "ringsort", "parkplatz", "zahlenpaare", "codeknacken", "galgen", "schiebepuzzle", "lichteraus", "reaktion", "wuerfel", "gluecksrad", "zaehler"];
 const SPK = on => I('<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'));
 function initSndBtn() {
   const m = /\/apps\/([^/]+)\/(index\.html)?$/.exec(location.pathname), hd = $("header.top .wrap");
