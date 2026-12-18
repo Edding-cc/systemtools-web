@@ -492,6 +492,7 @@ const SND_LIB = (() => {
     karte: (ac, o, t) => noise(ac, o, t, .09, { vol: .45, ft: "highpass", ff: 1800, ff2: 4500, att: .015 }),
     ratsche: (ac, o, t) => { noise(ac, o, t, .02, { vol: .6, ff: 3200, q: 5 }); tone(ac, o, t, 1800, .02, { vol: .12 }); },
     klick: (ac, o, t) => { tone(ac, o, t, 1100, .03, { vol: .22, f2: 700 }); noise(ac, o, t, .012, { vol: .2, ff: 4000, q: 2 }); },
+    plop: (ac, o, t) => tone(ac, o, t, 190 + Math.random() * 20, .12, { vol: .6, f2: 540, att: .003 }),   // Pop-It: weicher Plop, tief nach hoch
     pop: (ac, o, t) => tone(ac, o, t, 700 + Math.random() * 150, .09, { vol: .5, f2: 140, att: .002 }),
     /* --- Schiffe versenken --- */
     platsch: (ac, o, t) => {
