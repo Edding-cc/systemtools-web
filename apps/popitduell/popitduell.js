@@ -113,6 +113,7 @@
   }
   function popAt(r, c, on) {
     b[r][c] = !on;
+    if (on) { SND.play("plop"); }
     fx.push({ r: r, c: c, t: 0 });
     run();
   }
