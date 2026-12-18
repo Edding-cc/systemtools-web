@@ -58,7 +58,7 @@
     if (over || shot) { return; }
     var sp = R * 0.55;
     shot = { x: W / 2, y: H - 2 * R, vx: Math.cos(aim) * sp, vy: Math.sin(aim) * sp, c: cur };
-    cur = nxt; nxt = pick();
+    cur = nxt; nxt = pick(); SND.play("zisch");
   }
   function stepShot() {
     var k, r, c, dx, dy, hit = false, n = 4;
@@ -98,7 +98,7 @@
   function resolve(r0, c0) {
     var color = grid[r0][c0], group = flood(r0, c0, function (r, c) { return grid[r][c] === color; }), i, k, conn, r, c, dropped = 0;
     if (group.length >= 3) {
-      for (i = 0; i < group.length; i++) { pop(group[i][0], group[i][1], false); }
+      for (i = 0; i < group.length; i++) { pop(group[i][0], group[i][1], false); if (i < 8) { SND.play("pop", { delay: i * .05 }); } }
       // alles, was nicht mehr an der Decke hängt, fällt
       conn = {};
       for (c = 0; c < cols(0); c++) {
@@ -112,7 +112,7 @@
       score += group.length * 10 * combo + dropped * 20 * combo;
       if (combo > 1) { $("#bbMsg").textContent = combo + "er-Serie!"; } else if (dropped) { $("#bbMsg").textContent = dropped + " abgeworfen"; } else { $("#bbMsg").textContent = ""; }
       if (!present().length) {                                 // Feld leer: Bonus und neue Reihen
-        score += 500; $("#bbMsg").textContent = "Feld geräumt! +500";
+        score += 500; $("#bbMsg").textContent = "Feld geräumt! +500"; SND.play("bonus", { delay: .3 });
         if (nColors < COLORS.length) { nColors++; }
         pushRow(); pushRow(); pushRow();
         cur = pick(); nxt = pick();
@@ -129,7 +129,7 @@
     checkOver(); stats();
   }
   /* jeder Schuss zählt; sinkt der Höchstwert, wird der Zähler sofort gekürzt */
-  function shotDone() { left = Math.min(left, maxShots()) - 1; if (left <= 0) { pushRow(); left = maxShots(); } }
+  function shotDone() { left = Math.min(left, maxShots()) - 1; if (left <= 0) { pushRow(); left = maxShots(); SND.play("wand", { delay: .15 }); } }
   function flood(r0, c0, same) {
     var seen = {}, out = [], st = [[r0, c0]], p, nb, i;
     seen[r0 + "," + c0] = 1;
@@ -154,6 +154,7 @@
     if (over) { return; }
     over = true;
     $("#bbMsg").textContent = "Spiel vorbei – " + score + " Punkte";
+    SND.play(score > best && score > 0 ? "sieg" : "aus", { delay: .3 });   // neuer Bestwert: Sieg-Ton
     if (score > best) { best = score; store.set("bb.best", best); }
     stats();
     if (score > 0 && w.LBC) { w.LBC.submit("bubbles", score, null, "Bubble Shooter", ""); }

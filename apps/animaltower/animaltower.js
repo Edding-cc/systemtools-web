@@ -77,9 +77,11 @@
     if (mode === 0) {
       var rec = E.finish({ key: "at.best", score: score, board: "animaltower", game: "Animal Tower" });
       msg("Runtergefallen – " + score + (score === 1 ? " Tier" : " Tiere") + (rec && score > 0 ? " (Rekord)" : ""));
+      SND.play(rec && score > 0 ? "sieg" : "aus");   // neuer Bestwert: Sieg-Ton
     } else {
       loser = turn; wins[1 - turn]++;
       msg((turn === 0 ? "Blau" : "Rot") + " hat etwas heruntergeworfen – " + (turn === 0 ? "Rot" : "Blau") + " gewinnt");
+      SND.play("sieg");
     }
     hud();
   }
@@ -100,6 +102,7 @@
         settle = calm ? settle + dt : 0;
         if ((settle > 0.45 && wait > 0.6) || wait > 7) {
           if (mode === 0) { score++; } else { turn = 1 - turn; }
+          SND.play("klick");                                   // Tier liegt
           nextAnimal(); hud();
           if (mode === 1) { msg((turn === 0 ? "Blau" : "Rot") + " ist dran"); }
         }

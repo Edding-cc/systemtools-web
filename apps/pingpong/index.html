@@ -103,13 +103,13 @@ function hit(i) {
   const rel = Math.max(-1, Math.min(1, (ball.x - px[i]) / (PW / 2))), a = rel * Math.PI / 3.2;
   ball.sp = Math.min(560, ball.sp + 16);
   ball.vx = ball.sp * Math.sin(a); ball.vy = ball.sp * Math.cos(a) * (i === 0 ? -1 : 1);
-  ball.y = i === 0 ? WH - 24 - BR : 24 + BR;
+  ball.y = i === 0 ? WH - 24 - BR : 24 + BR; SND.play("abprall");
 }
 function step(dt) {
   const oy = ball.y;
   ball.x += ball.vx * dt; ball.y += ball.vy * dt;
-  if (ball.x < BR) { ball.x = BR; ball.vx = Math.abs(ball.vx); }
-  if (ball.x > WW - BR) { ball.x = WW - BR; ball.vx = -Math.abs(ball.vx); }
+  if (ball.x < BR) { ball.x = BR; ball.vx = Math.abs(ball.vx); SND.play("wand"); }
+  if (ball.x > WW - BR) { ball.x = WW - BR; ball.vx = -Math.abs(ball.vx); SND.play("wand"); }
   /* Schläger unten (Spieler 1) bei y = WH-24, oben (Spieler 2) bei y = 24 */
   if (ball.vy > 0 && oy + BR <= WH - 24 + 2 && ball.y + BR >= WH - 24 && Math.abs(ball.x - px[0]) <= PW / 2 + BR) hit(0);
   if (ball.vy < 0 && oy - BR >= 24 - 2 && ball.y - BR <= 24 && Math.abs(ball.x - px[1]) <= PW / 2 + BR) hit(1);
@@ -117,6 +117,7 @@ function step(dt) {
 }
 function point(i) {
   score[i]++; serve = 1 - i; place();
+    SND.play(score[i] < WIN ? "punkt" : mode === "two" || i === 0 ? "sieg" : "niederlage");
   if (score[i] >= WIN) {
     state = "over"; $("#pGo").textContent = "Neu";
     msg = mode === "two" ? (i === 0 ? "Unten" : "Oben") + " gewinnt " + score[i] + ":" + score[1 - i] : i === 0 ? "Du gewinnst " + score[0] + ":" + score[1] + "!" : "Der Computer gewinnt " + score[1] + ":" + score[0];

@@ -63,7 +63,7 @@ const WW = 320, WH = 440, PW = 58, PH = 9, PY = WH - 30, BR = 5, COLS = 8, BW = 
 const ROWC = ["#e0483e", "#ee7a22", "#e8b81a", "#43b047", "#29a0c6", "#3a6fe0", "#8e5bd1", "#d14f9c"];
 const FONT = "system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
 const cv = $("#cv"), ctx = cv.getContext("2d"), board = $("#bBoard");
-let sc = 1, best = store.get("brk.best", 0);
+let sc = 1, best = store.get("brk.best", 0), best0 = 0;
 let px, ball, bricks, score, level, lives, state, last = 0, keyDir = 0, holdDir = 0, loopOn = false, rafId = 0, msg = "";
 onLeave(() => cancelAnimationFrame(rafId));
 
@@ -83,7 +83,7 @@ function build() {
     bricks.push({ x: 8 + c * (BW + GAP), y: TOP + r * (BH + GAP), r, hp: level >= 3 && r < Math.min(level - 2, 3) ? 2 : 1 });
 }
 function stick() { ball = { x: px, y: PY - BR - 1, vx: 0, vy: 0, stuck: true }; }
-function newGame() { score = 0; level = 1; lives = 3; px = WW / 2; build(); stick(); state = "ready"; msg = "Tippe zum Abschießen"; hud(); draw(); }
+function newGame() { best0 = best; score = 0; level = 1; lives = 3; px = WW / 2; build(); stick(); state = "ready"; msg = "Tippe zum Abschießen"; hud(); draw(); }
 function hud() {
   $("#bScore").textContent = score; $("#bLevel").textContent = level; $("#bLives").textContent = lives; $("#bBest").textContent = best;
   $("#bGo").textContent = state === "run" ? "Pause" : state === "over" ? "Neu" : state === "pause" ? "Weiter" : "Start";
@@ -112,13 +112,13 @@ function frame(t) {
 function step(dt) {
   const ox = ball.x, oy = ball.y;
   ball.x += ball.vx * dt; ball.y += ball.vy * dt;
-  if (ball.x < BR) { ball.x = BR; ball.vx = Math.abs(ball.vx); }
-  if (ball.x > WW - BR) { ball.x = WW - BR; ball.vx = -Math.abs(ball.vx); }
-  if (ball.y < BR) { ball.y = BR; ball.vy = Math.abs(ball.vy); }
+  if (ball.x < BR) { ball.x = BR; ball.vx = Math.abs(ball.vx); SND.play("wand"); }
+  if (ball.x > WW - BR) { ball.x = WW - BR; ball.vx = -Math.abs(ball.vx); SND.play("wand"); }
+  if (ball.y < BR) { ball.y = BR; ball.vy = Math.abs(ball.vy); SND.play("wand"); }
   /* Schläger: Trefferpunkt bestimmt den Winkel (bis 60° aus der Senkrechten) */
   if (ball.vy > 0 && ball.y + BR >= PY && oy + BR <= PY + 2 && ball.x >= px - PW / 2 - BR && ball.x <= px + PW / 2 + BR) {
     const rel = Math.max(-1, Math.min(1, (ball.x - px) / (PW / 2))), a = rel * Math.PI / 3, s = speed();
-    ball.vx = s * Math.sin(a); ball.vy = -s * Math.cos(a); ball.y = PY - BR;
+    ball.vx = s * Math.sin(a); ball.vy = -s * Math.cos(a); ball.y = PY - BR; SND.play("abprall");
   }
   if (ball.y > WH + BR * 2) { lose(); return; }
   const i = bricks.findIndex(br => ball.x + BR > br.x && ball.x - BR < br.x + BW && ball.y + BR > br.y && ball.y - BR < br.y + BH);
@@ -127,14 +127,15 @@ function step(dt) {
   /* kam der Ball von der Seite, horizontal abprallen, sonst vertikal */
   if (ox + BR <= hit.x || ox - BR >= hit.x + BW) { ball.vx = -ball.vx; ball.x = ox; } else { ball.vy = -ball.vy; ball.y = oy; }
   hit.hp--;
-  if (hit.hp <= 0) { bricks.splice(i, 1); score += (8 - hit.r) * 10 * level; }
-  else score += 5;
+  if (hit.hp <= 0) { bricks.splice(i, 1); score += (8 - hit.r) * 10 * level; SND.play("punkt"); }
+  else { score += 5; SND.play("wand"); }
   if (score > best) { best = score; store.set("brk.best", best); }
   hud();
-  if (!bricks.length) { level++; build(); stick(); state = "ready"; msg = "Level " + level + " – tippe zum Abschießen"; hud(); }
+  if (!bricks.length) { SND.play("bonus"); level++; build(); stick(); state = "ready"; msg = "Level " + level + " – tippe zum Abschießen"; hud(); }
 }
 function lose() {
   lives--;
+  SND.play(lives > 0 ? "treffer" : score > best0 && score > 0 ? "sieg" : "aus");   // Game over; neuer Bestwert: Sieg-Ton
   if (lives <= 0) { state = "over"; msg = "Spiel vorbei – " + score + " Punkte"; window.LBC && LBC.submit("mauerbrecher", score, null, "Mauerbrecher", ""); }
   else { stick(); state = "ready"; msg = "Noch " + lives + " Leben – tippe zum Abschießen"; }
   hud();

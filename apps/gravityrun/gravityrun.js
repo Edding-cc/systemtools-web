@@ -73,7 +73,7 @@
     var r = runners[s];
     if (!playing || !r || r.dead) { return; }
     if (s === 1 && Duell.cpu() && !r.byCpu) { return; }
-    r.g = -r.g; r.on = null; r.vx = r.g * W * 0.6;
+    r.g = -r.g; r.on = null; r.vx = r.g * W * 0.6; SND.play("sprung", { vol: r.byCpu ? .5 : 1 });
   }
   function worldY() { return scroll + (H - RY); }               // Weltposition von Blaus Stammplatz
   function home(s) { return scroll + H * (1 - HOME[s]); }         // Stammplatz eines Läufers in der Welt

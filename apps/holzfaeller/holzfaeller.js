@@ -30,7 +30,7 @@
     if (!st.started) { st.started = true; msg(""); }
     st.side = side; st.swing = 1;
     if (st.segs[0] === side) { die("Vom Ast getroffen"); return; }
-    var piece = st.segs.shift();
+    var piece = st.segs.shift(); SND.play("zug");
     st.fly.push({ seg: piece, x: 0, y: 0, vx: side === LEFT ? 1 : -1, t: 0 });
     st.segs.push(gen());
     st.fall = 1;
@@ -44,6 +44,7 @@
     if (w.navigator.vibrate) { try { w.navigator.vibrate(150); } catch (e) {} }
     var rec = E.finish({ key: "hf.best", score: st.score, board: "holzfaeller", game: "Holzfäller" });
     msg(why + " – " + E.pts(st.score) + (rec && st.score > 0 ? " (Rekord)" : ""));
+    SND.play("treffer"); if (rec && st.score > 0) { SND.play("sieg", { delay: .45 }); }   // neuer Bestwert
     hud();
   }
   function step(dt) {

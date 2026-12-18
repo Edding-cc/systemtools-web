@@ -130,12 +130,13 @@ function step() {
   const eat = food && x === food[0] && y === food[1];
   for (let i = 0; i < snake.length - (eat ? 0 : 1); i++) if (snake[i][0] === x && snake[i][1] === y) return die();
   snake.unshift([x, y]);
-  if (eat) { score++; $("#sScore").textContent = score; placeFood(); } else snake.pop();
+  if (eat) { score++; $("#sScore").textContent = score; placeFood(); SND.play("punkt"); } else snake.pop();
   draw();
   timer = setTimeout(step, Math.max(55, SPEEDS[speed] - score * 2));
 }
 function die() {
   running = false; dead = true; draw();
+  SND.play(score > best && score > 0 ? "sieg" : "aus");   // neuer Bestwert: Sieg-Ton
   if (score > best) { best = score; store.set("snake.best", best); }
   window.LBC && LBC.submit("snake." + speed + "." + (wrap ? 1 : 0), score, null, "Snake", ["Langsam", "Normal", "Schnell"][speed] + (wrap ? ", durch Wände" : ", mit Wänden"));
   chips();

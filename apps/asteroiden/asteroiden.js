@@ -41,20 +41,22 @@
     var r = rocks[i];
     rocks.splice(i, 1);
     score += PTS[r.s];
-    if (score >= nextLife) { lives++; nextLife += 10000; msg("Extraleben!"); }
+    SND.play("treffer", { vol: .5 + r.s * .15 });
+    if (score >= nextLife) { lives++; nextLife += 10000; msg("Extraleben!"); SND.play("bonus"); }
     boom(r.x, r.y, 6 + r.s * 4, null);
     if (r.s > 1) { rocks.push(rock(r.x, r.y, r.s - 1)); rocks.push(rock(r.x, r.y, r.s - 1)); }
     stats();
   }
   function crash() {
     boom(ship.x, ship.y, 30, "#ff8a65");
-    lives--; stats();
+    lives--; stats(); SND.play("treffer");
     if (lives <= 0) { gameOver(); return; }
     ship.dead = 1.6; msg("Noch " + lives + " Leben");
   }
   function gameOver() {
     over = true; ship.dead = 99;
     msg("Spiel vorbei – " + score + " Punkte");
+    SND.play(score > best && score > 0 ? "sieg" : "aus", { delay: .6 });   // neuer Bestwert: Sieg-Ton
     if (score > best) { best = score; store.set("as.best", best); }
     stats();
     if (score > 0 && w.LBC) { w.LBC.submit("asteroiden", score, null, "Asteroiden", ""); }
@@ -81,7 +83,7 @@
       if (ship.safe > 0) { ship.safe -= dt; }
       cool -= dt;
       if (keys.f && cool <= 0 && shots.length < 6) {
-        shots.push({ x: ship.x + Math.cos(ship.a) * U * 0.04, y: ship.y + Math.sin(ship.a) * U * 0.04, vx: Math.cos(ship.a) * U * 0.9 + ship.vx, vy: Math.sin(ship.a) * U * 0.9 + ship.vy, t: 0.9 });
+        shots.push({ x: ship.x + Math.cos(ship.a) * U * 0.04, y: ship.y + Math.sin(ship.a) * U * 0.04, vx: Math.cos(ship.a) * U * 0.9 + ship.vx, vy: Math.sin(ship.a) * U * 0.9 + ship.vy, t: 0.9 }); SND.play("schuss");
         cool = 0.22;
       }
     }
