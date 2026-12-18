@@ -99,6 +99,7 @@
     if ((mode === "online" ? win === myP() : win === 1)) { score.a++; } else { score.b++; }   // online: Siege / Niederlagen
     if (mode === "cpu") { store.set("pd.score", score); }
     if (mode === "online") { MP.end(seatOf(win)); }
+    setTimeout(function () { SND.end(mode === "local" || win === (mode === "online" ? myP() : 1)); }, 300);   // zu zweit am Gerät: immer Sieg-Ton
     render();
   }
   /* Zug abschließen (Blasen sind schon gedrückt) */
