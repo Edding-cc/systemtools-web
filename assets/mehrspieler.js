@@ -22,6 +22,7 @@
      der Server wertet jede Runde aus – Reflex-Rennen, Mathe-Duell); MP.resign() gibt auf
      MP.myTurn()      online: bin ich dran?   MP.seat() eigener Sitz   MP.first() wer begonnen hat
                      MP.origin() wer die erste Partie der Revanche-Folge begonnen hat (feste Farbe/Form)
+     Töne: „Du bist dran“, wenn ein Gegner gefunden wurde oder der Gegner gezogen hat (nicht bei simul).
      MP.away()        1 gegen 1: {s: Sekunden ohne Lebenszeichen des Gegners, bg: er ist in einer anderen App, quit: darf beenden,
                       claim: darf Sieg einfordern, name} oder null;  MP.quit() beenden ohne eigene Wertung;  MP.claim() Sieg einfordern
 
@@ -263,10 +264,14 @@
     });
   }
 
+  // Ton (Paket 6, SND aus common.js): „Du bist dran“, kurz nach dem Zug-Ton des Spiels
+  function dran() { setTimeout(function () { try { if (typeof SND !== "undefined") { SND.play("dran"); } } catch (e) {} }, 400); }
   function update(r) {
     var was = st, i;
     st = r;
     if (r.status === "waiting") { drawWait(); return; }
+    if (r.status === "playing" && was && was.room === r.room &&
+        (was.status === "waiting" || (!o.simul && was.status === "playing" && was.turn !== was.me && r.turn === r.me))) { dran(); }   // Gegner gefunden / Gegner hat gezogen
     if (!was || was.status === "waiting" || was.room !== r.room) {
       // Spiel beginnt (oder wird nach Neuladen fortgesetzt): alle bisherigen Züge übergeben
       if (o.move && r._since) {          // Züge fehlen in dieser Antwort: einmal vollständig holen

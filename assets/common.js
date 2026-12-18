@@ -604,7 +604,8 @@ window.SND = SND;   // für ES5-Skripte, die w.SND prüfen (duell.js)
 const SND_APPS = ["schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
   "kaesekaestchen", "weristes", "carrom", "stb", "fuenfwuerfel", "schiffe", "zeichnen", "farbfolge",
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
-  "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen"];
+  "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",
+  "asteroiden", "snake", "tetris", "mauerbrecher", "flattervogel", "pingpong", "bubbles", "messer", "holzfaeller", "wheelie", "animaltower", "blockpuzzle"];
 const SPK = on => I('<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'));
 function initSndBtn() {
   const m = /\/apps\/([^/]+)\/(index\.html)?$/.exec(location.pathname), hd = $("header.top .wrap");

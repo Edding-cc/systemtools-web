@@ -27,6 +27,7 @@
     st.phase = "over"; st.t = 0; gas = false;
     var m = Math.floor(st.dist), rec = E.finish({ key: "wh.best", score: m, board: "wheelie", game: "Wheelie", variant: "Meter" });
     msg(why + " – " + m + " m" + (rec && m > 0 ? " (Rekord)" : ""));
+    SND.play("treffer"); if (rec && m > 0) { SND.play("sieg", { delay: .45 }); }   // Sturz; neuer Bestwert
     hud();
   }
   function step(dt) {

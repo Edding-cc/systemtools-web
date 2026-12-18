@@ -46,7 +46,7 @@
     if (!playing || !Duell.live()) { return; }
     var q = sab[s], t = now();
     if (t < q.lock || t - q.swing < 220) { return; }
-    q.swing = t;
+    q.swing = t; SND.play("zisch");
     if (item && item.fruit && !cut) {
       var ms = t - showT;
       cut = { s: s, t: t, kind: item.kind }; item = null; clear(); playing = false;
@@ -55,7 +55,7 @@
     }
     if (item && !item.fruit) {
       // daneben: auf etwas anderes als eine Frucht geschlagen – der Säbel zieht sich zurück
-      q.lock = t + LOCK * 1000;
+      q.lock = t + LOCK * 1000; SND.play("treffer");
       Duell.say(s, item.kind === "bombe" ? "Bumm! Säbel kommt langsam zurück" : "Keine Frucht! Säbel kommt langsam zurück");
       later(function () { Duell.say(s, ""); }, LOCK * 1000);
     }

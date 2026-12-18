@@ -95,6 +95,7 @@
     for (r = 0; r < N; r++) { for (full = true, c = 0; c < N; c++) { if (st.grid[r][c] === null) { full = false; } } if (full) { rows.push(r); } }
     for (c = 0; c < N; c++) { for (full = true, r = 0; r < N; r++) { if (st.grid[r][c] === null) { full = false; } } if (full) { cols.push(c); } }
     n = rows.length + cols.length;
+    SND.play(n ? "reihe" : "klick");
     if (n) {
       st.streak++;
       var pts = 10 * n * (n + 1) / 2 + 10 * (st.streak - 1);
@@ -109,6 +110,7 @@
       st.over = true; st.t = 0;
       var rec = E.finish({ key: "bp.best", score: st.score, board: "blockpuzzle", game: "Block-Puzzle" });
       msg("Kein Teil passt mehr – " + E.pts(st.score) + (rec ? " (Rekord)" : ""));
+      SND.play(rec && st.score > 0 ? "sieg" : "aus", { delay: .3 });   // neuer Bestwert: Sieg-Ton
     }
     hud(); run();
     return true;

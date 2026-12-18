@@ -60,7 +60,7 @@
     if (st.over) { if (st.t > 0.6) { newGame(); } return; }
     if (st.fly || st.left <= 0 || st.breakT) { return; }
     st.ready = false; msg("");
-    st.fly = { y: lay().ky };
+    st.fly = { y: lay().ky }; SND.play("zisch");
     run();
   }
   function land() {
@@ -72,9 +72,10 @@
       if (w.navigator.vibrate) { try { w.navigator.vibrate(120); } catch (e) {} }
       var rec = E.finish({ key: "me.best", score: st.score, board: "messer", game: "Messerwurf" });
       msg("Vorbei – " + E.pts(st.score) + (rec && st.score > 0 ? " (Rekord)" : "")); hud();
+      SND.play("treffer"); SND.play(rec && st.score > 0 ? "sieg" : "aus", { delay: .45 });   // neuer Bestwert: Sieg-Ton
       return;
     }
-    st.stuck.push(a); st.left--; st.score++; st.hitFx = 1;
+    st.stuck.push(a); st.left--; st.score++; st.hitFx = 1; SND.play("zug");
     for (k = st.apples.length - 1; k >= 0; k--) {
       if (Math.abs(wrap(st.apples[k] - a)) < APPLE) {
         st.score += 2;
@@ -88,7 +89,7 @@
       var n, pa;
       for (n = 0; n < 7; n++) { pa = n / 7 * TAU; st.fx.push({ x: L.cx, y: L.cy, vx: Math.cos(pa) * G.W * 0.5, vy: Math.sin(pa) * G.W * 0.5 - G.W * 0.2, a: pa, va: (Math.random() - 0.5) * 8, t: 0, piece: true, r: L.r }); }
       for (n = 0; n < st.stuck.length; n++) { pa = st.stuck[n] + st.rot; st.fx.push({ x: L.cx + Math.cos(pa) * L.r, y: L.cy + Math.sin(pa) * L.r, vx: Math.cos(pa) * G.W * 0.6, vy: Math.sin(pa) * G.W * 0.6 - G.W * 0.3, a: pa + Math.PI / 2, va: (Math.random() - 0.5) * 10, t: 0, knife: true }); }
-      st.breakT = 0.75;
+      st.breakT = 0.75; SND.play("bonus", { delay: .1 });
       msg(st.boss ? "Boss geschafft! +5" : "Stufe " + st.stage + " geschafft");
     }
     hud();

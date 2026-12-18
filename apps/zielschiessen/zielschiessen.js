@@ -67,7 +67,7 @@
   function shoot(s, a, pull) {
     var p = bowPos(s), v = H * (0.8 + pull * 1.5);
     quiver[s]--;
-    arrows.push({ s: s, x: p[0], y: p[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: a });
+    arrows.push({ s: s, x: p[0], y: p[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: a }); SND.play("schuss");
   }
   function norm(a) { while (a > Math.PI) { a -= 2 * Math.PI; } while (a < -Math.PI) { a += 2 * Math.PI; } return a; }
 
@@ -131,7 +131,7 @@
         if (!tg[k].on) { continue; }
         var q = tpos(tg[k], rot), rr = tg[k].r * S();
         if ((tipx - q[0]) * (tipx - q[0]) + (tipy - q[1]) * (tipy - q[1]) < rr * rr) {
-          tg[k].on = false; fx.push({ x: q[0], y: q[1], r: rr, t: tNow, s: ar.s });   // Pfeil fliegt weiter
+          tg[k].on = false; SND.play("treffer"); fx.push({ x: q[0], y: q[1], r: rr, t: tNow, s: ar.s });   // Pfeil fliegt weiter
           Duell.add(ar.s, 1);
         }
       }

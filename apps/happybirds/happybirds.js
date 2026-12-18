@@ -46,7 +46,7 @@
     var b = birds[s];
     if (!playing || !b || b.dead) { return; }
     if (s === 1 && Duell.cpu() && !b.byCpu) { return; }
-    b.vy = -FLAP * grav(s); b.flapT = 0.18;
+    b.vy = -FLAP * grav(s); b.flapT = 0.18; SND.play("flattern", { vol: b.byCpu ? .5 : 1 });
   }
 
   /* ---------- Treffer ---------- */

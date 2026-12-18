@@ -116,11 +116,11 @@
     ball.x += ball.vx * dt; ball.y += ball.vy * dt;
     var fr = Math.exp(-0.45 * dt); ball.vx *= fr; ball.vy *= fr;
     // Banden
-    if (ball.x < FX + BR) { ball.x = FX + BR; ball.vx = Math.abs(ball.vx) * 0.8; }
-    if (ball.x > FX + FW - BR) { ball.x = FX + FW - BR; ball.vx = -Math.abs(ball.vx) * 0.8; }
+    if (ball.x < FX + BR) { ball.x = FX + BR; ball.vx = Math.abs(ball.vx) * 0.8; SND.play("abprall", { vol: .5 }); }
+    if (ball.x > FX + FW - BR) { ball.x = FX + FW - BR; ball.vx = -Math.abs(ball.vx) * 0.8; SND.play("abprall", { vol: .5 }); }
     var inGoal = Math.abs(ball.x - (FX + FW / 2)) < GW / 2 - BR * 0.5;
-    if (ball.y < FY + BR && !inGoal) { ball.y = FY + BR; ball.vy = Math.abs(ball.vy) * 0.8; }
-    if (ball.y > FY + FH - BR && !inGoal) { ball.y = FY + FH - BR; ball.vy = -Math.abs(ball.vy) * 0.8; }
+    if (ball.y < FY + BR && !inGoal) { ball.y = FY + BR; ball.vy = Math.abs(ball.vy) * 0.8; SND.play("abprall", { vol: .5 }); }
+    if (ball.y > FY + FH - BR && !inGoal) { ball.y = FY + FH - BR; ball.vy = -Math.abs(ball.vy) * 0.8; SND.play("abprall", { vol: .5 }); }
     if (ball.y < FY - BR * 1.5) { playing = false; Duell.point(0, "Tor!", "Gegentor"); return; }
     if (ball.y > FY + FH + BR * 1.5) { playing = false; Duell.point(1, "Tor!", "Gegentor"); return; }
     // Figuren
@@ -142,10 +142,10 @@
           // Schuss: kräftig in Richtung gegnerisches Tor, seitlich je nach Trefferpunkt und Stangenbewegung
           var off = (ball.x - xs[k]) / hw, sp = FH * (1.6 + Math.random() * 0.25), gx = FX + FW / 2 - ball.x, gy = (dir < 0 ? FY : FY + FH) - ball.y;
           ball.vy = dir * sp; ball.vx = gx / Math.abs(gy || 1) * sp * 0.85 + off * sp * 0.2 + rodV * 0.3;
-          kick[t] = 0; lift[t] = 0.3;
+          kick[t] = 0; lift[t] = 0.3; SND.play("abprall");
         } else {
           var vn = ball.vx * px + ball.vy * py;
-          if (vn < 0) { ball.vx -= 1.55 * vn * px; ball.vy -= 1.55 * vn * py; }
+          if (vn < 0) { ball.vx -= 1.55 * vn * px; ball.vy -= 1.55 * vn * py; if (vn < -FH * 0.1) { SND.play("abprall", { vol: .6 }); } }
           ball.vx += rodV * 0.25 * Math.abs(px);
         }
       }

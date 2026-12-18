@@ -84,17 +84,17 @@
     var nx = dx / dist, ny = dy / dist;
     puck.x = p.x + nx * min; puck.y = p.y + ny * min;
     var rvx = puck.vx - p.vx, rvy = puck.vy - p.vy, vn = rvx * nx + rvy * ny;
-    if (vn < 0) { puck.vx -= 1.9 * vn * nx; puck.vy -= 1.9 * vn * ny; }
+    if (vn < 0) { puck.vx -= 1.9 * vn * nx; puck.vy -= 1.9 * vn * ny; SND.play("abprall"); }
   }
   function physics(dt) {
     var maxV = H * 3.2, v, g0 = W / 2 - GW / 2, g1 = W / 2 + GW / 2;
     puck.x += puck.vx * dt; puck.y += puck.vy * dt;
     var f = Math.pow(0.992, dt * 60); puck.vx *= f; puck.vy *= f;
-    if (puck.x < R) { puck.x = R; puck.vx = Math.abs(puck.vx) * 0.9; }
-    if (puck.x > W - R) { puck.x = W - R; puck.vx = -Math.abs(puck.vx) * 0.9; }
+    if (puck.x < R) { puck.x = R; puck.vx = Math.abs(puck.vx) * 0.9; SND.play("abprall", { vol: .5 }); }
+    if (puck.x > W - R) { puck.x = W - R; puck.vx = -Math.abs(puck.vx) * 0.9; SND.play("abprall", { vol: .5 }); }
     var inGoal = puck.x > g0 + R * 0.3 && puck.x < g1 - R * 0.3;
-    if (puck.y < R && !inGoal) { puck.y = R; puck.vy = Math.abs(puck.vy) * 0.9; }
-    if (puck.y > H - R && !inGoal) { puck.y = H - R; puck.vy = -Math.abs(puck.vy) * 0.9; }
+    if (puck.y < R && !inGoal) { puck.y = R; puck.vy = Math.abs(puck.vy) * 0.9; SND.play("abprall", { vol: .5 }); }
+    if (puck.y > H - R && !inGoal) { puck.y = H - R; puck.vy = -Math.abs(puck.vy) * 0.9; SND.play("abprall", { vol: .5 }); }
     collide(pad[0]); collide(pad[1]);
     v = Math.sqrt(puck.vx * puck.vx + puck.vy * puck.vy);
     if (v > maxV) { puck.vx *= maxV / v; puck.vy *= maxV / v; }
