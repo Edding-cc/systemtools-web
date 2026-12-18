@@ -51,7 +51,7 @@
   </div>
 </header>
 <main class="wrap" id="app">
-  <div class="chips" id="sOpt"><button data-s="0">Normal</button><button data-s="1">Schnell</button><button id="sSnd">Ton</button></div>
+  <div class="chips" id="sOpt"><button data-s="0">Normal</button><button data-s="1">Schnell</button></div>
   <div class="stats"><div><b id="sLen">0</b><span>Folge</span></div><div><b id="sBest">0</b><span>Rekord</span></div></div>
   <div id="sPads"><button data-i="0" style="background:#43b047;border-radius:60% 12px 12px 12px">1</button><button data-i="1" style="background:#e0483e;border-radius:12px 60% 12px 12px">2</button><button data-i="2" style="background:#e8c21a;border-radius:12px 12px 12px 60%">3</button><button data-i="3" style="background:#3a6fe0;border-radius:12px 12px 60% 12px">4</button></div>
   <p class="msg" id="sMsg" role="status">Tippe auf Start</p>
@@ -65,15 +65,14 @@
    Farbfolge
    ========================================================= */
 const FREQ = [392, 330, 262, 196];
-let fast = store.get("simon.fast", 0) ? 1 : 0, snd = store.get("simon.snd", true);
+let fast = store.get("simon.fast", 0) ? 1 : 0;
 const best = store.get("simon.best", [0, 0]);
-let seq = [], pos = 0, phase = "idle", replayed = false, ac = null;
+let seq = [], pos = 0, phase = "idle", replayed = false;
 const timers = [], pads = $$("#sPads button");
-onLeave(() => { clearTimers(); try { ac?.close(); } catch {} });
+onLeave(() => { clearTimers(); });
 
 function hud() {
   $$("#sOpt button[data-s]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.s === fast));
-  $("#sSnd").setAttribute("aria-pressed", !!snd);
   $("#sLen").textContent = seq.length; $("#sBest").textContent = best[fast] || 0;
   $("#sReplay").disabled = phase !== "input" || replayed;
   $("#sStart").textContent = phase === "idle" || phase === "over" ? "Start" : "Neu";
@@ -83,17 +82,15 @@ function size() {
   $("#sPads").style.width = W + "px"; $("#sPads").style.gap = (W - 2 * s) + "px";
   pads.forEach(p => { p.style.height = s + "px"; });
 }
+// Ton je Feld; Ein/Aus und Lautstärke kommen vom Lautsprecher-Knopf bzw. den Einstellungen (SND)
 function tone(i, ms) {
-  if (!snd) return;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ac ||= new AC();
-    if (ac.state === "suspended") ac.resume();
-    const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime;
-    o.type = "triangle"; o.frequency.value = FREQ[i]; o.connect(g); g.connect(ac.destination);
-    g.gain.setValueAtTime(0.2, t0); g.gain.setValueAtTime(0, t0 + ms / 1000);
+  SND.fx((ac, out, t0) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = FREQ[i]; o.connect(g); g.connect(out);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.3, t0 + .01);
+    g.gain.setValueAtTime(0.3, t0 + ms / 1000 - .02); g.gain.linearRampToValueAtTime(0.0001, t0 + ms / 1000);
     o.start(t0); o.stop(t0 + ms / 1000 + 0.02);
-  } catch {}
+  });
 }
 const setAll = cls => pads.forEach(p => { p.className = cls; });
 function light(i, ms) {
@@ -141,8 +138,7 @@ $("#sStart").onclick = start;
 $("#sReplay").onclick = () => { if (phase === "input" && !replayed) { replayed = true; show(); } };
 $("#sOpt").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.id === "sSnd") { snd = !snd; store.set("simon.snd", snd); }
-  else { fast = +b.dataset.s; store.set("simon.fast", fast); clearTimers(); phase = "idle"; seq = []; $("#sMsg").textContent = "Tippe auf Start"; setAll(""); }
+  fast = +b.dataset.s; store.set("simon.fast", fast); clearTimers(); phase = "idle"; seq = []; $("#sMsg").textContent = "Tippe auf Start"; setAll("");
   hud();
 };
 const onKey = e => {

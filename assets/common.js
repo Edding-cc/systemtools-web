@@ -425,6 +425,198 @@ function beep(times = 3) {
   const iv = setInterval(() => { document.body.classList.toggle("alarm", n % 2 === 0); if (++n >= times * 2) { clearInterval(iv); document.body.classList.remove("alarm"); } }, 350);
 }
 
+/* ---------- Töne ----------
+   Alle Töne entstehen live per WebAudio, es gibt keine Sounddateien. Ein/Aus und Lautstärke gelten für alle Apps
+   (Schlüssel st.snd = {on, vol}; vol 0 = Leise, 1 = Mittel, 2 = Laut; Standard: an, Mittel).
+   Im Hintergrund (Tab verdeckt) bleibt alles stumm.
+     SND.play("zug")          spielt einen Ton (Namen siehe SND_LIB), optional SND.play("wuerfel", {n: 2}); {delay: s} verzögert, {vol: 0–1} leiser
+     SND.pen("fein")           Dauerton für den Zeichenblock: .move(px pro ms), .stop()
+     SND.end(true|false|null)  Spielende: gewonnen / verloren / unentschieden
+     SND.fx((ac, out, t) => …) eigener Klang;  SND.on() / SND.set({on, vol}) / SND.cfg()
+   Spiele in SND_APPS bekommen in der Kopfzeile einen Lautsprecher-Knopf (gilt für alle Apps).
+   SND_LIB-Einträge bekommen (ac, out, t, o): ac = AudioContext, out = Ziel-Knoten, t = Startzeit. */
+const SND_LIB = (() => {
+  let nb = null;
+  // 1 s weißes Rauschen, einmal pro AudioContext
+  const noiseBuf = ac => {
+    if (nb && nb.sampleRate === ac.sampleRate && nb._ac === ac) return nb;
+    nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); nb._ac = ac;
+    const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return nb;
+  };
+  // Einzelton mit Hüllkurve; f2 = Zielfrequenz (Gleiten)
+  function tone(ac, out, t, f, dur, { type = "sine", vol = .5, f2 = 0, att = .005, curve = "exp" } = {}) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + att);
+    if (curve === "exp") g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    else { g.gain.setValueAtTime(vol, t + dur * .7); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .02);
+  }
+  // Gefiltertes Rauschen; ff2 = Ziel-Filterfrequenz
+  function noise(ac, out, t, dur, { vol = .5, ft = "bandpass", ff = 2000, ff2 = 0, q = 1, att = .002 } = {}) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf(ac); f.type = ft; f.frequency.setValueAtTime(ff, t); f.Q.value = q;
+    if (ff2) f.frequency.exponentialRampToValueAtTime(ff2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+  }
+  const notes = (ac, out, t, fs, step, dur, opt) => fs.forEach((f, i) => tone(ac, out, t + i * step, f, dur, opt));
+  // Holz auf Holz: kurzer heller Anschlag + dumpfer Körper
+  const clack = (ac, out, t, k = 1, v = 1) => {
+    noise(ac, out, t, .035, { vol: .7 * v, ff: 2400 * k, q: 4 });
+    tone(ac, out, t, 520 * k, .06, { vol: .35 * v, f2: 380 * k });
+    tone(ac, out, t, 190 * k, .09, { vol: .3 * v, f2: 140 * k });
+  };
+  const L = {
+    /* --- Brettspiele (dezent, „echt“) --- */
+    zug: (ac, o, t) => clack(ac, o, t),
+    schlag: (ac, o, t) => { clack(ac, o, t, 1.1, .8); clack(ac, o, t + .07, .85, 1.1); },
+    rochade: (ac, o, t) => { clack(ac, o, t); clack(ac, o, t + .16, 1.08); },
+    schach: (ac, o, t) => { clack(ac, o, t); tone(ac, o, t + .05, 880, .5, { vol: .22 }); tone(ac, o, t + .05, 1320, .4, { vol: .12 }); },
+    stein: (ac, o, t) => { noise(ac, o, t, .05, { vol: .6, ff: 1500, q: 2 }); tone(ac, o, t, 260, .1, { vol: .35, f2: 180 }); },
+    linie: (ac, o, t) => noise(ac, o, t, .12, { vol: .4, ft: "highpass", ff: 2500, ff2: 5000, att: .03 }),
+    wuerfel: (ac, o, t, p = {}) => {
+      const n = p.n || 1; let x = t;
+      for (let i = 0; i < 7 + n * 2; i++) { const k = .8 + Math.random() * .7; for (let j = 0; j < n; j++) clack(ac, o, x + j * .013, k * 1.2, .55 + Math.random() * .35); x += .04 + i * .012 + Math.random() * .03; }
+    },
+    muenze: (ac, o, t) => {
+      [0, .22, .38, .5, .58, .63].forEach((d, i) => {
+        const v = .3 * (1 - i * .14);
+        tone(ac, o, t + d, 2093, .5 - i * .06, { vol: v }); tone(ac, o, t + d, 2960, .35 - i * .04, { vol: v * .6 }); tone(ac, o, t + d, 5200, .15, { vol: v * .25 });
+      });
+    },
+    karte: (ac, o, t) => noise(ac, o, t, .09, { vol: .45, ft: "highpass", ff: 1800, ff2: 4500, att: .015 }),
+    ratsche: (ac, o, t) => { noise(ac, o, t, .02, { vol: .6, ff: 3200, q: 5 }); tone(ac, o, t, 1800, .02, { vol: .12 }); },
+    klick: (ac, o, t) => { tone(ac, o, t, 1100, .03, { vol: .22, f2: 700 }); noise(ac, o, t, .012, { vol: .2, ff: 4000, q: 2 }); },
+    pop: (ac, o, t) => tone(ac, o, t, 700 + Math.random() * 150, .09, { vol: .5, f2: 140, att: .002 }),
+    /* --- Schiffe versenken --- */
+    platsch: (ac, o, t) => {
+      noise(ac, o, t, .55, { vol: .55, ft: "lowpass", ff: 3500, ff2: 300, att: .01 });
+      [0, .08, .17].forEach((d, i) => tone(ac, o, t + .05 + d, 900 - i * 180, .07, { vol: .12, f2: 1500 - i * 200 }));
+    },
+    explosion: (ac, o, t) => {
+      noise(ac, o, t, 1.1, { vol: .7, ft: "lowpass", ff: 1600, ff2: 60, att: .005 });
+      tone(ac, o, t, 90, .6, { vol: .6, f2: 30 });
+    },
+    versenkt: (ac, o, t) => {
+      L.explosion(ac, o, t);
+      tone(ac, o, t + .35, 330, 1.1, { type: "triangle", vol: .18, f2: 70 });
+      noise(ac, o, t + .5, 1, { vol: .25, ft: "lowpass", ff: 900, ff2: 150, att: .3 });
+    },
+    /* --- Spielende / Ansagen --- */
+    sieg: (ac, o, t) => { notes(ac, o, t, [523, 659, 784], .11, .25, { type: "triangle", vol: .3 }); tone(ac, o, t + .33, 1047, .7, { type: "triangle", vol: .32 }); tone(ac, o, t + .33, 1319, .6, { vol: .1 }); },
+    niederlage: (ac, o, t) => { notes(ac, o, t, [392, 311], .22, .3, { type: "triangle", vol: .28 }); tone(ac, o, t + .44, 262, .7, { type: "triangle", vol: .28, f2: 247 }); },
+    remis: (ac, o, t) => { tone(ac, o, t, 523, .3, { type: "triangle", vol: .25 }); tone(ac, o, t + .2, 523, .5, { type: "triangle", vol: .22 }); },
+    dran: (ac, o, t) => { tone(ac, o, t, 784, .45, { vol: .28 }); tone(ac, o, t + .18, 659, .6, { vol: .25 }); },
+    tick: (ac, o, t) => tone(ac, o, t, 880, .1, { vol: .3 }),
+    los: (ac, o, t) => { tone(ac, o, t, 1319, .35, { vol: .32 }); tone(ac, o, t, 659, .35, { vol: .15 }); },
+    /* --- Arcade (Retro) --- */
+    schuss: (ac, o, t) => tone(ac, o, t, 1400, .16, { type: "square", vol: .26, f2: 180 }),
+    treffer: (ac, o, t) => { noise(ac, o, t, .18, { vol: .5, ft: "lowpass", ff: 3000, ff2: 200 }); tone(ac, o, t, 220, .14, { type: "square", vol: .22, f2: 55 }); },
+    punkt: (ac, o, t) => { tone(ac, o, t, 988, .07, { type: "square", vol: .22, curve: "lin" }); tone(ac, o, t + .07, 1319, .2, { type: "square", vol: .22 }); },
+    sprung: (ac, o, t) => tone(ac, o, t, 280, .14, { type: "square", vol: .22, f2: 760 }),
+    flattern: (ac, o, t) => { tone(ac, o, t, 420, .09, { type: "triangle", vol: .25, f2: 820 }); noise(ac, o, t, .06, { vol: .15, ff: 1800, q: .8 }); },
+    abprall: (ac, o, t) => tone(ac, o, t, 520, .05, { type: "square", vol: .26, curve: "lin" }),
+    wand: (ac, o, t) => tone(ac, o, t, 260, .05, { type: "square", vol: .26, curve: "lin" }),
+    reihe: (ac, o, t) => notes(ac, o, t, [523, 659, 784, 1047, 1319], .05, .12, { type: "square", vol: .20 }),
+    aus: (ac, o, t) => { notes(ac, o, t, [392, 330, 262], .16, .18, { type: "square", vol: .22, curve: "lin" }); tone(ac, o, t + .48, 196, .6, { type: "square", vol: .22, f2: 98 }); },
+    bonus: (ac, o, t) => notes(ac, o, t, [784, 988, 1175, 1568], .045, .1, { type: "square", vol: .18 }),
+    zisch: (ac, o, t) => noise(ac, o, t, .22, { vol: .45, ft: "bandpass", ff: 1200, ff2: 5000, q: 1.5, att: .04 })
+  };
+  return L;
+})();
+
+const SND = (() => {
+  const VOL = [.3, .6, 1];
+  let ac = null, out = null;
+  const cfg = () => { const c = store.get("snd", null) || {}; return { on: c.on !== false, vol: VOL[c.vol] != null ? c.vol : 1 }; };
+  function ctx() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      try { ac = new AC(); } catch { return null; }
+      out = ac.createGain(); const comp = ac.createDynamicsCompressor();
+      out.connect(comp); comp.connect(ac.destination);
+    }
+    if (ac.state === "suspended" && !document.hidden) ac.resume().catch(() => {});
+    out.gain.value = VOL[cfg().vol];
+    return ac;
+  }
+  // Browser geben Ton erst nach einer Berührung/Taste frei
+  const unlock = () => { if (cfg().on) ctx(); };
+  ["pointerdown", "touchend", "keydown"].forEach(e => addEventListener(e, unlock, { capture: true, passive: true }));
+  document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else if (cfg().on) ac.resume().catch(() => {}); });
+  function play(name, opt) {
+    const f = SND_LIB[name]; if (!f || !cfg().on || document.hidden) return;
+    const a = ctx(); if (!a) return;
+    let o = out;
+    if (opt && opt.vol != null) { o = a.createGain(); o.gain.value = Math.max(0, Math.min(1, opt.vol)); o.connect(out); }
+    try { f(a, o, a.currentTime + .01 + ((opt && opt.delay) || 0), opt || {}); } catch {}
+  }
+  // Zeichenblock: Rauschen, dessen Lautstärke dem Strichtempo folgt
+  const PEN = {
+    fein: { ft: "bandpass", f: 7500, q: .8, v: .22 },
+    mittel: { ft: "bandpass", f: 6000, q: .7, v: .25 },
+    dick: { ft: "bandpass", f: 4600, q: .6, v: .27 },
+    marker: { ft: "bandpass", f: 3200, q: .5, v: .3 },
+    radierer: { ft: "lowpass", f: 700, q: .5, v: 1, grain: 1 }
+  };
+  function pen(kind) {
+    const p = PEN[kind] || PEN.mittel, none = { move() {}, stop() {} };
+    if (!cfg().on || document.hidden) return none;
+    const a = ctx(); if (!a) return none;
+    const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+    const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0);
+    // Stifte: gleichmäßiges Zischen; Radierer: körnig (Gummi auf Papier)
+    for (let i = 0, k = 1; i < d.length; i++) { if (p.grain && i % 180 === 0) k = .5 + Math.random(); d[i] = (Math.random() * 2 - 1) * k; }
+    s.buffer = b; s.loop = true; fl.type = p.ft; fl.frequency.value = p.f; fl.Q.value = p.q;
+    g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(out); s.start();
+    let done = false;
+    return {
+      move(v) {
+        if (done) return;
+        const now = a.currentTime, x = Math.min(1, Math.max(0, v) / 1.6);
+        if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(now); else g.gain.cancelScheduledValues(now);
+        g.gain.setTargetAtTime(p.v * .5 * Math.sqrt(x), now, p.grain ? .03 : .06);
+        g.gain.setTargetAtTime(0, now + .12, .08); // Stift steht still -> leiser
+        fl.frequency.setTargetAtTime(p.f * (.9 + x * .2), now, .1);
+      },
+      stop() {
+        if (done) return; done = true;
+        g.gain.setTargetAtTime(0, a.currentTime, .03);
+        setTimeout(() => { try { s.stop(); s.disconnect(); } catch {} }, 300);
+      }
+    };
+  }
+  const set = c => { store.set("snd", Object.assign({}, store.get("snd", {}), c)); if (ac) { out.gain.value = VOL[cfg().vol]; if (cfg().on) ctx(); else ac.suspend().catch(() => {}); } };
+  // eigener Klang (z. B. Farbfolge): fn(ac, out, t)
+  function fx(fn) { if (!cfg().on || document.hidden) return; const a = ctx(); if (!a) return; try { fn(a, out, a.currentTime + .01); } catch {} }
+  // Spielende: w = true gewonnen, false verloren, null unentschieden
+  const end = w => play(w == null ? "remis" : w ? "sieg" : "niederlage");
+  return { play, pen, fx, end, cfg, set, on: () => cfg().on, names: () => Object.keys(SND_LIB) };
+})();
+window.SND = SND;   // für ES5-Skripte, die w.SND prüfen (duell.js)
+
+// Apps mit Tönen: Lautsprecher-Knopf in der Kopfzeile
+const SND_APPS = ["schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
+  "kaesekaestchen", "weristes", "carrom", "stb", "fuenfwuerfel", "schiffe", "zeichnen", "farbfolge",
+  "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
+  "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen"];
+const SPK = on => I('<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'));
+function initSndBtn() {
+  const m = /\/apps\/([^/]+)\/(index\.html)?$/.exec(location.pathname), hd = $("header.top .wrap");
+  if (!m || !hd || ROOT !== "../../" || !SND_APPS.includes(decodeURIComponent(m[1])) || $("#sndBtn")) return;
+  const b = document.createElement("button");
+  b.className = "iconbtn"; b.id = "sndBtn";
+  const upd = () => { const on = SND.on(); b.innerHTML = SPK(on); b.setAttribute("aria-pressed", on); b.title = on ? "Ton aus" : "Ton an"; b.setAttribute("aria-label", b.title); };
+  b.onclick = () => { const on = !SND.on(); SND.set({ on }); upd(); if (on) SND.play("klick"); toast(on ? "Ton an" : "Ton aus"); };
+  upd();
+  hd.insertBefore(b, $("#favBtn") || $("#fsBtn") || hd.querySelector('a[href$="einstellungen/"]'));
+}
+
 /* ---------- Vollbild (App-Seiten unter apps/) ----------
    Ein Knopf in der Kopfzeile blendet Kopfzeile und Hilfetexte (.help) aus; Spiele passen ihr Feld
    mit fitWidth/availHeight an die Fensterhöhe an. Wo möglich zusätzlich echtes Vollbild.
@@ -528,3 +720,4 @@ function initFavBtn() {
   hd.insertBefore(b, $("#fsBtn") || hd.querySelector('a[href$="einstellungen/"]'));
 }
 if (document.body) initFavBtn(); else addEventListener("DOMContentLoaded", initFavBtn);
+if (document.body) initSndBtn(); else addEventListener("DOMContentLoaded", initSndBtn);

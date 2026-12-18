@@ -90,15 +90,15 @@
     anim = true; phase = "anim";
     // erst rollt der Würfel kurz, dann läuft die Figur
     var fin = die, note = lastNote, spins = 0;
-    lastNote = "";
+    lastNote = ""; SND.play("wuerfel");
     (function spin() {
       if (spins < 8) { die = 1 + rnd(6); rolling = true; render(); spins++; timer = setTimeout(spin, 70); return; }
       die = fin; rolling = false; lastNote = note; render();
       timer = setTimeout(step, 260);
     })();
     function step() {
-      if (steps.length) { pos[turn] = steps.shift(); renderPieces(); timer = setTimeout(step, 140); return; }
-      if (jump) { timer = setTimeout(function () { pos[turn] = jump; renderPieces(); timer = setTimeout(function () { anim = false; after(false); }, 420); }, 260); return; }
+      if (steps.length) { pos[turn] = steps.shift(); renderPieces(); SND.play("klick"); timer = setTimeout(step, 140); return; }
+      if (jump) { timer = setTimeout(function () { pos[turn] = jump; renderPieces(); SND.play(jump > to ? "bonus" : "zisch"); timer = setTimeout(function () { anim = false; after(false); }, 420); }, 260); return; }
       anim = false; after(false);
     }
   }
@@ -107,7 +107,7 @@
       over = true; winner = turn; phase = "end";
       if (mode === "cpu" && !quiet) { if (winner === 0) { wins.w++; } else { wins.l++; } store.set("lt.wins", wins); }
       if (mode === "online") { MP.end(winner); }
-      if (!quiet) { render(); }
+      if (!quiet) { SND.end(mode === "local" || winner === (mode === "online" ? myIdx() : 0)); render(); }
       return;
     }
     if (die === 6 && curRules().six === "on") { phase = "roll"; if (!quiet) { lastNote = (lastNote ? lastNote + " · " : "") + "6 – nochmal würfeln"; } }

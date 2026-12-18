@@ -286,17 +286,19 @@
   }
   /* Zug anwenden (von Hand, Gerät oder Gegner) */
   function play(m, quiet) {
-    var s = san(pos, m), res;
+    var s = san(pos, m), res, cap = pos.b[m.t] !== "" || m.k === "e";
     pos = make(pos, m); last = m; sel = -1; targets = [];
     hist.push({ k: key(pos), pos: pos, m: m, san: s });
     res = outcome();
     if (res) { finish(res, quiet); }
     if (quiet) { return; }
+    SND.play(!res && inCheck(pos) ? "schach" : m.k === "o" ? "rochade" : cap ? "schlag" : "zug");
     render();
     if (!over && mode === "cpu" && pos.s !== my) { cpuGo(); }
   }
   function finish(res, quiet) {
     over = res;
+    if (!quiet) { setTimeout(function () { SND.end(res.w === "d" ? null : mode === "local" || res.w === my); }, 350); }
     if (mode === "cpu" && !quiet) {
       if (res.w === "d") { score.d++; } else if (res.w === my) { score.w++; } else { score.l++; }
       store.set("ch.score", score);

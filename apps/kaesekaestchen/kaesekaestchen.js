@@ -99,7 +99,11 @@
       if (mode !== "online") { if (a === bb) { score.d++; } else if (a > bb) { score.a++; } else { score.b++; } if (!quiet) { store.set("kk.score", score); } }
     } else if (!k) { turn = 3 - p; }
     else if (!anyAllowed()) { turn = 3 - p; chain = []; }   // keine erlaubte Linie mehr: der andere ist dran
-    if (!quiet) { render(); }
+    if (!quiet) {
+      SND.play(k ? "punkt" : "linie");   // Kästchen geschlossen: kurzes Signal
+      if (over) { var rr = result(); setTimeout(function () { SND.end(rr === 3 ? null : mode === "local" || rr === (mode === "online" ? myP() : 1)); }, 300); }
+      render();
+    }
     return k ? 1 : 0;
   }
   function result() { var a = count(1), bb = count(2); return a === bb ? 3 : a > bb ? 1 : 2; }

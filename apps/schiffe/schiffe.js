@@ -308,8 +308,9 @@
     $("#svCoverTx").textContent = "Gerät an Spieler " + (p + 1) + " geben";
     $("#svCoverGo").onclick = function () { cover = false; $("#svCover").style.display = "none"; next(); };
   }
+  function boom(r) { SND.play(r === "w" ? "platsch" : r === "v" ? "versenkt" : "explosion"); }
   function afterShot(shooter, target, res, i) {
-    lastShot = i; lastShotOn = target;
+    lastShot = i; lastShotOn = target; boom(res.r);
     if (res.r === "v") { toast((target === me && mode !== "local" ? "Dein " : "") + typeName(res.k, res.z.length) + " versenkt!"); }
     if (lost(target)) { finish(shooter); return; }
     if (res.r === "w") { turn = 1 - shooter; }
@@ -322,6 +323,7 @@
   }
   function finish(winner) {
     over = true; draw();
+    if (!replaying) { setTimeout(function () { SND.end(mode === "local" || winner === me); }, 1300); }   // nach dem Untergang
     if (mode === "cpu") { if (winner === 0) { score.w++; } else { score.l++; } store.set("sv.score", score); stats(); }
     msg(mode === "local" ? "Spieler " + (winner + 1) + " hat gewonnen!" : winner === me ? "Gewonnen – alle Schiffe versenkt!" : mode === "online" ? "Verloren – deine Flotte ist versenkt." : "Das Gerät hat gewonnen.");
     $("#svNew").disabled = mode === "online";
@@ -351,10 +353,11 @@
     if (!d || d.s == null || shots[target][d.s] === "h" || shots[target][d.s] === "v") { return; }
     if (d.r === "v") { shots[target][d.s] = "h"; surround(target, d.z, d.k); } else { shots[target][d.s] = d.r; }
     lastShot = d.s; lastShotOn = target;
+    if (!replaying) { boom(d.r); liveShot = true; }
     if (d.r === "w") { turn = 1 - p; }
     if (d.r === "v" && !replaying) { toast((target === me ? "Dein " : "") + typeName(d.k, d.z.length) + " versenkt!"); }
   }
-  var replaying = false;
+  var replaying = false, liveShot = false;   // liveShot: in dieser Sitzung wurde geschossen (Ton am Ende nur dann)
   function stats() {
     $("#svStat").textContent = mode === "cpu" ? "Gegen das Gerät: " + score.w + " Siege, " + score.l + " Niederlagen" : "";
   }
@@ -409,6 +412,7 @@
       if (st.foe && !fleet[1 - me]) { var g = [], j; for (j = 0; j < st.foe.length; j++) { g.push(fromCells(st.foe[j])); } fleet[1 - me] = g; }
       if (st.status === "done" && !over) {
         over = true;
+        if (liveShot && st.result !== "") { setTimeout(function () { SND.end(st.result === String(me)); }, 1300); }
         msg(st.result === String(me) ? "Gewonnen – alle Schiffe versenkt!" : st.result === String(1 - me) ? (lost(me) ? "Verloren – deine Flotte ist versenkt." : "Verloren") : "Spiel beendet");
       }
       if (phase === "setup" && ready[me] && ready[1 - me]) { startPlay(); }

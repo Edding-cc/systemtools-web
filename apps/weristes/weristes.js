@@ -64,9 +64,10 @@
   function left(s) { var n = 0, i; for (i = 0; i < 24; i++) { if (!elim[s][i]) { n++; } } return n; }
   /* Frage von s mit Antwort a: nicht passende Figuren auf dem Brett von s umdrehen */
   function applyQ(s, q, a, quiet) {
-    var i;
+    var i, n = 0;
     asked[s].push(q);
-    for (i = 0; i < 24; i++) { if (!elim[s][i] && ans(i, q) !== a) { elim[s][i] = true; } }
+    for (i = 0; i < 24; i++) { if (!elim[s][i] && ans(i, q) !== a) { elim[s][i] = true; n++; } }
+    if (!quiet) { for (i = 0; i < Math.min(n, 8); i++) { SND.play("karte", { delay: i * .06 }); } }   // Figuren klappen um
     log.unshift({ s: s, t: who(s) + (s === me && mode !== "local" ? " fragst" : " fragt") + ": „" + qText(q) + "“ – " + (a ? "Ja" : "Nein") });
     turn = 1 - s; sel = null; guessing = false;
     if (!quiet) { if (mode === "local") { cover = turn; } render(); auto(); }
@@ -77,7 +78,7 @@
     log.unshift({ s: s, t: who(s) + (du ? " rätst " : " rät ") + (ok ? "richtig: " : "falsch: ") + NAMES[g] });
     if (mode === "cpu" && !quiet) { if (winner === 0) { wins.w++; } else { wins.l++; } store.set("wi.wins", wins); }
     cover = -1; guessing = false;
-    if (!quiet) { render(); }
+    if (!quiet) { SND.end(mode === "local" || winner === me); render(); }
   }
   function myTurn() { return !over && (mode === "online" ? MP.myTurn() && secret[me] != null : mode === "cpu" ? turn === 0 : cover < 0); }
   function ask() {

@@ -108,12 +108,15 @@
   }
   function play(m, quiet) {
     if (over || moves(S).indexOf(m) < 0) { return false; }
+    var won = S.small.join("");
     apply(S, m); last = m;
     var r = result(S);
+    if (!quiet) { SND.play(S.small.join("") !== won && !r ? "punkt" : "linie"); }   // kleines Feld gewonnen: kurzes Signal
     if (r) {
       over = true;
       if (mode !== "online") { if (r === 3) { score.d++; } else if (r === (mode === "cpu" ? human : 1)) { score.a++; } else { score.b++; } store.set("ut.score", score); }
       if (mode === "online") { MP.end(r === 3 ? -1 : seatOf(r)); }
+      if (!quiet) { setTimeout(function () { SND.end(r === 3 ? null : mode === "local" || r === (mode === "cpu" ? human : myP())); }, 300); }
     }
     if (!quiet) { render(); if (isCpu()) { cpuGo(); } }
     return true;

@@ -54,18 +54,24 @@
   }
 
   /* ---------- Physik (auch für die Probeschüsse des Geräts) ---------- */
+  var sndT = 0;
+  function clack(v, k) {   // Ton bei Zusammenstoß (nur auf dem echten Brett, höchstens alle 40 ms)
+    var t = +new Date(); if (t - sndT < 40 || v < 0.05) { return; } sndT = t;
+    SND.play(k, { vol: Math.min(1, v / 1.2) });
+  }
   function phys(arr, dt, potted) {
-    var i, j, a, b, n = arr.length, fr = Math.exp(-0.5 * dt), dec = 0.5 * dt, moving = false;
+    var i, j, a, b, n = arr.length, fr = Math.exp(-0.5 * dt), dec = 0.5 * dt, moving = false, real = arr === bodies;
     for (i = 0; i < n; i++) {
       a = arr[i]; if (!a.on) { continue; }
       var v = Math.sqrt(a.vx * a.vx + a.vy * a.vy);
       if (v > 0) { var nv = Math.max(0, v * fr - dec); a.vx *= nv / v; a.vy *= nv / v; if (nv > 0.002) { moving = true; } else { a.vx = a.vy = 0; } }
       a.x += a.vx * dt; a.y += a.vy * dt;
+      if (real && (a.x < a.r || a.x > 1 - a.r || a.y < a.r || a.y > 1 - a.r)) { clack(v * .6, "stein"); }
       if (a.x < a.r) { a.x = a.r; a.vx = Math.abs(a.vx) * 0.7; } if (a.x > 1 - a.r) { a.x = 1 - a.r; a.vx = -Math.abs(a.vx) * 0.7; }
       if (a.y < a.r) { a.y = a.r; a.vy = Math.abs(a.vy) * 0.7; } if (a.y > 1 - a.r) { a.y = 1 - a.r; a.vy = -Math.abs(a.vy) * 0.7; }
       for (j = 0; j < 4; j++) {
         var px = POCKETS[j][0] - a.x, py = POCKETS[j][1] - a.y;
-        if (px * px + py * py < PR * PR) { a.on = false; a.vx = a.vy = 0; potted.push(a); break; }
+        if (px * px + py * py < PR * PR) { a.on = false; a.vx = a.vy = 0; potted.push(a); if (real) { SND.play("schlag", { vol: .7 }); } break; }
       }
     }
     for (i = 0; i < n; i++) {
@@ -77,6 +83,7 @@
         var dist = Math.sqrt(dd) || 1e-6, nx = dx / dist, ny = dy / dist, pen = rr - dist, im = 1 / a.m + 1 / b.m;
         a.x -= nx * pen * (1 / a.m) / im; a.y -= ny * pen * (1 / a.m) / im; b.x += nx * pen * (1 / b.m) / im; b.y += ny * pen * (1 / b.m) / im;
         var vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (vn < 0 && real) { clack(-vn, "zug"); }
         if (vn < 0) { var jj = -(1 + 0.9) * vn / im; a.vx -= jj * nx / a.m; a.vy -= jj * ny / a.m; b.vx += jj * nx / b.m; b.vy += jj * ny / b.m; moving = true; }
       }
     }
