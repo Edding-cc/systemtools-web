@@ -8,7 +8,8 @@
                                                liefert run() zum (Wieder-)Starten
      Einzel.pointer(el, {down, move, up})      Maus, Finger und Stift; Koordinaten in CSS-Pixeln relativ zu el
      Einzel.keys(fn)                           fn(keyCode, e) gibt true zurück, wenn die Taste verbraucht ist
-     Einzel.finish({key, score, board, game, variant})  Rekord speichern und an die Rangliste melden
+     Einzel.finish({key, score, board, game, variant, tb})  Rekord speichern und an die Rangliste melden
+                                               (tb = optionaler Zweitwert, z. B. erreichtes Level)
      Einzel.c()                                Farben des Designs, Einzel.rr(...) abgerundetes Rechteck,
      Einzel.banner(ctx, W, H, Titel, Zeile)    Hinweisband über dem Spielfeld, Einzel.pts(n) „1 Punkt“/„n Punkte“ */
 (function (w, d) {
@@ -92,7 +93,7 @@
   function finish(o) {
     var b = store.get(o.key, 0), rec = o.score > b;
     if (rec) { store.set(o.key, o.score); if (b > 0 && w.toast) { w.toast("Neuer Rekord!"); } }
-    if (o.board && o.score >= (o.min || 1) && w.LBC) { w.LBC.submit(o.board, o.score, null, o.game, o.variant || ""); }
+    if (o.board && o.score >= (o.min || 1) && w.LBC) { w.LBC.submit(o.board, o.score, o.tb == null ? null : o.tb, o.game, o.variant || ""); }
     return rec;
   }
 

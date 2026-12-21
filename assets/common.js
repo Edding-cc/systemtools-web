@@ -111,6 +111,7 @@ const ICONS = {
   blockpuzzle: I('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>'),
   ringsort: I('<path d="M6 21V7M18 21V7M3 21h18"/><rect x="2.5" y="15" width="7" height="3" rx="1.5"/><rect x="14.5" y="15" width="7" height="3" rx="1.5"/><rect x="14.5" y="11" width="7" height="3" rx="1.5"/>'),
   parkplatz: I('<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M4 6.5v3M20 6.5v3M4 14.5v3M20 14.5v3M9 9c2-1 4-1 6 0M9.5 16.5c1.7.6 3.3.6 5 0"/>'),
+  matheheft: I('<path d="M12 3c2 0 3 1.5 4.5 1.8 2 .4 3.5 2 3.5 4.2 0 1.6-1 2.4-.8 4 .3 2-1 4.2-3.2 4.8-1.5.4-2.6 1.9-4 1.9s-2.5-1.5-4-1.9C5.8 17.2 4.5 15 4.8 13 5 11.4 4 10.6 4 9c0-2.2 1.5-3.8 3.5-4.2C9 4.5 10 3 12 3z"/><circle cx="10" cy="11" r="1"/><circle cx="14" cy="11" r="1"/>'),
   popit: I('<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'),
   zahlenpaare: I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8l2-1v10"/><path d="M13 7h4l-3 10"/>'),
   popitduell: I('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><circle cx="12" cy="8" r="1.5"/><circle cx="16" cy="8" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="12" cy="16" r="1.5"/><circle cx="16" cy="16" r="1.5"/>'),
@@ -208,6 +209,7 @@ const TOOLS = [
   { id: "blockpuzzle", group: "Spiele", dir: "apps", icon: "blockpuzzle", title: "Block-Puzzle", desc: "Teile setzen, volle Reihen abräumen, mit Rangliste" },
   { id: "ringsort", group: "Spiele", dir: "apps", icon: "ringsort", title: "Ringe sortieren", desc: "Farbige Ringe auf die Stäbe sortieren, mit Rangliste" },
   { id: "parkplatz", group: "Spiele", dir: "apps", icon: "parkplatz", title: "Parkplatzchaos", desc: "Autos verschieben, bis dein Auto rauskommt, mit Rangliste" },
+  { id: "matheheft", group: "Spiele", dir: "apps", icon: "matheheft", title: "Matheheft-Jagd", desc: "Tropfen sammeln, Radierern ausweichen, mit Rangliste" },
   { id: "popit", group: "Spiele", dir: "apps", icon: "popit", title: "Pop-It", desc: "Leuchtende Blasen drücken, mit Rangliste" },
   { id: "zahlenpaare", group: "Spiele", dir: "apps", icon: "zahlenpaare", title: "Zahlenpaare", desc: "Gleiche Zahlen oder Summe 10 streichen, mit Rangliste" },
   { id: "popitduell", group: "Spiele", dir: "apps", icon: "popitduell", title: "Pop-It zu zweit", desc: "Abwechselnd drücken, wer die letzte Blase drückt, verliert" },
@@ -495,6 +497,7 @@ const SND_LIB = (() => {
     ratsche: (ac, o, t) => { noise(ac, o, t, .02, { vol: .6, ff: 3200, q: 5 }); tone(ac, o, t, 1800, .02, { vol: .12 }); },
     klick: (ac, o, t) => { tone(ac, o, t, 1100, .03, { vol: .22, f2: 700 }); noise(ac, o, t, .012, { vol: .2, ff: 4000, q: 2 }); },
     plop: (ac, o, t) => tone(ac, o, t, 190 + Math.random() * 20, .12, { vol: .6, f2: 540, att: .003 }),   // Pop-It: weicher Plop, tief nach hoch
+    tropfen: (ac, o, t) => { const k = .96 + Math.random() * .08; tone(ac, o, t, 480 * k, .07, { vol: .26, f2: 1300 * k, att: .003 }); },   // Matheheft-Jagd: Tintentropfen, „Blubb“
     pop: (ac, o, t) => tone(ac, o, t, 700 + Math.random() * 150, .09, { vol: .5, f2: 140, att: .002 }),
     /* --- Schiffe versenken --- */
     platsch: (ac, o, t) => {
@@ -609,7 +612,7 @@ const SND_APPS = ["schach", "dame", "reversi", "mancala", "backgammon", "ludo", 
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
   "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",
   "asteroiden", "snake", "tetris", "mauerbrecher", "flattervogel", "pingpong", "bubbles", "messer", "holzfaeller", "wheelie", "animaltower", "blockpuzzle",
-  "minesweeper", "2048", "sudoku", "memory", "solitaer", "popit", "ringsort", "parkplatz", "zahlenpaare", "codeknacken", "galgen", "schiebepuzzle", "lichteraus", "reaktion", "wuerfel", "gluecksrad", "zaehler"];
+  "minesweeper", "2048", "sudoku", "memory", "solitaer", "popit", "ringsort", "parkplatz", "matheheft", "zahlenpaare", "codeknacken", "galgen", "schiebepuzzle", "lichteraus", "reaktion", "wuerfel", "gluecksrad", "zaehler"];
 const SPK = on => I('<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'));
 function initSndBtn() {
   const m = /\/apps\/([^/]+)\/(index\.html)?$/.exec(location.pathname), hd = $("header.top .wrap");
