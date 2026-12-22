@@ -96,7 +96,7 @@
     ".ww .cover{position:fixed;left:0;top:0;right:0;bottom:0;z-index:70;padding:20% 20px 0;text-align:center}";
   function colors(c) {
     return ".ww .pl{background:" + c.sf2 + "}.ww .pl.sel{border-color:" + c.ac + "}.ww .pl .tg{background:" + c.acs + "}" +
-      ".ww .pl .tg.w{background:" + c.err + ";color:#fff}.ww .dot.on{background:" + c.ok + "}.ww .dot.off{background:" + c.mu + "}" +
+      ".ww .pl .tg.w{background:" + c.err + ";color:#fff}.ww .dot.on{background:" + c.ok + ";box-shadow:0 0 8px 1px " + c.ok + "}.ww .dot.off{background:" + c.mu + "}" +
       ".ww .phase{background:" + c.acs + "}.ww .phase.night{background:#1b2240;color:#e8ecff}.ww .rcard{background:" + c.sf2 + "}" +
       ".ww .err{color:" + c.err + "}.ww .code{color:" + c.link + "}.ww .cover{background:" + c.bg + ";color:" + c.tx + "}" +
       ".ww input[type=text],.ww input[type=number],.ww select,.ww textarea{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}" +
