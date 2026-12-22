@@ -23,9 +23,9 @@
 <body>
 <header class="top" id="top">
   <div class="wrap">
-    <a class="iconbtn" href="../" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <a class="iconbtn" id="backBtn" href="../" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
     <h1 id="title">Einstellungen</h1>
-    <a class="iconbtn" href="../einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+    <a class="iconbtn" id="setBtn" href="../einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   </div>
 </header>
 <main class="wrap" id="app"></main>
@@ -64,6 +64,17 @@
       <p class="muted" style="font-size:14px;margin:0 0 10px">Einstellungen, Verknüpfungen, Verlauf und die letzte Transkription liegen nur in diesem Browser auf diesem Gerät. Heruntergeladene Sprachmodelle verwaltest du im Werkzeug <a href="../tools/transkription/">Transkription</a>.</p>
       <button class="btn danger" id="wipe">Alle lokalen Daten löschen</button>
     </div>`;
+  // Zurück auf die Seite, von der man kam (Spiel, Werkzeug, Übersicht). Direkt aufgerufen: Übersicht (href).
+  // Das Zahnrad ist hier ohne Funktion, sonst gälten die Einstellungen selbst als vorige Seite.
+  // Nach dem Umstellen des Designs lädt die Seite neu und nennt sich selbst als Herkunft, darum steht die echte im sessionStorage.
+  let from = document.referrer;
+  const self = location.href.split(/[?#]/)[0];
+  try { if (from.split(/[?#]/)[0] === self) from = sessionStorage.getItem("st.from") || ""; else sessionStorage.setItem("st.from", from); } catch {}
+  $("#setBtn").onclick = e => { e.preventDefault(); scrollTo(0, 0); };
+  if (from.startsWith(location.origin + "/")) {
+    $("#backBtn").href = from;
+    $("#backBtn").onclick = e => { if (history.length > 1 && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); history.back(); } };
+  }
   UI.switcher($("#designSw"));
   const sndSeg = (id, cur, fn) => {
     const el = $(id), up = v => $$("button", el).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === String(v)));

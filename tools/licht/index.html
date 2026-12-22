@@ -97,6 +97,8 @@ function viewLicht(app) {
 }
 /* Beenden per Knopf oder durch Antippen irgendwo auf dem Bildschirmlicht */
 $("#screenLight").onclick = () => { $("#screenLight").style.display = "none"; if (document.fullscreenElement) document.exitFullscreen?.(); };
+// Beendet das Gerät das Vollbild, geht auch die leuchtende Fläche weg
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) $("#screenLight").style.display = "none"; });
 onLeave(() => { torchStream?.getTracks().forEach(t => t.stop()); torchStream = null; wakeLock?.release?.().catch?.(() => {}); wakeLock = null; });
 
 viewLicht($("#app"));

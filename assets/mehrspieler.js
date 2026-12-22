@@ -108,7 +108,7 @@
     ".mp-list li.mp-free{opacity:.55;font-style:italic}.mp-plist li.on{font-weight:700;border-color:currentColor}";
   function colors(c) {
     return "html.d-metro .mp-on,html.d-metro .mp-on:active{background:" + c.ac + ";border-color:" + c.ac + ";color:" + c.onac + "}" +
-      ".mp-vs .on{background:" + c.acs + "}.mp-dot.ok{background:" + c.ok + "}.mp-dot.away{background:" + c.err + "}.mp-err{color:" + c.err + "}" +
+      ".mp-vs .on{background:" + c.acs + "}.mp-dot.ok{background:" + c.ok + ";box-shadow:0 0 8px 1px " + c.ok + "}.mp-dot.away{background:" + c.err + ";box-shadow:0 0 8px 1px " + c.err + "}.mp-err{color:" + c.err + "}" +
       ".mp-up{color:" + c.ok + "}.mp-down{color:" + c.err + "}.mp-code{color:" + c.link + "}";
   }
   function ensureCss() {

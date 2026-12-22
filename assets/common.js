@@ -628,9 +628,12 @@ function initSndBtn() {
 /* ---------- Vollbild (App-Seiten unter apps/) ----------
    Ein Knopf in der Kopfzeile blendet Kopfzeile und Hilfetexte (.help) aus; Spiele passen ihr Feld
    mit fitWidth/availHeight an die Fensterhöhe an. Wo möglich zusätzlich echtes Vollbild.
-   Die Einstellung gilt für alle Apps (Schlüssel st.fs). */
+   Kann der Browser echtes Vollbild, folgt die Ansicht ihm (Wunsch vom 21.12.2026): Beendet das Gerät es, kommt sofort die normale
+   Ansicht zurück, und jede Seite startet normal, weil der Browser es bei jedem Seitenwechsel beendet.
+   Ohne echtes Vollbild bleibt die Ansicht wie gewählt und gilt für alle Apps (Schlüssel st.fs). */
 const isApp = ROOT === "../../" && /\/apps\/[^/]+\/(index\.html)?$/.test(location.pathname);
-let fsOn = isApp && !!store.get("fs", false);
+const canFs = !!document.fullscreenEnabled;
+let fsOn = isApp && !canFs && !!store.get("fs", false), fsReal = false;
 const isFs = () => fsOn;
 if (isApp) document.documentElement.classList.toggle("fs", fsOn);
 // Nutzbare Inhaltsbreite für Spielfelder (Breite von <main> ohne Innenabstand)
@@ -676,9 +679,20 @@ function centerFs() {
 }
 addEventListener("resize", centerFs);
 const relayout = () => dispatchEvent(new Event("resize"));
+function setFs(on) {
+  fsOn = on; if (!canFs) store.set("fs", on);
+  document.documentElement.classList.toggle("fs", on);
+}
+// Echtes Vollbild ist zu Ende (Gerät, Esc, Zurück-Taste): Ansicht zurückschalten
+function syncFs() {
+  if (document.fullscreenElement) { fsReal = true; return; }
+  if (!fsReal) return;
+  fsReal = false;
+  if (fsOn) { setFs(false); relayout(); setTimeout(relayout, 350); }
+}
+if (isApp && canFs) ["fullscreenchange", "visibilitychange"].forEach(e => document.addEventListener(e, syncFs));
 function toggleFs() {
-  fsOn = !fsOn; store.set("fs", fsOn);
-  document.documentElement.classList.toggle("fs", fsOn);
+  setFs(!fsOn);
   const el = document.documentElement;
   try {
     if (fsOn) el.requestFullscreen?.().catch(() => {});
@@ -698,7 +712,6 @@ function initFs() {
   x.innerHTML = I('<path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/>');
   const m = $("main"); if (m) m.prepend(x); else document.body.append(x);
   b.onclick = x.onclick = toggleFs;
-  // Verlässt der Browser das echte Vollbild (z. B. per Zurück-Taste), bleibt der App-Vollbildmodus erhalten
   if (fsOn) { relayout(); setTimeout(relayout, 50); }
   // Ändert ein Spiel seinen Inhalt (Meldungen, neue Runde), neu zentrieren; der Zentrier-Abstand selbst ändert die Größe von <main> nicht
   if (m && window.ResizeObserver) { let q = 0; new ResizeObserver(() => { cancelAnimationFrame(q); q = requestAnimationFrame(centerFs); }).observe(m); }
