@@ -59,6 +59,7 @@ input[type=tel],input[type=password],input[type=search]{background:var(--surface
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/wuerfelspiel.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -178,6 +179,7 @@ function flip() {
   setTimeout(() => { c.classList.add("roll"); c.textContent = k ? "Kopf" : "Zahl"; if (k) cfg.k++; else cfg.z++; save(); coinDraw(); }, 120);
 }
 onPress($("#cFlip"), flip); onPress($("#coin"), flip);
+WS.shake({ can: function () { return cfg.mode !== "num"; }, roll: function () { if (cfg.mode === "coin") { flip(); } else { roll(); } }, after: [$("#wRoll").parentNode, $("#cFlip").parentNode] });   // Schütteln würfelt oder wirft die Münze
 $("#cClr").onclick = () => { cfg.k = cfg.z = 0; save(); coinDraw(); $("#coin").textContent = "?"; };
 
 $("#rGo").onclick = () => {

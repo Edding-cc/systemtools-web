@@ -34,7 +34,8 @@
 .lt-svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .lt-ld{stroke:#8a5a2b;stroke-width:1.1;stroke-linecap:round}.lt-rg{stroke:#b07a40;stroke-width:.8;stroke-linecap:round}
 .lt-sl-o{fill:none;stroke:#1d6b8f;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:.85}.lt-sl{fill:none;stroke:#5fd0f2;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.lt-sl-h{fill:#1d6b8f}
-#ltPcs i{position:absolute;width:5.4%;height:5.4%;margin:-2.7% 0 0 -2.7%;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);transition:left .12s,top .12s;box-sizing:border-box}
+#ltPcs i{position:absolute;width:5.4%;height:5.4%;margin:-2.7% 0 0 -2.7%;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);transition:left .2s,top .2s;box-sizing:border-box}
+#ltPcs i.mv{transition:none;z-index:2}
 #ltPcs i.on{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 1px 3px rgba(0,0,0,.5)}
 #ltPlayers{text-align:center;margin:0 0 8px}.lt-who{display:inline-block;margin:0 4px 6px;padding:4px 10px;border-radius:14px;border:2px solid transparent;font-size:14px}.lt-who.on{font-weight:700}
 .lt-who i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
@@ -47,6 +48,7 @@
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
 <script src="../../assets/mehrspieler.js"></script>
+<script src="../../assets/wuerfelspiel.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -66,7 +68,7 @@
   <div class="ctl c2"><button id="ltRoll" class="ac">Würfeln</button><button id="ltNew">Neues Spiel</button></div>
   <div class="lt-row" id="ltOpt"><label for="ltSix">Bei 6 nochmal</label><select id="ltSix"><option value="on">Ja</option><option value="off">Nein</option></select><label for="ltOver">Über 100</label><select id="ltOver"><option value="bounce">zurückprallen</option><option value="stay">stehen bleiben</option></select></div>
   <p class="muted center" style="font-size:14px;text-align:center" id="ltWins"></p>
-  <p class="muted help" style="font-size:14px">Würfeln (Taste oder Leertaste) – deine Figur zieht von selbst. Am Fuß einer Leiter geht es hinauf, oben auf einer Rutsche hinunter. Wer zuerst genau auf 100 kommt, gewinnt. Online gelten: bei 6 nochmal, über 100 hinaus wird zurückgeprallt.</p>
+  <p class="muted help" style="font-size:14px">Würfeln (Taste oder Leertaste) – deine Figur zieht von selbst. Am Fuß einer Leiter geht es hinauf, oben auf einer Rutsche hinunter. Wer zuerst genau auf 100 kommt, gewinnt. Zu dritt oder viert spielen die anderen um die nächsten Plätze weiter. Online gelten: bei 6 nochmal, über 100 hinaus wird zurückgeprallt. Hat dein Gerät einen Bewegungssensor, kannst du auch durch kräftiges Schütteln würfeln.</p>
 </main>
 <script src="leiter.js"></script>
 </body>

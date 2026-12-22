@@ -1,4 +1,4 @@
-/* edding – Shut the Box. Reines ES5. Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js.
+/* edding – Shut the Box. Reines ES5. Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js, mehrspieler.js und wuerfelspiel.js (WS).
    Klappen 1–9 (oder 1–12). Würfeln, dann Klappen mit genau dieser Summe umlegen. Geht nichts mehr, zählen die
    offenen Klappen als Punkte – wenig ist gut, alle zu („Box geschlossen“) ist das Beste.
    Allein oder mit 1–3 Gerät-Spielern, 2–4 Spieler an einem Gerät (Rest leer oder Gerät), online 2–4 Spieler (der Server würfelt). Gerät: Leicht zufällig, Mittel mit Faustregel,
@@ -8,7 +8,7 @@
   var cfg = store.get("stb.cfg", { humans: 1, bots: 1, level: "mid", tiles: 9, one: "on", rounds: 1 });
   var stats = store.get("stb.stats", { best: null, shut: 0, games: 0 });
   var players, cur, round, open, dice, sel, phase, memo = {}, botTimer = null;
-  var R = cfg, mode = "cpu", ONLINE_RULES = { tiles: 9, one: "on", rounds: 1 }, waiting = false, turnsDone = 0, note = "";
+  var R = cfg, mode = "cpu", ONLINE_RULES = { tiles: 9, one: "on", rounds: 1 }, waiting = false, turnsDone = 0, note = "", thrown = "";
 
   if (w.UI && w.UI.css) { w.UI.css(function (c) { return "html.d-metro .mp-on,html.d-metro .mp-on:active{background:" + c.ac + ";border-color:" + c.ac + ";color:" + c.onac + "}"; }); }
 
@@ -93,27 +93,29 @@
     var k, n = c.seats || 2, nm = MP.names();
     R = ONLINE_RULES; mode = "online"; players = []; waiting = false; note = ""; memo = {};
     for (k = 0; k < n; k++) { players.push({ name: k === MP.seat() ? "Du" : c.bots && c.bots[k] ? "Computer" : nm[k] || "Spieler " + (k + 1), bot: !!(c.bots && c.bots[k]), level: "hard", total: 0, last: null }); }
-    round = 1; cur = MP.first() % n; turnsDone = 0;
+    round = 1; cur = MP.first() % n; turnsDone = 0; thrown = "";
     $("#stbSetup").style.display = "none"; $("#stbGame").style.display = "";
     open = (1 << R.tiles) - 1; dice = null; sel = 0; phase = "roll";
     for (k = 0; c.moves && k < c.moves.length; k++) { onlMove(c.moves[k].d, true); }
     render(msgTurn()); act();
   }
   function actorHere() { return mode === "online" && players && phase !== "end" && (cur === MP.seat() && !players[cur].bot || players[cur].bot && MP.controller()); }
-  function msgTurn() { return (note ? note + " · " : "") + (players[cur].bot ? players[cur].name + " ist dran" : cur === MP.seat() ? "Du bist dran – würfeln!" : players[cur].name + " ist dran"); }
+  /* wer zuschaut, sieht den letzten Wurf, bis der Nächste dran ist */
+  function threw() { return players[cur].name + (players[cur].name === "Du" ? " hast " : " hat ") + thrown + " gewürfelt"; }
+  function msgTurn() { return thrown && (players[cur].bot || cur !== MP.seat()) ? threw() : (note ? note + " · " : "") + (players[cur].bot ? players[cur].name + " ist dran" : cur === MP.seat() ? "Du bist dran – würfeln!" : players[cur].name + " ist dran"); }
   function onlMove(dd, quiet) {
     waiting = false;
     if (!dd || phase === "end") { return; }
-    if (dd.r) { dice = dd.r; sel = 0; if (!quiet) { spin(); } phase = combos(open, total()).length ? "pick" : "stuck"; }
+    if (dd.r) { dice = dd.r; thrown = dice.join(" und "); sel = 0; if (!quiet) { spin(); } phase = combos(open, total()).length ? "pick" : "stuck"; }
     else if (dd.f) { if (!quiet) { klapp(dd.f); } open &= ~dd.f; sel = 0; dice = null; phase = open ? "roll" : "stuck"; }
     else if (dd.x) {
       var p = players[cur], pts = sumMask(open);
       p.last = pts; p.total += pts; note = p.name + ": " + (pts ? pts + " Punkte" : "Box geschlossen!");
-      turnsDone++;
+      turnsDone++; thrown = "";
       if (turnsDone >= players.length) { finish(quiet); if (!quiet) { var best = Infinity, k, ws = []; for (k = 0; k < players.length; k++) { if (players[k].total < best) { best = players[k].total; } } for (k = 0; k < players.length; k++) { if (players[k].total === best) { ws.push(k); } } MP.end(ws.length === 1 ? ws[0] : -1); } return; }
       cur = (cur + 1) % players.length; open = (1 << R.tiles) - 1; dice = null; sel = 0; phase = "roll";
     }
-    if (!quiet) { render(phase === "pick" && !players[cur].bot && cur === MP.seat() ? "Klappen mit der Summe " + total() + " wählen" : phase === "stuck" ? (open ? "Wurf " + total() + " passt nicht mehr" : "Box geschlossen!") : msgTurn()); act(); }
+    if (!quiet) { render(phase === "pick" && !players[cur].bot && cur === MP.seat() ? "Klappen mit der Summe " + total() + " wählen" : phase === "stuck" ? (open ? threw() + " – passt nicht mehr" : "Box geschlossen!") : msgTurn()); act(); }
   }
   var actKey = "";
   function act() {
@@ -133,6 +135,7 @@
   }
 
   function beginTurn() {
+    thrown = "";
     open = (1 << R.tiles) - 1; dice = null; sel = 0; phase = "roll";
     render(players[cur].name + (players[cur].bot ? " ist dran" : players.length > 1 ? " ist dran – würfeln!" : ": würfeln!"));
     if (players[cur].bot) { botStep(); }
@@ -142,10 +145,10 @@
     if (mode === "online") { if (cur === MP.seat() && !waiting) { waiting = true; render(msgTurn()); MP.roll(null, oneDie(open) ? 1 : 2); } return; }
     var n = oneDie(open) ? 1 : 2;
     dice = []; for (var k = 0; k < n; k++) { dice.push(1 + rnd(6)); }
-    sel = 0; spin();
+    sel = 0; thrown = dice.join(" und "); spin();
     if (!combos(open, total()).length) { endTurn(); return; }
     phase = "pick";
-    render(players[cur].bot ? players[cur].name + " überlegt …" : "Klappen mit der Summe " + total() + " wählen");
+    render(players[cur].bot ? threw() : "Klappen mit der Summe " + total() + " wählen");
   }
   function total() { return dice ? dice[0] + (dice[1] || 0) : 0; }
   function flip() {
@@ -154,14 +157,14 @@
     klapp(sel); open &= ~sel; sel = 0; dice = null;
     if (!open) { endTurn(); return; }
     phase = "roll";
-    render(players[cur].bot ? players[cur].name + " würfelt …" : "Würfeln!");
+    render(players[cur].bot ? threw() : "Würfeln!");
   }
   function klapp(m) { for (var k = 0, n = bits(m); k < n; k++) { SND.play("zug", { delay: k * .09 }); } }   // jede Klappe ein Klack
   function endTurn() {
     var p = players[cur], pts = sumMask(open);
     if (!open) { SND.play("bonus", { delay: .25 }); }
     p.last = pts; p.total += pts; phase = "done";
-    render(!open ? p.name + ": Box geschlossen! 0 Punkte" : (dice ? "Wurf " + total() + " passt nicht mehr – " : "") + p.name + ": " + pts + " Punkte");
+    render(!open ? p.name + ": Box geschlossen! 0 Punkte" : (dice ? threw() + " – passt nicht mehr. " : "") + p.name + ": " + pts + " Punkte");
   }
   function next() {
     if (phase !== "done") { return; }
@@ -194,7 +197,7 @@
     botTimer = setTimeout(function () {
       if (!players || !players[cur] || !players[cur].bot) { return; }
       if (phase === "roll") { roll(); botStep(); }
-      else if (phase === "pick") { sel = botChoice(open, total()); render(players[cur].name + " klappt " + list(sel)); botTimer = setTimeout(function () { flip(); botStep(); }, 700); }
+      else if (phase === "pick") { sel = botChoice(open, total()); render(threw() + " – klappt " + list(sel)); botTimer = setTimeout(function () { flip(); botStep(); }, 700); }
       else if (phase === "done") { botTimer = setTimeout(next, 900); }
     }, 750);
   }
@@ -224,7 +227,7 @@
     var sp = dice && +new Date() < spinUntil;
     if (sp) { human = false; }
     $("#stbDice").innerHTML = sp ? spinDie() + (dice[1] ? spinDie() : "") : dice ? die(dice[0]) + (dice[1] ? die(dice[1]) : "") + '<b class="stb-sum">= ' + total() + "</b>" + (phase === "pick" && human ? ' <span class="stb-chosen">gewählt: ' + sumMask(sel) + "</span>" : "") : "";
-    $("#stbMsg").textContent = text || "";
+    $("#stbMsg").textContent = sp ? players[cur].name + (players[cur].name === "Du" ? " würfelst …" : " würfelt …") : text || "";
     $("#stbWho").textContent = players.length > 1 || R.rounds > 1 ? players[cur].name + (R.rounds > 1 ? " · Runde " + round + " von " + R.rounds : "") : "";
     $("#stbRoll").style.display = phase === "roll" && human ? "" : "none";
     $("#stbFlip").style.display = phase === "pick" && human ? "" : "none";
@@ -247,6 +250,7 @@
     render("Klappen mit der Summe " + total() + " wählen");
   };
   $("#stbRoll").onclick = roll;
+  WS.shake({ can: function () { return !!players && phase === "roll" && !waiting && !players[cur].bot && (mode !== "online" || cur === MP.seat()) && +new Date() >= spinUntil; }, roll: roll, after: [$("#stbRoll").parentNode] });
   $("#stbFlip").onclick = flip;
   $("#stbNext").onclick = next;
   $("#stbAgain").onclick = function () { clearTimeout(botTimer); startGame(); };

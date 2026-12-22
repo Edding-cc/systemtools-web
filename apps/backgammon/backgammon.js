@@ -1,5 +1,5 @@
 /* edding – Backgammon. Reines ES5 (läuft auch im IE11 auf Windows Phone 8.1).
-   Identische Kopie in systemtools-web und WP-web.apps. Braucht design.js, common.js ($, store, rnd, fitWidth) und mehrspieler.js.
+   Identische Kopie in systemtools-web und WP-web.apps. Braucht design.js, common.js ($, store, rnd, fitWidth), mehrspieler.js und wuerfelspiel.js (WS).
 
    Regeln: Zwei Würfel, Pasch zählt viermal. Möglichst viele Augen müssen gesetzt werden; geht nur ein Würfel, dann
    wenn möglich der höhere. Einzelne Steine (Blots) können geschlagen werden und müssen von der Bar wieder einsteigen.
@@ -11,7 +11,7 @@
 (function (w, d) {
   "use strict";
   var mode = "cpu", level = "mid", score = store.get("bg.score", { a: 0, b: 0 });
-  var S, turn, dice, left, seqs, played, start, phase, over, winner, pts, starter = 1, cpuT = 0, sel = -1, anim = false, spinUntil = 0;
+  var S, turn, dice, left, seqs, played, start, phase, over, winner, pts, starter = 1, cpuT = 0, sel = -1, anim = false, spinUntil = 0, fly = null, run = null;
   var cv = $("#bgCv"), ctx = cv.getContext("2d"), box = $("#bgBoard"), W = 0, H = 0;
 
   /* ---------- Regeln ---------- */
@@ -133,14 +133,14 @@
   var seatOf = function (p) { return p === 1 ? MP.first() : 1 - MP.first(); };
   function me() { return mode === "online" ? myP() : 1; }
   function isCpu() { return mode === "cpu" && turn === 2 && !over; }
-  function locked() { return over || anim || +new Date() < spinUntil || isCpu() || (mode === "online" && turn !== myP()); }
+  function locked() { return over || anim || !!fly || +new Date() < spinUntil || isCpu() || (mode === "online" && turn !== myP()); }
   function name(p) {
     if (mode === "local") { return p === 1 ? "Weiß" : "Schwarz"; }
     if (mode === "online") { return p === myP() ? "Du" : MP.names()[seatOf(p)] || "Gegner"; }
     return p === 1 ? "Du" : "Gerät";
   }
   function newGame() {
-    clearTimeout(cpuT);
+    clearTimeout(cpuT); if (run) { run.stop(); run = null; } fly = null;
     S = fresh(); over = false; winner = 0; pts = 0; dice = []; left = []; seqs = []; played = []; sel = -1; anim = false;
     if (mode === "online") { turn = 1; } else { turn = starter; starter = 3 - starter; }
     phase = "roll"; render(); auto();
@@ -176,15 +176,31 @@
     }
     return out;
   }
-  function doMove(m, silent) {
-    var to = m[1], hit = to > 0 && to < 25 && S.b[to] === (turn === 1 ? -1 : 1);
-    if (!silent) { SND.play(to === 0 || to === 25 ? "stein" : hit ? "schlag" : "zug"); }
+  /* Teilzug setzen; der Stein gleitet zum Ziel, ein geschlagener danach auf die Bar. then() läuft, wenn alles liegt */
+  function doMove(m, silent, then) {
+    var to = m[1], p = turn, q = 3 - p, hit = to > 0 && to < 25 && S.b[to] === (p === 1 ? -1 : 1), before = copy(S), mid, k, a, b;
     apply(S, turn, m); played.push(m);
-    var k = left.indexOf(m[2]); if (k >= 0) { left.splice(k, 1); }
+    k = left.indexOf(m[2]); if (k >= 0) { left.splice(k, 1); }
     sel = -1;
-    if (S.off[turn] === 15) { finish(); return; }
+    function end() {
+      fly = null; run = null;
+      if (S.off[turn] === 15) { finish(); return; }
+      render(); if (then) { then(); }
+    }
+    if (silent) { end(); return; }
+    // before: Brett ohne den gleitenden Stein, mid: Brett ohne den geschlagenen
+    a = spot(before, p, m[0]); take(before, p, m[0]); mid = copy(S); b = spot(S, p, to);
+    fly = { v: before, p: p, x: a[0], y: a[1] };
     render();
+    run = WS.glide([{ p: [a, b], ms: 320, pause: 60 }], moveFly, function () {
+      if (!hit) { end(); return; }
+      a = spot(mid, q, q === 1 ? 25 : 0); mid.bar[q]--;
+      fly = { v: mid, p: q, x: b[0], y: b[1] };
+      run = WS.glide([{ p: [b, a], ms: 320, pause: 60 }], moveFly, end);
+    }, function () { if (fly.v === before) { SND.play(to === 0 || to === 25 ? "stein" : hit ? "schlag" : "zug"); } });
   }
+  function moveFly(x, y) { fly.x = x; fly.y = y; draw(); }
+  function take(s, p, i) { if (i === 0 || i === 25) { s.bar[p]--; } else { s.b[i] -= p === 1 ? 1 : -1; } }
   function undo() {
     if (!played.length || locked()) { return; }
     S = copy(start); var p = played.slice(0, -1); played = []; left = dice[0] === dice[1] ? [dice[0], dice[0], dice[0], dice[0]] : dice.slice();
@@ -197,7 +213,7 @@
     render(); auto();
   }
   function finish() {
-    over = true; winner = turn; phase = "end";
+    over = true; winner = turn; phase = "end"; anim = false;
     var q = 3 - turn, i, back = false;
     pts = 1;
     if (!S.off[q]) {
@@ -222,9 +238,8 @@
       var sq = cpuSeq(2), k = 0;
       anim = true;
       function step() {
-        if (over) { anim = false; return; }
         if (k >= sq.length) { anim = false; cpuT = setTimeout(commit, 500); return; }
-        doMove(sq[k++]); cpuT = setTimeout(step, 550);
+        doMove(sq[k++], false, function () { cpuT = setTimeout(step, 200); });
       }
       cpuT = setTimeout(step, 750);                  // erst die Würfel ausrollen lassen
     }, 700);
@@ -238,7 +253,7 @@
       var m = dd.m[k++], opts = nextMoves(), i, mm = null;
       for (i = 0; i < opts.length; i++) { if (opts[i][0] === m[0] && opts[i][1] === m[1]) { mm = opts[i]; } }
       if (!mm) { mm = [m[0], m[1], Math.abs(m[1] - m[0])]; }
-      doMove(mm); setTimeout(step, 500);
+      doMove(mm, false, function () { cpuT = setTimeout(step, 200); });
     })();
   }
   function replay(dd) {
@@ -258,8 +273,9 @@
       if (mode === "local") { return name(winner) + " gewinnt" + w2 + "!"; }
       return (winner === me() ? "Du gewinnst" : mode === "online" ? "Gegner gewinnt" : "Das Gerät gewinnt") + w2 + (winner === me() ? "!" : ".");
     }
-    if (isCpu() || anim) { return name(turn) + " zieht …"; }
-    if (mode === "online" && turn !== myP()) { return "Gegner ist dran …"; }
+    if (isCpu() || anim || (mode === "online" && turn !== myP())) {      // wer zuschaut, sieht den Wurf, bis der Nächste dran ist
+      return name(turn) + (!dice.length ? " ist dran …" : +new Date() < spinUntil ? " würfelt …" : " hat " + dice.join(" und ") + " gewürfelt");
+    }
     var who = mode === "local" ? name(turn) + ": " : "";
     if (phase === "roll") { return who + "Würfeln"; }
     if (!seqs.length) { return who + dice.join(" und ") + " – kein Zug möglich"; }
@@ -287,8 +303,18 @@
     // rechter Block beginnt nach der Bar: ptX für dp 1–6 rechnet von geo.R rückwärts
   }
   function C() { return (w.UI && w.UI.c) || { sf: "#fff", sf2: "#eee", tx: "#111", mu: "#888", ac: "#1F3A5F", acs: "#dde", bd: "#ccc", err: "#c00" }; }
+  /* Mitte des obersten Steins von Spieler p auf Punkt i; 0/25 = Ablage oder Bar, je nachdem, wohin p zieht */
+  function stackStep(n, r) { return Math.min(2 * r, ((geo.bot - geo.top) * 0.42 - r) / Math.max(1, n - 1)); }
+  function spot(s, p, i) {
+    var r = geo.cw * 0.46, mine = p === me(), dp, n, off;
+    if (i === (p === 1 ? 25 : 0)) { return [geo.midL + geo.bar / 2, H / 2 + (mine ? 1 : -1) * (r * 1.3 + Math.max(0, s.bar[p] - 1) * r * 1.2)]; }
+    if (i === 0 || i === 25) { off = s.off[p] * H * 0.026; return [(geo.R + W) / 2, mine ? geo.bot - 4 - off : geo.top + 4 + off]; }
+    dp = dispPt(i); n = cnt(s, p, i); off = r + Math.max(0, n - 1) * stackStep(n, r);
+    return [ptX(dp), dp > 12 ? geo.top + off : geo.bot - off];
+  }
   function draw() {
     if (!S) { return; }
+    var S0 = fly ? fly.v : S;                      // während ein Stein gleitet, das Brett ohne ihn
     var c = C(), i, dp, x, top, n, k, r = geo.cw * 0.46, pk = [], col1 = "#f4efe6", col2 = "#2b2b2b", hl = {}, ms = locked() ? [] : nextMoves();
     for (i = 0; i < ms.length; i++) { if (sel === ms[i][0]) { hl[ms[i][1]] = 1; } }
     var from = {}; for (i = 0; i < ms.length; i++) { from[ms[i][0]] = 1; }
@@ -308,26 +334,27 @@
       if (hl[i] || (hl[0] && false)) { ctx.fillStyle = "rgba(80,200,255,.45)"; ctx.fill(); }
       if (sel === i) { ctx.strokeStyle = "#4fc3f7"; ctx.lineWidth = 3; ctx.stroke(); }
       else if (from[i] && sel < 0) { ctx.strokeStyle = "rgba(79,195,247,.8)"; ctx.lineWidth = 2; ctx.stroke(); }
-      n = Math.abs(S.b[i]);
+      n = Math.abs(S0.b[i]);
       for (k = 0; k < n; k++) {
-        var step = Math.min(2 * r, (ph - r) / Math.max(1, n - 1)), cy = top ? geo.top + r + k * step : geo.bot - r - k * step;
-        checker(x, cy, r, S.b[i] > 0 ? col1 : col2);
-        if (k === n - 1 && n > 5) { ctx.fillStyle = S.b[i] > 0 ? "#333" : "#eee"; ctx.font = "700 " + Math.round(r) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(n), x, cy); }
+        var step = stackStep(n, r), cy = top ? geo.top + r + k * step : geo.bot - r - k * step;
+        checker(x, cy, r, S0.b[i] > 0 ? col1 : col2);
+        if (k === n - 1 && n > 5) { ctx.fillStyle = S0.b[i] > 0 ? "#333" : "#eee"; ctx.font = "700 " + Math.round(r) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(n), x, cy); }
       }
     }
     // Bar
     var bx = geo.midL + geo.bar / 2;
-    for (k = 0; k < S.bar[1]; k++) { checker(bx, (me() === 1 ? H / 2 + r * 1.3 : H / 2 - r * 1.3) + (me() === 1 ? 1 : -1) * k * r * 1.2, r, col1); }
-    for (k = 0; k < S.bar[2]; k++) { checker(bx, (me() === 2 ? H / 2 + r * 1.3 : H / 2 - r * 1.3) + (me() === 2 ? 1 : -1) * k * r * 1.2, r, col2); }
+    for (k = 0; k < S0.bar[1]; k++) { checker(bx, (me() === 1 ? H / 2 + r * 1.3 : H / 2 - r * 1.3) + (me() === 1 ? 1 : -1) * k * r * 1.2, r, col1); }
+    for (k = 0; k < S0.bar[2]; k++) { checker(bx, (me() === 2 ? H / 2 + r * 1.3 : H / 2 - r * 1.3) + (me() === 2 ? 1 : -1) * k * r * 1.2, r, col2); }
     var barI = turn === 1 ? 25 : 0;
-    if (S.bar[turn] && (from[barI] || sel === barI) && turn === me()) { ctx.strokeStyle = "#4fc3f7"; ctx.lineWidth = 3; ctx.strokeRect(geo.midL + 2, H / 2, geo.bar - 4, H / 2 - 8); }
+    if (S0.bar[turn] && (from[barI] || sel === barI) && turn === me()) { ctx.strokeStyle = "#4fc3f7"; ctx.lineWidth = 3; ctx.strokeRect(geo.midL + 2, H / 2, geo.bar - 4, H / 2 - 8); }
     // Ablage (auswürfeln)
     var tx = geo.R + 4, tw = W - tx - 4;
     ctx.fillStyle = "#5a3e26"; ctx.fillRect(tx, geo.top, tw, geo.bot - geo.top);
     var offI = turn === 1 ? 0 : 25;
     if (hl[offI]) { ctx.fillStyle = "rgba(80,200,255,.45)"; ctx.fillRect(tx, H / 2, tw, H / 2 - 6); }
-    for (k = 0; k < S.off[me()]; k++) { ctx.fillStyle = me() === 1 ? col1 : col2; ctx.fillRect(tx + 3, geo.bot - 4 - (k + 1) * (H * 0.026), tw - 6, H * 0.022); }
-    for (k = 0; k < S.off[3 - me()]; k++) { ctx.fillStyle = me() === 1 ? col2 : col1; ctx.fillRect(tx + 3, geo.top + 4 + k * (H * 0.026), tw - 6, H * 0.022); }
+    for (k = 0; k < S0.off[me()]; k++) { ctx.fillStyle = me() === 1 ? col1 : col2; ctx.fillRect(tx + 3, geo.bot - 4 - (k + 1) * (H * 0.026), tw - 6, H * 0.022); }
+    for (k = 0; k < S0.off[3 - me()]; k++) { ctx.fillStyle = me() === 1 ? col2 : col1; ctx.fillRect(tx + 3, geo.top + 4 + k * (H * 0.026), tw - 6, H * 0.022); }
+    if (fly) { checker(fly.x, fly.y, r, fly.p === 1 ? col1 : col2); }
     // Würfel
     if (dice.length) {
       var ds = geo.cw * 0.9, dx = (geo.midR + geo.R) / 2 - ds - 4, dy = H / 2 - ds / 2;
@@ -373,14 +400,15 @@
     }
     if (hit < 0) { return; }
     if (sel >= 0) {
-      for (k = 0; k < ms.length; k++) { if (ms[k][0] === sel && ms[k][1] === hit) { doMove(ms[k]); if (!over) { render(); } return; } }
+      for (k = 0; k < ms.length; k++) { if (ms[k][0] === sel && ms[k][1] === hit) { doMove(ms[k]); return; } }
     }
     var can = false; for (k = 0; k < ms.length; k++) { if (ms[k][0] === hit) { can = true; } }
     sel = can ? hit : -1;
     // nur ein Ziel: gleich ziehen
-    if (can) { var tg = ms.filter(function (m) { return m[0] === hit; }); var uniq = {}; tg.forEach(function (m) { uniq[m[1]] = m; }); var keys = Object.keys(uniq); if (keys.length === 1) { doMove(uniq[keys[0]]); } }
+    if (can) { var tg = ms.filter(function (m) { return m[0] === hit; }); var uniq = {}; tg.forEach(function (m) { uniq[m[1]] = m; }); var keys = Object.keys(uniq); if (keys.length === 1) { doMove(uniq[keys[0]]); return; } }
     render();
   };
+  WS.shake({ can: function () { return !!S && !locked() && phase === "roll"; }, roll: function () { $("#bgRoll").onclick(); }, after: [$("#bgRoll").parentNode] });
   $("#bgRoll").onclick = function () {
     if (locked() || phase !== "roll") { return; }
     if (mode === "online") { if (!waiting) { waiting = true; MP.roll(); } return; }
@@ -394,7 +422,7 @@
 
   /* für automatische Tests */
   w.__bg = { s: function () { return JSON.stringify([S.b, S.bar, S.off, turn]); }, moves: function () { return locked() ? [] : nextMoves(); },
-    play: function (i) { var ms = nextMoves(); if (!locked() && ms[i]) { doMove(ms[i]); if (!over) { render(); } } } };
+    play: function (i) { var ms = nextMoves(); if (!locked() && ms[i]) { doMove(ms[i]); } } };
 
   MP.init({
     game: "backgammon", title: "Backgammon", el: $("#mp"),
