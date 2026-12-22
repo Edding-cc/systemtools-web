@@ -12,11 +12,13 @@
      ui.accent  Akzentfarbe als #RRGGBB (fehlt = Navy #1F3A5F)
      ui.theme   system | light | dark (Holo ist immer dunkel)
      ui.oled    "1" = reines Schwarz im dunklen Neutral-Design
+     ui.breit   Seiten mit voller Breite (Kopie der Liste aus der Verwaltung, siehe unten „Seitenbreite“)
    Eingestellt wird das auf der edding-Startseite (UI.palette). Zusätzlich steht das Design im Cookie "design",
    damit der Server die passende Startseite schickt.
 
    Ergebnis:
-     <html> bekommt d-holo|d-neutral|d-metro, dev-desktop|dev-mobile|dev-legacy, ui-dark|ui-light.
+     <html> bekommt d-holo|d-neutral|d-metro, dev-desktop|dev-mobile|dev-legacy, ui-dark|ui-light,
+     dazu „breit“, wenn die Seite laut Verwaltung die ganze Bildschirmbreite nutzt.
      UI.c      berechnete Farben des aktiven Designs (bg, sf, sf2, tx, mu, bd, ac, onac, acs, link, ok, err, dark)
      UI.h      Holo-Farben, im Farbton der Akzentfarbe gedreht (hc Cyan, hp Pink, hg Gold, hv Violett, hi Tinte …)
      CSS-Variablen --ui-* und --h-* (nur neue Browser), UI.css(fn) für Regeln, die auch der IE11 braucht. */
@@ -215,6 +217,50 @@
      Auf GitHub Pages oder githack gibt es keine Startseite und keine Ranglisten-Schnittstelle. */
   var onServer = /^https?:$/.test(w.location.protocol) &&
     !/(github\.io|githack\.com|githubusercontent\.com|jsdelivr\.net)$/i.test(w.location.hostname);
+
+  /* ---------- Seitenbreite (Verwaltung → Seitenbreite) ----------
+     Breite Seiten bekommen die Klasse „breit“ am <html>, die Regeln dazu stehen in site.css, style.css und designs.css.
+     Seiten aus PHP bringen data-breite="1" oder "0" mit. Alle anderen fragen /api/inhalte.php?breite=1 und merken sich die Liste
+     in ui.breit, damit beim nächsten Aufruf nichts springt. Ohne eigenen Server (GitHub Pages) bleibt alles schmal. */
+  function pageId() {
+    var p, m;
+    try { p = decodeURIComponent(w.location.pathname).replace(/index\.html$/, ""); } catch (e) { return ""; }
+    if (p === "/" || /^\/start\/[a-z]+\.html$/.test(p)) { return "start"; }
+    if ((m = /^\/(ranglisten|statistik|impressum)\/$/.exec(p))) { return m[1]; }
+    if ((m = /^\/Datenschutzerklaerungen\/([^\/]*)$/.exec(p))) { return "ds:" + (m[1] || "index.html"); }
+    if ((m = /^\/(?:systemtools-web|WP-web\.apps)\/(.*)$/.exec(p))) {
+      if (!m[1]) { return "apps"; }
+      if (m[1] === "einstellungen/") { return "einstellungen"; }
+      if ((m = /^(app|tool)s\/([^\/]+)\/$/.exec(m[1]))) { return m[1] + ":" + m[2]; }
+    }
+    return "";
+  }
+  function setWide(on) {
+    var was = /(^|\s)breit(\s|$)/.test(root.className), e;
+    if (was === on) { return; }
+    root.className = on ? root.className + " breit" : root.className.replace(/(^|\s)breit(?=\s|$)/g, "");
+    if (!d.body) { return; }
+    /* Seite steht schon: Spielfelder neu ausmessen lassen */
+    try { e = d.createEvent("Event"); e.initEvent("resize", false, false); w.dispatchEvent(e); } catch (x) {}
+  }
+  (function () {
+    var fix = root.getAttribute("data-breite"), id = pageId(), x;
+    if (fix !== null) { setWide(fix === "1"); return; }
+    if (!onServer || !id) { return; }
+    function use(s) { setWide(("|" + (s || "") + "|").indexOf("|" + id + "|") >= 0); }
+    use(ls("ui.breit"));
+    try {
+      x = new XMLHttpRequest();
+      x.open("GET", "/api/inhalte.php?breite=1&_=" + new Date().getTime(), true);
+      x.onreadystatechange = function () {
+        var r = null;
+        if (x.readyState !== 4 || x.status !== 200) { return; }
+        try { r = JSON.parse(x.responseText).breit.join("|"); } catch (e) { return; }
+        ls("ui.breit", r || null); use(r);
+      };
+      x.send();
+    } catch (e) {}
+  })();
 
   /* Seiten, die es je Design als eigene Datei gibt (Startseite), tragen data-page-design.
      Passt es nicht, einmal neu laden: der Server liefert dann anhand des Cookies die richtige Fassung. */

@@ -175,7 +175,7 @@ const TOOLS = [
   { id: "memory", group: "Spiele", dir: "apps", icon: "memory", title: "Memory", desc: "Paare finden, allein oder zu zweit" },
   { id: "schiebepuzzle", group: "Spiele", dir: "apps", icon: "schiebepuzzle", title: "Schiebepuzzle", desc: "Zahlen in die richtige Reihenfolge schieben" },
   { id: "tictactoe", group: "Spiele", dir: "apps", icon: "tictactoe", title: "Tic-Tac-Toe", desc: "Gegen Gerät, Zufall oder Freund – auch online" },
-  { id: "vierreihe", group: "Spiele", dir: "apps", icon: "vierreihe", title: "Vier in einer Reihe", desc: "Steine einwerfen – gegen Gerät, Zufall oder Freund" },
+  { id: "vierreihe", group: "Spiele", dir: "apps", icon: "vierreihe", title: "4 Gewinnt", desc: "Steine einwerfen – gegen Gerät, Zufall oder Freund" },
   { id: "reversi", group: "Spiele", dir: "apps", icon: "reversi", title: "Reversi", desc: "Steine einschließen und umdrehen – gegen Gerät, Zufall oder Freund" },
   { id: "werwolf", group: "Spiele", dir: "apps", icon: "werwolf", title: "Werwolf", desc: "Das Dorf gegen die Werwölfe – online, am Tisch oder als Spielleiter-Hilfe" },
   { id: "ultimate", group: "Spiele", dir: "apps", icon: "ultimate", title: "Ultimate Tic-Tac-Toe", desc: "Neun Felder in einem – gegen Gerät, Zufall oder Freund" },
@@ -655,9 +655,13 @@ function availHeight(board) {
   return Math.max(120, vh - other - 4);
 }
 // Breite eines Spielfelds mit Seitenverhältnis aspect (Höhe/Breite); im Vollbild zusätzlich höhenbegrenzt
-function fitWidth(maxW, aspect, board) {
+function fitWidth(maxW, aspect, board, minW) {
   const W = Math.min(contentWidth(), maxW || 1e5);
-  return fsOn && board ? Math.max(160, Math.min(W, Math.floor(availHeight(board) / aspect))) : W;
+  if (board && (fsOn || (W > 728 && document.documentElement.classList.contains("breit")))) {
+    // Breite Seite (Verwaltung → Seitenbreite): nicht höher als das Fenster, aber nie kleiner als minW (sonst: als bei normaler Breite)
+    return Math.max(fsOn ? 160 : minW || 728, Math.min(W, Math.floor(availHeight(board) / aspect)));
+  }
+  return W;
 }
 // Spielfelder mit data-fit="Höhe/Breite" werden im Vollbild in der Breite so begrenzt, dass sie in die Fensterhöhe passen
 function fitBoards() {
