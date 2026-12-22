@@ -375,6 +375,8 @@
   }
   function render() {
     var W = fitWidth(480, 1, boardEl), cs = Math.floor(W / 8), h = "", r, f, i, p, cls, chk = inCheck(pos) ? kingSq(pos.b, pos.s) : -1;
+    // Zu zweit am gleichen Gerät: Figuren der Seite, die gerade oben sitzt, stehen kopfüber (folgt „Brett drehen“)
+    var top = mode === "local" ? (flip ? "w" : "b") : "";
     for (r = 0; r < 8; r++) {
       for (f = 0; f < 8; f++) {
         i = flip ? (7 - r) * 8 + (7 - f) : r * 8 + f;
@@ -384,7 +386,7 @@
         if (i === sel) { cls += " se"; }
         if (i === chk) { cls += " ck"; }
         h += '<div class="' + cls + '" data-i="' + i + '" style="width:' + cs + "px;height:" + cs + "px;line-height:" + cs + "px;font-size:" + Math.round(cs * 0.78) + 'px">';
-        if (p) { h += '<span class="pc ' + (white(p) ? "W" : "B") + '">' + GLYPH[p.toLowerCase()] + "︎</span>"; }
+        if (p) { h += '<span class="pc ' + (white(p) ? "W" : "B") + (colorOf(p) === top ? " ud" : "") + '">' + GLYPH[p.toLowerCase()] + "︎</span>"; }
         if (targets.indexOf(i) >= 0) { h += '<i class="' + (p || (last && false) ? "cap" : "dot") + '"></i>'; }
         if (f === 0) { h += '<b class="rk">' + (8 - (i - i % 8) / 8) + "</b>"; }
         if (r === 7) { h += '<b class="fl">' + "abcdefgh".charAt(i % 8) + "</b>"; }
