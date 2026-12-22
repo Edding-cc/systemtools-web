@@ -9,7 +9,7 @@
        game: "tictactoe", title: "Tic-Tac-Toe", el: document.getElementById("mp"),
        levels: [["easy", "Leicht"], ["hard", "Unschlagbar"]], level: "hard",
        start: function (cfg) {},   // neues Spiel. cfg.mode: "cpu" (cfg.level) | "local" | "online"
-                                   // online: cfg.me (0/1), cfg.first (wer beginnt), cfg.names, cfg.moves (bisherige Züge [{p, d}])
+                                   // online: cfg.me (0/1), cfg.first (wer beginnt), cfg.names, cfg.moves (bisherige Züge [{p, d}]), cfg.emo (Ludo: Emojis)
        remote: function (d) {},    // Zug des Gegners (online)
        own: function (d) {},       // optional: eigener Zug, wie ihn der Server bestätigt hat (Schiffe: mit Ergebnis)
        state: function (st) {}     // optional: jeder neue Stand vom Server (z. B. st.ready bei Schiffe versenken)
@@ -440,7 +440,7 @@
         return;
       }
       seq = r.seq; delivered = r.moves.length; o.active = "online"; ended = false;
-      o.start({ mode: "online", me: r.me, first: r.first, names: r.names, moves: r.moves, kind: r.kind, seats: r.seats, bots: r.bots, group: r.group, room: r.room });
+      o.start({ mode: "online", me: r.me, first: r.first, names: r.names, moves: r.moves, kind: r.kind, seats: r.seats, bots: r.bots, group: r.group, room: r.room, emo: r.emo });
     } else if (o.move) {
       deliver(r);
     } else {

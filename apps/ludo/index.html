@@ -29,7 +29,7 @@
 #luBoard{position:relative;margin:0 auto 10px;border-radius:14px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .lu-f{position:absolute;box-sizing:border-box;border:2px solid;border-radius:50%}
 .lu-f.home{background:transparent;border-style:dashed}
-.lu-pc{position:absolute;border-radius:50%;text-align:center;color:#fff;font-weight:700;box-shadow:0 2px 4px rgba(0,0,0,.4);transition:left .25s,top .25s;z-index:2}
+.lu-pc{position:absolute;border-radius:50%;text-align:center;color:#fff;font-weight:700;box-shadow:0 2px 4px rgba(0,0,0,.4);font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Segoe UI Symbol",sans-serif;z-index:2}
 .lu-pc.can{cursor:pointer;animation:luP 1s infinite}.lu-pc.lm{outline:2px solid rgba(255,255,255,.8)}
 @keyframes luP{50%{transform:scale(1.15)}}
 .lu-die{position:absolute;text-align:center;border-radius:8px;font-family:"Segoe UI Symbol","Noto Sans Symbols2","DejaVu Sans",sans-serif;cursor:default;z-index:1}
@@ -39,6 +39,7 @@
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
 <script src="../../assets/mehrspieler.js"></script>
+<script src="../../assets/wuerfelspiel.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -51,11 +52,12 @@
 <main class="wrap" id="app">
   <div id="mp"></div>
   <p class="msg center" id="luMsg" role="status" style="min-height:1.5em;margin:0 0 8px;font-weight:600;text-align:center"></p>
+  <p class="muted center" id="luPlaces" style="font-size:14px;margin:0 0 8px;text-align:center"></p>
   <div id="luBoard" aria-label="Spielbrett"></div>
   <div class="lu-row" id="luCountRow"><label for="luCount" id="luCountLbl">Gegner</label><select id="luCount"></select></div>
   <div class="ctl c2"><button id="luRoll" class="ac">Würfeln</button><button id="luNew">Neues Spiel</button></div>
   <p class="muted center" style="font-size:14px;text-align:center" id="luWins"></p>
-  <p class="muted help" style="font-size:14px">Würfeln (Taste, Würfel in der Mitte oder Leertaste), dann eine leuchtende Figur antippen. Mit einer 6 kommt eine Figur aufs Startfeld und du würfelst noch einmal. Ohne Figur auf dem Feld hast du drei Versuche. Nach deinem Zug tippst du auf „Würfel weitergeben“, erst dann ist der Nächste dran. Wer auf einer gegnerischen Figur landet, schickt sie zurück. Im Haus wird nicht übersprungen. Wer zuerst alle vier Figuren im Haus hat, gewinnt.</p>
+  <p class="muted help" style="font-size:14px">Würfeln (Taste, Würfel in der Mitte oder Leertaste), dann eine leuchtende Figur antippen. Mit einer 6 kommt eine Figur aufs Startfeld und du würfelst noch einmal. Ohne Figur auf dem Feld hast du drei Versuche. Nach deinem Zug tippst du auf „Würfel weitergeben“, erst dann ist der Nächste dran. Wer auf einer gegnerischen Figur landet, schickt sie zurück. Im Haus wird nicht übersprungen. Wer zuerst alle vier Figuren im Haus hat, gewinnt. Zu dritt oder viert spielen die anderen um die nächsten Plätze weiter. Hat dein Gerät einen Bewegungssensor, kannst du auch durch kräftiges Schütteln würfeln.</p>
 </main>
 <script src="ludo.js"></script>
 </body>
