@@ -29,7 +29,14 @@
    Lebenszeichen (Wunsch vom 17.12.2026): Jede Abfrage meldet „ich bin da“ (sichtbar jede Sekunde, im Hintergrund alle 5 s, dann mit
    bg=1). Beim Wechsel in eine andere App/einen anderen Tab geht sofort eine Meldung bg=1 raus, beim Schließen der Seite bg=0.
    Ohne Lebenszeichen seit 7 s (nach bg=1: 30 s) darf der Gegner die Partie beenden: er verliert nichts, wer weg ist, verliert Elo.
-   Nach 60 s kann er wie bisher stattdessen den Sieg einfordern. Runden mit mehr als zwei Spielern bleiben wie bisher. */
+   Nach 60 s kann er wie bisher stattdessen den Sieg einfordern. Runden mit mehr als zwei Spielern bleiben wie bisher.
+
+   Chat (Wunsch vom 22.12.2026): in jeder Online-Runde ab Spielstart, von jedem pro Spiel einzuschalten (Browser-Speicher
+   mp.<spiel>.chat, anfangs aus). Wer ihn aus hat, liest und schreibt nicht, auch nicht nachträglich; die anderen sehen das.
+   Nachrichten werden nirgends gespeichert: der Server hält sie nur bis zum Abholen (höchstens 60 s) im Arbeitsspeicher, hier stehen
+   sie nur in der geöffneten Seite. Bei einer Revanche bleiben sie stehen. Vollbild-Spiele (onlineduell.js) nutzen
+     MP.chat.mount(el)  Chat-Feld in el zeigen (null: zurück unter die Spielernamen)
+     MP.chat.show(an)   auf-/zuklappen;  MP.chat.unread() Zahl ungelesener;  MP.chat.on(fn) fn() bei jeder Änderung */
 (function (w, d) {
   "use strict";
   var API = "/api/mp.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net";
@@ -105,11 +112,20 @@
     ".mp-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}" +
     ".mp-res{font-size:20px;font-weight:700;margin:0 0 4px}.mp-err{font-size:14px;margin:2px 0}.mp-err:empty{display:none}" +
     ".mp-opt>span{display:block;font-size:13px;opacity:.75;margin:6px 0 4px}.mp-list{list-style:none;margin:8px 0;padding:0}.mp-list li{padding:6px 10px;margin:0 0 4px;border-radius:10px;border:1px solid rgba(128,128,128,.25)}" +
-    ".mp-list li.mp-free{opacity:.55;font-style:italic}.mp-plist li.on{font-weight:700;border-color:currentColor}";
+    ".mp-list li.mp-free{opacity:.55;font-style:italic}.mp-plist li.on{font-weight:700;border-color:currentColor}" +
+    ".mp-chat{margin:0 0 10px;border:1px solid rgba(128,128,128,.3);border-radius:12px;text-align:left}" +
+    ".mp-ctog{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;width:100%;min-height:44px;padding:6px 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}" +
+    ".mp-cst{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0 8px;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".mp-cnum{font-style:normal;font-size:13px;font-weight:700;min-width:20px;line-height:20px;padding:0 6px;margin-left:8px;border-radius:10px;text-align:center;box-sizing:border-box}" +
+    ".mp-car{width:8px;height:8px;margin:-4px 4px 0 0;border:solid currentColor;border-width:0 2px 2px 0;-ms-transform:rotate(45deg);transform:rotate(45deg)}.mp-chat.open .mp-car{margin-top:4px;-ms-transform:rotate(225deg);transform:rotate(225deg)}" +
+    ".mp-chat.open .mp-cst{opacity:0}.mp-cbody{padding:0 12px 6px}.mp-cinfo:empty{display:none}.mp-clist{height:150px;overflow:auto;-webkit-overflow-scrolling:touch;font-size:15px;line-height:1.35;margin:0 0 8px;padding:6px 8px;border-radius:8px;background:rgba(128,128,128,.12)}" +
+    ".mp-clist div{padding:3px 0;word-wrap:break-word;overflow-wrap:break-word}.mp-clist b{margin-right:6px}.mp-clist .me b{opacity:.7}.mp-clist small{display:block;font-size:12px;opacity:.75}" +
+    ".mp-crow{display:-ms-flexbox;display:flex;margin:0 0 8px}.mp-crow .mp-cin{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;width:auto;margin:0 6px 0 0;font-size:16px}.mp-crow .btn{margin:0;padding:8px 14px}" +
+    ".mp-chat.full{border:0;margin:0}.mp-chat.full .mp-ctog{display:none}.mp-chat.full .mp-cbody{padding:0}";
   function colors(c) {
     return "html.d-metro .mp-on,html.d-metro .mp-on:active{background:" + c.ac + ";border-color:" + c.ac + ";color:" + c.onac + "}" +
       ".mp-vs .on{background:" + c.acs + "}.mp-dot.ok{background:" + c.ok + ";box-shadow:0 0 8px 1px " + c.ok + "}.mp-dot.away{background:" + c.err + ";box-shadow:0 0 8px 1px " + c.err + "}.mp-err{color:" + c.err + "}" +
-      ".mp-up{color:" + c.ok + "}.mp-down{color:" + c.err + "}.mp-code{color:" + c.link + "}";
+      ".mp-cnum{background:" + c.ac + ";color:" + c.onac + "}.mp-up{color:" + c.ok + "}.mp-down{color:" + c.err + "}.mp-code{color:" + c.link + "}";
   }
   function ensureCss() {
     if (d.getElementById("mpcss")) { return; }
@@ -220,8 +236,151 @@
     });
   }
 
+  /* ---------- Chat ---------- */
+  var ch = { el: null, host: null, room: 0, id: 0, list: [], on: null, open: false, unread: 0, fn: null, wait: false };
+  function chatOn() { return ls("mp." + o.game + ".chat") === "1"; }
+  function chatDetach() { if (ch.el && ch.el.parentNode) { ch.el.parentNode.removeChild(ch.el); } }
+  function chatReset(id) { chatDetach(); ch.el = null; ch.room = id; ch.id = 0; ch.list = []; ch.on = null; ch.open = false; ch.unread = 0; ch.wait = false; }
+  function chatParams(p) { p.chaton = chatOn() ? 1 : 0; p.chat = ch.id; return p; }
+  /* die anderen Menschen der Runde (Sitze) */
+  function chatOthers() {
+    var a = [], i;
+    if (st) { for (i = 0; i < st.names.length; i++) { if (i !== st.me && st.names[i] != null && !(st.bots && st.bots[i])) { a.push(i); } } }
+    return a;
+  }
+  function chatNames(seats) {
+    var a = [], i;
+    for (i = 0; i < seats.length; i++) { a.push(esc(st.names[seats[i]] || "?")); }
+    return a.length > 1 ? a.slice(0, -1).join(", ") + " und " + a[a.length - 1] : a[0] || "";
+  }
+  function chatStop(e) { e = e || w.event; if (e.stopPropagation) { e.stopPropagation(); } return e; }   // Tasten der Spiele (Leertaste = würfeln) nicht auslösen
+  function chatBuild() {
+    var e = d.createElement("div"); e.className = "mp-chat";
+    e.innerHTML = '<button type="button" class="mp-ctog" aria-expanded="false"><b>Chat</b><i class="mp-cnum" style="display:none"></i><span class="mp-cst"></span><i class="mp-car" aria-hidden="true"></i></button>' +
+      '<div class="mp-cbody" style="display:none"><p class="mp-note mp-cinfo"></p>' +
+      '<div class="mp-con"><div class="mp-clist" role="log" aria-live="polite" tabindex="0" aria-label="Nachrichten"></div>' +
+      '<div class="mp-crow"><input type="text" class="mp-cin" maxlength="300" autocomplete="off" placeholder="Nachricht" aria-label="Nachricht"><button type="button" class="btn mp-csend">Senden</button></div>' +
+      '<p class="mp-err mp-cerr" role="status"></p></div>' +
+      '<div class="mp-sub"><button type="button" class="btn tonal mp-csw"></button></div></div>';
+    ch.el = e;
+    cq(".mp-ctog").onclick = function () { chatShow(!ch.open); };
+    cq(".mp-csw").onclick = function () {
+      var an = !chatOn();
+      ls("mp." + o.game + ".chat", an ? "1" : null);
+      if (!an) { ch.list = []; ch.unread = 0; cq(".mp-cin").value = ""; }
+      chatDraw(); chatLayout();
+      if (!busy) { poll(); }                       // Schalter sofort melden
+      if (an) { try { cq(".mp-cin").focus(); } catch (x) {} }
+    };
+    cq(".mp-csend").onclick = chatSend;
+    var i = cq(".mp-cin");
+    i.onkeydown = function (ev) { ev = chatStop(ev); if (ev.keyCode === 13) { if (ev.preventDefault) { ev.preventDefault(); } chatSend(); } };
+    i.onkeyup = i.onkeypress = function (ev) { chatStop(ev); };
+  }
+  function cq(sel) { return ch.el.querySelector(sel); }
+  function chatLayout() {   // Spielfelder im Vollbild neu einpassen
+    try { var ev = d.createEvent("Event"); ev.initEvent("resize", true, false); w.dispatchEvent(ev); } catch (e) {}
+  }
+  function chatShow(an) {
+    ch.open = an; if (an) { ch.unread = 0; }
+    chatDraw(); chatLayout();
+    if (an && ch.el) { chatBottom(); }
+  }
+  function chatBottom() { var l = cq(".mp-clist"); l.scrollTop = l.scrollHeight; }
+  /* Feld in die Karte unter die Spielernamen setzen (oder in das Vollbild-Spiel) und Beschriftungen auffrischen */
+  function chatPlace() {
+    var slot = ch.host || q("#mpSlot"), others = chatOthers();
+    if (!slot) { return; }
+    if (!ch.el) { chatBuild(); }
+    if (ch.el.parentNode !== slot) { chatDetach(); slot.appendChild(ch.el); chatBottom(); }
+    ch.el.style.display = others.length && ch.on ? "" : "none";   // ch.on fehlt: Server ohne Chat (Update noch nicht eingespielt)
+    chatDraw();
+  }
+  function setHtml(e, h) { if (e._h !== h) { e._h = h; e.innerHTML = h; } }
+  function chatDraw() {
+    if (!ch.el || !st) { return; }
+    var an = chatOn(), off = [], onn = [], others = chatOthers(), i, h = "", m, s, l;
+    for (i = 0; i < others.length; i++) { if (ch.on && ch.on.indexOf(others[i]) >= 0) { onn.push(others[i]); } else if (ch.on) { off.push(others[i]); } }
+    s = (off.length ? chatNames(off) + (off.length > 1 ? " haben" : " hat") + " den Chat aus" : "");
+    var t = onn.length ? chatNames(onn) + (onn.length > 1 ? " haben" : " hat") + " den Chat an" : "";
+    setHtml(cq(".mp-cst"), an ? (s || t) : "bei dir aus" + (t ? " · " + t : ""));
+    cq(".mp-ctog").setAttribute("aria-expanded", ch.open ? "true" : "false");
+    ch.el.className = "mp-chat" + (ch.open ? " open" : "") + (ch.host ? " full" : "");
+    cq(".mp-cbody").style.display = ch.open ? "" : "none";
+    cq(".mp-cnum").style.display = ch.unread ? "" : "none"; setHtml(cq(".mp-cnum"), String(ch.unread));
+    setHtml(cq(".mp-cinfo"), an ? (s ? s + " und " + (off.length > 1 ? "bekommen" : "bekommt") + " deine Nachrichten nicht, auch nicht später." : t ? t + "." : "") :
+      "Solange der Chat bei dir aus ist, kannst du weder lesen noch schreiben." + (s || t ? " " + [t, s].join(t && s ? ", " : "") + "." : ""));
+    cq(".mp-con").style.display = an ? "" : "none";
+    setHtml(cq(".mp-csw"), an ? "Chat ausschalten" : "Chat für " + esc(o.title || "dieses Spiel") + " einschalten");
+    cq(".mp-csw").className = "btn mp-csw " + (an ? "text" : "tonal");
+    for (i = 0; i < ch.list.length; i++) {
+      m = ch.list[i];
+      h += '<div class="' + (m.me ? "me" : "") + '"><b>' + m.name + "</b>" + esc(m.x) + (m.miss && m.miss.length ? "<small>" + m.missName + (m.miss.length > 1 ? " haben" : " hat") + " das nicht bekommen</small>" : "") + "</div>";
+    }
+    l = cq(".mp-clist");
+    if (l._h !== (h || "-")) {
+      var end = l.scrollTop + l.clientHeight >= l.scrollHeight - 30;
+      l._h = h || "-"; l.innerHTML = h || '<p class="mp-note">Noch keine Nachrichten. Sie werden nicht gespeichert und sind nach dem Neuladen der Seite weg.</p>';
+      if (end) { chatBottom(); }
+    }
+    if (ch.fn) { ch.fn(); }
+  }
+  function chatMiss(m, seats) {
+    for (var i = 0; i < seats.length; i++) { if (m.miss.indexOf(seats[i]) < 0) { m.miss.push(seats[i]); } }
+    m.missName = chatNames(m.miss);
+  }
+  /* Chat-Teil einer Server-Antwort */
+  function chatTake(r) {
+    var c = r.chat;
+    if (!c || r.status === "waiting") { return; }
+    var i, k, neu = 0;
+    ch.on = c.on;
+    for (i = 0; i < c.m.length; i++) {
+      if (c.m[i].id <= ch.id) { continue; }
+      ch.id = c.m[i].id;
+      if (!chatOn()) { continue; }
+      ch.list.push({ id: c.m[i].id, name: esc(r.names[c.m[i].s] || "?"), x: c.m[i].x }); neu++;
+    }
+    for (i = 0; i < c.lost.length; i++) { for (k = 0; k < ch.list.length; k++) { if (ch.list[k].me && ch.list[k].id === c.lost[i].id) { chatMiss(ch.list[k], c.lost[i].to); } } }
+    if (ch.list.length > 200) { ch.list = ch.list.slice(-200); }
+    if (neu) {
+      if (!ch.open) { ch.unread += neu; }
+      try { if (typeof SND !== "undefined") { SND.play("plop"); } } catch (e) {}
+    }
+    chatDraw();
+  }
+  function chatSend() {
+    var i = cq(".mp-cin"), t = String(i.value || "").replace(/^\s+|\s+$/g, ""), my = room;
+    if (!t || ch.wait || !room) { return; }
+    ch.wait = true; cq(".mp-csend").disabled = true; setHtml(cq(".mp-cerr"), "");
+    post(API, chatParams({ a: "chat", room: room, since: 999999, txt: t }), function (e, r) {
+      ch.wait = false;
+      if (!ch.el) { return; }
+      cq(".mp-csend").disabled = false;
+      if (e) { setHtml(cq(".mp-cerr"), esc(e)); return; }
+      if (ch.room !== my && ch.room !== r.next) { return; }      // inzwischen in einer anderen Runde
+      if (String(i.value || "").replace(/^\s+|\s+$/g, "") === t) { i.value = ""; }
+      var m = { id: r.sent.id, name: "Du", x: r.sent.x, me: true, miss: [] }, o2 = chatOthers(), k, miss = [];
+      for (k = 0; k < o2.length; k++) { if (r.sent.to.indexOf(o2[k]) < 0) { miss.push(o2[k]); } }
+      chatMiss(m, miss);
+      chatTake(r);
+      ch.list.push(m); chatDraw(); chatBottom();
+    });
+  }
+  /* Karte des laufenden Spiels: Kopf und Rest werden bei jeder Abfrage neu geschrieben, das Chat-Feld dazwischen bleibt stehen
+     (sonst verlöre man beim Tippen jede Sekunde den Cursor) */
+  function drawCard(head, rest) {
+    if (!q("#mpSlot")) {
+      if (!ch.host) { chatDetach(); }
+      box.innerHTML = '<div class="card mp-card"><div id="mpHead"></div><div id="mpSlot"></div><div id="mpRest"></div></div>';
+    }
+    q("#mpHead").innerHTML = head; q("#mpRest").innerHTML = rest;
+    chatPlace();
+  }
+
   /* ---------- Online: Raum anlegen, beitreten, suchen ---------- */
-  function enter(id) {
+  function enter(id, same) {
+    if (same) { ch.room = id; } else if (id !== ch.room) { chatReset(id); }
     room = id; seq = 0; st = null; ended = false; sent = 0; delivered = 0;
     ss("mp." + o.game + ".room", String(id));
     poll();
@@ -252,13 +411,14 @@
     if (!room || busy) { timer = setTimeout(poll, 500); return; }
     busy = true;
     var since = o.move ? delivered : seq;
-    post(API, { a: "state", room: room, since: since, bg: hiddenNow() ? 1 : 0 }, function (e, r, status) {
+    post(API, chatParams({ a: "state", room: room, since: since, bg: hiddenNow() ? 1 : 0 }), function (e, r, status) {
       busy = false;
       r && (r._since = since);
       if (e) {
         if (status === 404 || status === 403) { leave(); drawPick(e); return; }
         timer = setTimeout(poll, 3000); return;
       }
+      chatTake(r);
       update(r);
       if (room) { timer = setTimeout(poll, hiddenNow() ? 5000 : (st && st.status === "done" && !(st.rematch[st.me]) ? 3000 : 1000)); }
     });
@@ -288,7 +448,7 @@
       seq = Math.max(seq, r.seq);
     }
     if (o.state) { o.state(r); }
-    if (r.next && r.next !== r.room) { enter(r.next); return; }   // Revanche angenommen
+    if (r.next && r.next !== r.room) { enter(r.next, true); return; }   // Revanche angenommen
     drawGame();
   }
 
@@ -386,13 +546,13 @@
 
   /* ---------- Ansicht: laufendes / beendetes Spiel ---------- */
   function drawGroup() {
-    var done = st.status === "done", h = '<ul class="mp-list mp-plist">', i, away = false;
+    var done = st.status === "done", h = '<ul class="mp-list mp-plist">', head, i, away = false;
     for (i = 0; i < st.seats; i++) {
       h += '<li class="' + (st.turn === i && !done ? "on" : "") + '">' + (st.bots[i] ? "" : '<span class="mp-dot ' + (i !== st.me && st.aways[i] != null && st.aways[i] > 15 ? "away" : "ok") + '"></span>') +
         seatName(i) + (i === st.me ? " – du" : "") + "</li>";
       if (!st.bots[i] && i !== st.me && st.aways[i] != null && st.aways[i] > 60) { away = true; }
     }
-    h += "</ul>";
+    head = h + "</ul>"; h = "";
     if (!done) {
       h += '<p class="mp-note">' + (st.turn === st.me ? "Du bist dran." : seatName(st.turn) + " ist dran …") + "</p>";
       if (away) { h += '<p class="mp-err">Jemand ist seit über einer Minute weg.</p><div class="mp-sub"><button type="button" class="btn" id="mpClaim">Computer übernimmt</button></div>'; }
@@ -402,7 +562,7 @@
       if (st.reason === "abbruch") { res = "Runde abgebrochen"; }
       h += '<p class="mp-res">' + res + '</p><div class="mp-sub"><button type="button" class="btn" id="mpNew">Neue Runde</button></div>';
     }
-    box.innerHTML = '<div class="card mp-card">' + h + '<p class="mp-err" id="mpErr"></p></div>';
+    drawCard(head, h + '<p class="mp-err" id="mpErr"></p>');
     view = "game";
     on("#mpResign", function () { if (w.confirm("Runde verlassen? Der Computer spielt für dich weiter.")) { post(API, { a: "resign", room: room }, function () { leave(); drawPick(); startLocal("cpu"); }); } });
     on("#mpClaim", function () { post(API, { a: "timeout", room: room }, function (e, r) { if (r) { r._since = delivered; st = r; deliver(r); drawGroup(); if (o.state) { o.state(r); } } }); });
@@ -410,10 +570,11 @@
   }
   function drawGame() {
     if (st.group) { drawGroup(); return; }
-    var me = st.me, op = 1 - me, done = st.status === "done", h, res = "", turnMe = st.turn === me && !done && st.phase !== "setup" && !o.simul;
+    var me = st.me, op = 1 - me, done = st.status === "done", h, head, res = "", turnMe = st.turn === me && !done && st.phase !== "setup" && !o.simul;
     var name = function (s) { return esc(st.names[s] || "?") + "</b><span>" + (st.elo[s] != null ? st.elo[s] + " Elo" : "") + "</span>"; };
-    h = '<div class="mp-vs"><div class="' + (turnMe ? "on" : "") + '"><b>' + name(me) + '</div><i>gegen</i><div class="' + (!turnMe && !done ? "on" : "") + '">' +
+    head = '<div class="mp-vs"><div class="' + (turnMe ? "on" : "") + '"><b>' + name(me) + '</div><i>gegen</i><div class="' + (!turnMe && !done ? "on" : "") + '">' +
       '<b><span class="mp-dot ' + (st.away != null && st.away > AWAY ? "away" : "ok") + '"></span>' + name(op) + "</div></div>";
+    h = "";
     if (!done) {
       h += '<p class="mp-note">' + (o.simul ? "Ihr spielt gleichzeitig, jeder auf seinem Gerät." : st.phase === "setup" ? (st.ready[me] ? "Warte, bis " + esc(st.names[op]) + " die Schiffe gesetzt hat …" : "Setze deine Schiffe.") :
         turnMe ? "Du bist dran." : esc(st.names[op]) + " ist dran …") + "</p>";
@@ -443,7 +604,7 @@
         '<button type="button" class="btn tonal" id="mpNew">Neues Spiel</button></div>';
     }
     h += '<p class="mp-err" id="mpErr"></p>';
-    box.innerHTML = '<div class="card mp-card">' + h + "</div>";
+    drawCard(head, h);
     view = "game";
     on("#mpResign", function () { if (w.confirm("Wirklich aufgeben?")) { post(API, { a: "resign", room: room }, function (e, r) { if (r) { update(r); } }); } });
     on("#mpClaim", claim);
@@ -472,7 +633,7 @@
   function quit() { post(API, { a: "quit", room: room }, function (e, r) { if (r) { update(r); } }); }
 
   function leave() {
-    clearTimeout(timer); room = 0; st = null; o.active = o.active === "online" ? null : o.active;
+    clearTimeout(timer); chatDetach(); room = 0; st = null; o.active = o.active === "online" ? null : o.active;
     ss("mp." + o.game + ".room", null);
   }
 
@@ -555,6 +716,12 @@
     first: function () { return st ? st.first : 0; },
     origin: function () { return st ? (st.origin != null ? st.origin : st.first) : 0; },   // wer die erste Partie einer Revanche-Folge begonnen hat
     names: function () { return st ? st.names : []; },
+    chat: {
+      mount: function (el) { ch.host = el; if (room && st && st.status !== "waiting") { chatPlace(); } else { chatDetach(); } },
+      show: chatShow,
+      unread: function () { return ch.unread; },
+      on: function (fn) { ch.fn = fn; }
+    },
     away: function () {
       if (!room || !st || st.status !== "playing" || st.group || st.away == null) { return null; }
       return { s: st.away, bg: !!st.awaybg, quit: !!st.quit, claim: st.away > 60, name: st.names[1 - st.me] || "?" };
