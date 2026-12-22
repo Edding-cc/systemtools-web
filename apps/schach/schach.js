@@ -398,6 +398,12 @@
     // Ist die obere Seite am Zug, stehen Statuszeile und Umwandlungs-Auswahl für sie kopfüber
     var ud = !over && pos.s === top ? "add" : "remove";
     $("#chMsg").classList[ud]("ud"); $("#chPromo").classList[ud]("ud");
+    // Am Spielende steht das Ergebnis zusätzlich kopfüber für die obere Seite darüber
+    if (over && top) {
+      var res = d.createElement("span");
+      res.className = "ud"; res.setAttribute("aria-hidden", "true"); res.textContent = status();
+      $("#chMsg").insertBefore(res, $("#chMsg").firstChild);
+    }
     var t = "", k;
     for (k = 1; k < hist.length; k++) { t += (k % 2 ? ((k + 1) / 2) + ". " : "") + hist[k].san + " "; }
     $("#chMoves").textContent = t || "Noch keine Züge.";
