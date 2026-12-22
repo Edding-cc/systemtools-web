@@ -6,6 +6,8 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem("st." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("st." + k, JSON.stringify(v)); } catch {} }
 };
+/* Social gibt es nur noch in der WP 8.1 Version: Anmeldung und Merkliste von früher hier entfernen */
+["cfg", "favs", "bsky"].forEach(k => { try { localStorage.removeItem("st.social." + k); } catch {} });
 let toastTimer;
 function toast(msg) {
   let t = $("#toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
@@ -135,9 +137,7 @@ const ICONS = {
   pingpong: I('<rect x="7" y="3" width="10" height="3" rx="1"/><rect x="7" y="18" width="10" height="3" rx="1"/><circle cx="13" cy="12" r="1.8"/>'),
   zeichnen: I('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
   gluecksrad: I('<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>'),
-  laufschrift: I('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h8M14 9l3 3-3 3"/>'),
-  social: I('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>'),
-  datenvolumen: I('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/><path d="M12 6v7M9.5 10.5L12 13l2.5-2.5"/>')
+  laufschrift: I('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h8M14 9l3 3-3 3"/>')
 };
 
 /* ---------- Werkzeuge / Apps ----------
@@ -148,7 +148,6 @@ const ICONS = {
      icon   Schlüssel in ICONS (unbekannt -> "info")
      title  Anzeigename (auch Seitentitel: "<title> · edding sytes")
      desc   Kurzbeschreibung auf der Kachel
-     href   optional: externe Adresse statt der eigenen Seite (z. B. Datenvolumen)
 */
 const GROUPS = ["Werkzeuge", "Spiele", "Unterhaltung", "Alltag", "Technik & Lernen"];
 const TOOLS = [
@@ -160,7 +159,6 @@ const TOOLS = [
   { id: "fps", group: "Werkzeuge", dir: "tools", icon: "fps", title: "Bildrate (FPS)", desc: "Bildrate und Bildwiederholrate messen, mit Overlay" },
   { id: "akku", group: "Werkzeuge", dir: "tools", icon: "battery", title: "Akku", desc: "Ladestand und Ladezustand" },
   { id: "netzwerk", group: "Werkzeuge", dir: "tools", icon: "network", title: "Netzwerk", desc: "Verbindungstyp, öffentliche IP, Rechenzentrum" },
-  { id: "datenvolumen", group: "Werkzeuge", dir: "tools", icon: "datenvolumen", title: "Datenvolumen", desc: "Telekom: öffnet pass.telekom.de (WLAN aus)", href: "https://pass.telekom.de/" },
   { id: "geraeteinfo", group: "Werkzeuge", dir: "tools", icon: "info", title: "Geräteinfo", desc: "Bildschirm, Prozessor, Speicher, Browser, Grafik" },
   { id: "palette", group: "Werkzeuge", dir: "tools", icon: "palette", title: "Farbe & Palette", desc: "Akzentfarbe wählen und Farbtöne erzeugen" },
   { id: "verknuepfungen", group: "Werkzeuge", dir: "tools", icon: "shortcut", title: "Verknüpfungen", desc: "Links und Texte sammeln, Werkzeuge direkt verlinken" },
@@ -235,7 +233,6 @@ const TOOLS = [
   { id: "zeichnen", group: "Unterhaltung", dir: "apps", icon: "zeichnen", title: "Zeichenblock", desc: "Mit dem Finger malen, als Bild anzeigen" },
   { id: "gluecksrad", group: "Unterhaltung", dir: "apps", icon: "gluecksrad", title: "Glücksrad", desc: "Eigene Einträge, fair per Zufall gedreht" },
   { id: "laufschrift", group: "Unterhaltung", dir: "apps", icon: "laufschrift", title: "Laufschrift", desc: "Großer Lauftext für Konzert, Abholung, Party" },
-  { id: "social", group: "Unterhaltung", dir: "apps", icon: "social", title: "Social", desc: "Bluesky und Mastodon lesen, auf Bluesky posten" },
   { id: "notizen", group: "Alltag", dir: "apps", icon: "notizen", title: "Notizen", desc: "Notizen schreiben, anheften und durchsuchen" },
   { id: "todo", group: "Alltag", dir: "apps", icon: "todo", title: "To-do-Liste", desc: "Aufgaben mit Priorität abhaken" },
   { id: "stoppuhr", group: "Alltag", dir: "apps", icon: "stoppuhr", title: "Stoppuhr", desc: "Zeit messen mit Runden" },
@@ -255,7 +252,7 @@ const TOOLS = [
   { id: "befehle", group: "Technik & Lernen", dir: "apps", icon: "befehle", title: "Befehle", desc: "Spickzettel für Windows und Linux" },
   { id: "buchstabieren", group: "Technik & Lernen", dir: "apps", icon: "buchstabieren", title: "Buchstabieren & Morse", desc: "NATO-Alphabet, deutsche Tafel, Morsecode" }
 ];
-const toolHref = (t, root = ROOT) => t.href || root + t.dir + "/" + t.id + "/";
+const toolHref = (t, root = ROOT) => root + t.dir + "/" + t.id + "/";
 
 /* ---------- Einstellungen / Theme ---------- */
 const settings = Object.assign({}, store.get("settings", {}));

@@ -395,6 +395,9 @@
     }
     boardEl.style.width = cs * 8 + "px"; boardEl.innerHTML = h;
     $("#chMsg").textContent = status();
+    // Ist die obere Seite am Zug, stehen Statuszeile und Umwandlungs-Auswahl für sie kopfüber
+    var ud = !over && pos.s === top ? "add" : "remove";
+    $("#chMsg").classList[ud]("ud"); $("#chPromo").classList[ud]("ud");
     var t = "", k;
     for (k = 1; k < hist.length; k++) { t += (k % 2 ? ((k + 1) / 2) + ". " : "") + hist[k].san + " "; }
     $("#chMoves").textContent = t || "Noch keine Züge.";
