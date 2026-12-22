@@ -90,7 +90,7 @@ function chips() {
 }
 function size() {
   const r = devicePixelRatio || 1;
-  W = fitWidth(0, RATIO, $("#zBoard")); H = Math.round(W * RATIO);
+  W = fitWidth(0, RATIO, $("#zBoard"), 320); H = Math.round(W * RATIO);
   cv.style.width = W + "px"; cv.style.height = H + "px"; $("#zBoard").style.width = W + "px";
   cv.width = Math.round(W * r); cv.height = Math.round(H * r);
   ctx.setTransform(r, 0, 0, r, 0, 0);

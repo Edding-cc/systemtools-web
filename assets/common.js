@@ -655,9 +655,13 @@ function availHeight(board) {
   return Math.max(120, vh - other - 4);
 }
 // Breite eines Spielfelds mit Seitenverhältnis aspect (Höhe/Breite); im Vollbild zusätzlich höhenbegrenzt
-function fitWidth(maxW, aspect, board) {
+function fitWidth(maxW, aspect, board, minW) {
   const W = Math.min(contentWidth(), maxW || 1e5);
-  return fsOn && board ? Math.max(160, Math.min(W, Math.floor(availHeight(board) / aspect))) : W;
+  if (board && (fsOn || (W > 728 && document.documentElement.classList.contains("breit")))) {
+    // Breite Seite (Verwaltung → Seitenbreite): nicht höher als das Fenster, aber nie kleiner als minW (sonst: als bei normaler Breite)
+    return Math.max(fsOn ? 160 : minW || 728, Math.min(W, Math.floor(availHeight(board) / aspect)));
+  }
+  return W;
 }
 // Spielfelder mit data-fit="Höhe/Breite" werden im Vollbild in der Breite so begrenzt, dass sie in die Fensterhöhe passen
 function fitBoards() {
