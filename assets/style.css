@@ -38,7 +38,8 @@ a{color:var(--link,var(--accent))}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid transparent}
 header.top.scrolled{border-bottom-color:var(--border)}
-header.top .wrap{display:flex;align-items:center;gap:8px;min-height:60px;padding-bottom:0}
+/* Kopfleiste immer über die ganze Breite (Wunsch vom 22.12.2026) */
+header.top .wrap{max-width:none;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));display:flex;align-items:center;gap:8px;min-height:60px;padding-bottom:0}
 header.top h1{font-size:20px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iconbtn{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--text);flex:none}
 .iconbtn:hover{background:var(--surface-2)}
@@ -103,6 +104,12 @@ a.iconbtn{text-decoration:none}
 .group h2:first-child{margin-top:20px}
 /* Signal am Timer-Ende */
 body.alarm{background:var(--accent)}
+/* Seiten mit voller Breite (Verwaltung → Seitenbreite, Klasse „breit“ von design.js) */
+@media (min-width:900px){
+  header.top .wrap{padding-left:24px;padding-right:24px}
+  html.breit main.wrap{max-width:none;padding-left:24px;padding-right:24px}
+  html.breit:not(.d-metro) .tools{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+}
 /* Vollbild (App-Seiten): Kopfzeile und Hilfetexte ausblenden, kleiner Knopf zum Beenden */
 :root{--fs-gain:0px}
 html.fs{--fs-gain:61px}
