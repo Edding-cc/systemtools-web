@@ -4,6 +4,7 @@
 
    7×7 Blasen. Wer dran ist, wählt eine waagerechte Reihe und drückt dort beliebig viele Blasen, die direkt
    nebeneinander liegen (mindestens eine), dann „Fertig“. Wer die letzte Blase drückt, verliert.
+   Wischen drückt nur Blasen, die zum Zug passen, und nie die allerletzte (die muss man antippen).
    Jede zusammenhängende Gruppe erhabener Blasen in einer Reihe wirkt wie ein Nim-Haufen; die Stellung ist für den
    Ziehenden gewonnen nach der Misère-Nim-Regel (alle Gruppen höchstens 1 groß: gerade Anzahl; sonst XOR ≠ 0).
    Per Durchrechnung aller Stellungen bis 7 Gruppen geprüft (auch die Startstellung). Darauf spielt das Gerät.
@@ -15,7 +16,7 @@
   var box = $("#pdBoard"), G = E.canvas(box, 440, 1.0, function () { draw(); });
   var ctx = G.ctx;
   var mode = "cpu", level = "mid", score = store.get("pd.score", { a: 0, b: 0 });
-  var b, turn, over, starter = 1, cur = null, anim = false, cpuT = 0, shake = null, loser = 0, fx = [];
+  var b, turn, over, starter = 1, cur = null, anim = false, cpuT = 0, shake = null, loser = 0, fx = [], live = false, upCell = null;
   var run = E.loop(step);
 
   /* ---------- Regeln ---------- */
@@ -148,6 +149,8 @@
     }
     render();
   }
+  function fits(r, c) { return b[r][c] && (!cur || (r === cur.r && (c === cur.a - 1 || c === cur.a + cur.n))); }
+  function own(r, c) { return !b[r][c] && !!cur && r === cur.r && (c === cur.a || c === cur.a + cur.n - 1); }   // Ende der eigenen Auswahl
   function done() {
     if (locked() || !cur) { return; }
     commit(cur);
@@ -175,6 +178,7 @@
     $("#pdLeft").textContent = left(b);
     $("#pdDone").disabled = locked() || !cur;
     $("#pdNew").disabled = mode === "online";
+    $("#pdReset").disabled = $("#pdSolo").disabled = mode === "online" && live;      // laufende Online-Partie
     draw();
   }
   function shade(hex, f) {
@@ -226,14 +230,33 @@
   }
 
   /* ---------- Bedienung ---------- */
+  function cellAt(p, lim) {                                  // Blase höchstens lim Rasterschritte entfernt
+    var L = lay(), c = Math.round((p.x - L.x0) / L.sp), r = Math.round((p.y - L.y0) / L.sp);
+    if (r < 0 || r >= N || c < 0 || c >= N) { return null; }
+    var dx = p.x - (L.x0 + c * L.sp), dy = p.y - (L.y0 + r * L.sp);
+    return dx * dx + dy * dy > L.sp * L.sp * lim * lim ? null : { r: r, c: c };
+  }
+  var swipe = E.swipe(function () { return lay().R * 0.5; }, function (p) {
+    var q = cellAt(p, 0.4);
+    if (!q || over || locked()) { return; }
+    if (upCell && (q.r !== upCell.r || q.c !== upCell.c)) { upCell = null; }   // weitergewischt: nicht wieder hochdrücken
+    if (fits(q.r, q.c) && left(b) > 1) { tap(q.r, q.c); }
+  });
   E.pointer(G.cv, {
-    down: function (p) {
-      var L = lay(), c = Math.round((p.x - L.x0) / L.sp), r = Math.round((p.y - L.y0) / L.sp);
+    down: function (p, e) {
+      upCell = null;
       if (over) { tap(0, 0); return; }
-      if (r < 0 || r >= N || c < 0 || c >= N) { return; }
-      var dx = p.x - (L.x0 + c * L.sp), dy = p.y - (L.y0 + r * L.sp);
-      if (dx * dx + dy * dy > L.sp * L.sp * 0.36) { return; }
-      tap(r, c);
+      swipe.start(p, e);
+      var q = cellAt(p, 0.6);
+      if (!q) { return; }
+      if (!locked() && own(q.r, q.c)) { upCell = q; return; }                 // erst beim Loslassen, sonst ließe sich die Auswahl nicht weiterwischen
+      tap(q.r, q.c);
+    },
+    move: function (p, down, e) { swipe.move(p, e); },
+    up: function (p, e) {
+      var q = upCell;
+      swipe.end(e); upCell = null;
+      if (q && e.type !== "pointercancel" && !over && !locked() && own(q.r, q.c)) { tap(q.r, q.c); }
     }
   });
   E.keys(function (k) { if (k === 13 || k === 32) { done(); return true; } return false; });
@@ -261,6 +284,10 @@
     remote: function (m) {
       if (mode !== "online" || over || anim || turn === myP() || !legalMove(b, m)) { return; }
       playOut(m, true);
+    },
+    state: function (s) {                                    // läuft die Online-Partie noch (auch Aufgabe/Abbruch)?
+      var on = s.status === "playing";
+      if (on !== live) { live = on; render(); }
     }
   });
 
