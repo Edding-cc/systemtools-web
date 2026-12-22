@@ -4,7 +4,7 @@
    Modus „Jagd“ (Rangliste): Blasen leuchten auf – drück sie, bevor das Leuchten ausgeht. Verpasst oder eine dunkle
    Blase gedrückt kostet ein Leben (3 Leben). Sind alle Blasen gedrückt, dreht sich das Pop-It um, alle Blasen sind
    wieder oben. Mit jeder Blase wird es etwas schneller. Jede Blase = 1 Punkt, jedes Umdrehen = 5 Punkte.
-   Modus „Frei“: einfach drücken, ohne Zeit und Punkte. „Zu zweit“ führt zur Seite apps/popitduell/. */
+   Modus „Frei“: einfach drücken oder darüberwischen, ohne Zeit und Punkte (bei „Jagd“ zählt nur Antippen). „Zu zweit“ führt zur Seite apps/popitduell/. */
 (function (w, d) {
   "use strict";
   var E = w.Einzel, COLS = 7, ROWS = 8, TAU = Math.PI * 2;
@@ -17,7 +17,7 @@
   ];
   var box = $("#piBoard"), G = E.canvas(box, 440, 1.0, function () { layout(); draw(); });
   var ctx = G.ctx;
-  var mode = store.get("pi.mode", 0) === 1 ? 1 : 0, st, bubbles = [], R = 10, run = E.loop(step);
+  var mode = store.get("pi.mode", 0) === 1 ? 1 : 0, st, bubbles = [], gaps = [], R = 10, run = E.loop(step);
 
   function layout() {
     if (!st) { return; }
@@ -36,6 +36,21 @@
       bubbles = cells.map(function (q) { return { x: q.x, y: q.y, row: q.row, down: false, lit: 0, life: 0, pop: 0, bad: 0 }; });
     } else {
       for (k = 0; k < cells.length; k++) { bubbles[k].x = cells[k].x; bubbles[k].y = cells[k].y; }
+    }
+    findGaps();
+  }
+  /* Zwischen je drei Nachbarblasen bliebe ein kleines Dreieck frei, durch das der Hintergrund scheint: diese Dreiecke
+     merken, draw() füllt sie in Reihenfarbe (Nachbarabstand ≈ 2,4 R) */
+  function findGaps() {
+    var k, j, i, a, b, c, lim = R * R * 6.5;
+    function near(p, q) { return (p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y) < lim; }
+    gaps = [];
+    for (k = 0; k < bubbles.length; k++) {
+      for (j = k + 1; j < bubbles.length; j++) {
+        a = bubbles[k]; b = bubbles[j];
+        if (!near(a, b)) { continue; }
+        for (i = j + 1; i < bubbles.length; i++) { c = bubbles[i]; if (near(a, c) && near(b, c)) { gaps.push([a, b, c]); } }
+      }
     }
   }
   function newGame() {
@@ -132,6 +147,10 @@
     ctx.fillStyle = C.sf2; E.rr(ctx, 0, 0, W, H, W * 0.03); ctx.fill();
     if (st.flip > 0) { sx = Math.abs(Math.cos((1 - st.flip) * Math.PI)); }
     ctx.save(); ctx.translate(W / 2, 0); ctx.scale(Math.max(0.03, sx), 1); ctx.translate(-W / 2, 0);
+    for (k = 0; k < gaps.length; k++) {                                   // Lücken zwischen den Blasen
+      b = gaps[k]; ctx.fillStyle = shade(RAINBOW[(b[0].row + st.hue) % RAINBOW.length], -0.18);
+      ctx.beginPath(); ctx.moveTo(b[0].x, b[0].y); ctx.lineTo(b[1].x, b[1].y); ctx.lineTo(b[2].x, b[2].y); ctx.closePath(); ctx.fill();
+    }
     for (k = 0; k < bubbles.length; k++) {                                // Silikonplatte als zusammenhängende Form
       b = bubbles[k]; col = RAINBOW[(b.row + st.hue) % RAINBOW.length];
       ctx.fillStyle = shade(col, -0.18); ctx.beginPath(); ctx.arc(b.x, b.y + R * 0.08, R * 1.32, 0, TAU); ctx.fill();
@@ -168,17 +187,27 @@
   }
 
   /* ---------- Bedienung ---------- */
-  E.pointer(G.cv, {
-    down: function (p) {
-      if (mode === 0 && !st.started && !st.over) { st.started = true; msg(""); st.spawnT = 0.4; run(); return; }
-      var k, b, best = null, bd = R * R * 1.7;
-      for (k = 0; k < bubbles.length; k++) {
-        b = bubbles[k];
-        var dd = (b.x - p.x) * (b.x - p.x) + (b.y - p.y) * (b.y - p.y);
-        if (dd < bd) { bd = dd; best = b; }
-      }
-      if (best || st.over) { press(best); }
+  var swipe = E.swipe(function () { return R * 0.5; }, function (p) {    // Wischen: nur im Modus „Frei“
+    var b = mode === 1 ? nearest(p, 1) : null;
+    if (b) { press(b); }
+  });
+  function nearest(p, lim) {                                              // nächste Blase höchstens √lim Radien entfernt
+    var k, dx, dy, best = null, bd = R * R * lim;
+    for (k = 0; k < bubbles.length; k++) {
+      dx = bubbles[k].x - p.x; dy = bubbles[k].y - p.y;
+      if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = bubbles[k]; }
     }
+    return best;
+  }
+  E.pointer(G.cv, {
+    down: function (p, e) {
+      swipe.start(p, e);
+      if (mode === 0 && !st.started && !st.over) { st.started = true; msg(""); st.spawnT = 0.4; run(); return; }
+      var best = nearest(p, 1.7);
+      if (best || st.over) { press(best); }
+    },
+    move: function (p, down, e) { swipe.move(p, e); },
+    up: function (p, e) { swipe.end(e); }
   });
   $("#piMode").onclick = function (e) {
     var b = e.target || e.srcElement;

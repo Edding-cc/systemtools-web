@@ -7,6 +7,8 @@
      Einzel.loop(step)                         Spielschleife; step(dt) gibt false zurück, wenn sie anhalten soll;
                                                liefert run() zum (Wieder-)Starten
      Einzel.pointer(el, {down, move, up})      Maus, Finger und Stift; Koordinaten in CSS-Pixeln relativ zu el
+     Einzel.swipe(schritt, fn)                 Wischen: {start(p, e), move(p, e), end(e)} aus down/move/up aufrufen; fn(p)
+                                               läuft für jeden Punkt der Spur (Abstand schritt()), je Finger getrennt
      Einzel.keys(fn)                           fn(keyCode, e) gibt true zurück, wenn die Taste verbraucht ist
      Einzel.finish({key, score, board, game, variant, tb})  Rekord speichern und an die Rangliste melden
                                                (tb = optionaler Zweitwert, z. B. erreichtes Level)
@@ -78,6 +80,24 @@
     try { el.style.msTouchAction = "none"; } catch (x) {}
   }
 
+  /* Wischspur je Finger; Zwischenpunkte, damit bei schnellem Wischen nichts übersprungen wird */
+  function swipe(stepLen, fn) {
+    var last = {};
+    function id(e) { return e && e.pointerId != null ? e.pointerId : 0; }
+    return {
+      start: function (p, e) { last[id(e)] = p; },
+      move: function (p, e) {
+        var i = id(e), a = last[i], n, k;
+        if (!a) { return; }
+        if (e && e.pointerType === "mouse" && e.buttons === 0) { delete last[i]; return; }   // Loslassen nicht mitbekommen
+        n = Math.max(1, Math.ceil(Math.sqrt((p.x - a.x) * (p.x - a.x) + (p.y - a.y) * (p.y - a.y)) / Math.max(1, stepLen())));
+        last[i] = p;
+        for (k = 1; k <= n; k++) { fn({ x: a.x + (p.x - a.x) * k / n, y: a.y + (p.y - a.y) * k / n }, e); }
+      },
+      end: function (e) { delete last[id(e)]; }
+    };
+  }
+
   function keys(fn) {
     d.addEventListener("keydown", function (e) {
       var tg = e.target || e.srcElement, k = e.keyCode;
@@ -119,5 +139,5 @@
   /* „1 Punkt“, „5 Punkte“ */
   function pts(n) { return n === 1 ? "1 Punkt" : n + " Punkte"; }
 
-  w.Einzel = { pts: pts, c: c, canvas: canvas, loop: loop, pointer: pointer, keys: keys, finish: finish, rr: rr, banner: banner, FONT: FONT };
+  w.Einzel = { pts: pts, c: c, canvas: canvas, loop: loop, pointer: pointer, swipe: swipe, keys: keys, finish: finish, rr: rr, banner: banner, FONT: FONT };
 })(window, document);

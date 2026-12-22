@@ -175,7 +175,7 @@ const TOOLS = [
   { id: "memory", group: "Spiele", dir: "apps", icon: "memory", title: "Memory", desc: "Paare finden, allein oder zu zweit" },
   { id: "schiebepuzzle", group: "Spiele", dir: "apps", icon: "schiebepuzzle", title: "Schiebepuzzle", desc: "Zahlen in die richtige Reihenfolge schieben" },
   { id: "tictactoe", group: "Spiele", dir: "apps", icon: "tictactoe", title: "Tic-Tac-Toe", desc: "Gegen Gerät, Zufall oder Freund – auch online" },
-  { id: "vierreihe", group: "Spiele", dir: "apps", icon: "vierreihe", title: "Vier in einer Reihe", desc: "Steine einwerfen – gegen Gerät, Zufall oder Freund" },
+  { id: "vierreihe", group: "Spiele", dir: "apps", icon: "vierreihe", title: "4 Gewinnt", desc: "Steine einwerfen – gegen Gerät, Zufall oder Freund" },
   { id: "reversi", group: "Spiele", dir: "apps", icon: "reversi", title: "Reversi", desc: "Steine einschließen und umdrehen – gegen Gerät, Zufall oder Freund" },
   { id: "werwolf", group: "Spiele", dir: "apps", icon: "werwolf", title: "Werwolf", desc: "Das Dorf gegen die Werwölfe – online, am Tisch oder als Spielleiter-Hilfe" },
   { id: "ultimate", group: "Spiele", dir: "apps", icon: "ultimate", title: "Ultimate Tic-Tac-Toe", desc: "Neun Felder in einem – gegen Gerät, Zufall oder Freund" },
