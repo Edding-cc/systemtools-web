@@ -5,7 +5,9 @@
      online  – jeder an seinem Handy, mit Chat (Server /api/ww.php)
      tisch   – jeder mit Handy am selben Tisch, Diskussion mündlich, optional Sprachansage beim Gastgeber
      hilfe   – Spielleiter-Hilfe auf einem Gerät, ohne Server (auch auf GitHub Pages)
-   Spielleitung online/am Tisch: die App oder ein Mensch (spielt nicht mit, sieht alles). */
+   Spielleitung online/am Tisch: die App oder ein Mensch (spielt nicht mit, sieht alles).
+   Blockierte Personen (assets/blockieren.js): v.blk = Spieler-Nummern der von mir Blockierten, v.ask = über die ich in der Lobby noch
+   entscheiden muss. Ihre Chat-Nachrichten sind zugeklappt. */
 (function (w, d) {
   "use strict";
   var API = "/api/ww.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net";
@@ -52,7 +54,7 @@
       var data = null;
       try { data = JSON.parse(x.responseText); } catch (e) {}
       if (x.status === 200 && data) { cb(null, data, 200); }
-      else { cb((data && data.error) || (x.status === 429 ? "Kurz warten …" : x.status ? "Fehler " + x.status : "Server nicht erreichbar"), null, x.status); }
+      else { cb((data && data.error) || (x.status === 429 ? "Kurz warten …" : x.status ? "Fehler " + x.status : "Server nicht erreichbar"), null, x.status, data); }
     };
     x.ontimeout = function () { cb("Zeitüberschreitung", null, 0); };
     x.send(body.join("&"));
@@ -89,6 +91,7 @@
     ".ww input[type=text],.ww input[type=number],.ww select,.ww textarea{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 10px;font:inherit;font-size:16px}" +
     ".ww .log{max-height:260px;overflow:auto;font-size:14px}.ww .log div{padding:4px 0;border-bottom:1px solid rgba(128,128,128,.15)}" +
     ".ww .chat{max-height:300px;overflow:auto;font-size:15px;margin:0 0 8px}.ww .chat div{padding:3px 0}.ww .chat b{margin-right:6px}" +
+    ".ww .chat .bl-dots{height:24px;width:32px;line-height:20px;margin-right:4px}.ww .pl .bl-dots{-ms-flex:none;flex:none;margin:-6px -4px -6px 4px}" +
     ".ww .tabs{margin:0 -3px 8px}.ww .tabs .btn{min-height:36px;padding:6px 12px;margin:0 3px}" +
     ".ww .qr{display:block;width:160px;height:160px;background:#fff;padding:6px;border-radius:8px;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}" +
     ".ww .code{font-size:32px;font-weight:800;letter-spacing:.14em}.ww .err{min-height:18px;font-size:14px}.ww .err:empty{display:none}" +
@@ -112,7 +115,7 @@
 
   /* ---------- Start ---------- */
   function home(msg) {
-    stop(); gid = 0; v = null; ls("ww.game", null);
+    stop(); frageZu(); gid = 0; v = null; ls("ww.game", null);
     var h = '<h2>Werwolf</h2><p class="muted">Das Dorf gegen die Werwölfe – mit eigenem Handy online oder am Tisch, oder als Hilfe für den Spielleiter auf einem Gerät.</p>';
     if (server) {
       h += '<button type="button" class="btn big" id="wNew">Runde erstellen</button>' +
@@ -131,7 +134,14 @@
   function join(code) {
     code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length !== 6) { err("Der Code hat 6 Zeichen."); return; }
-    needName(function () { post(API, { a: "join", code: code }, function (e, r) { if (e) { home(e); return; } enter(r.game); }); });
+    needName(function () { joinGo(code, false); });
+  }
+  function joinGo(code, ok) {
+    post(API, { a: "join", code: code, ok: ok ? 1 : null }, function (e, r, status, x) {
+      if (x && x.blocked && w.BL) { w.BL.join(x.blocked, function (y) { if (y) { joinGo(code, true); } else { home(); } }); return; }
+      if (e) { home(e); return; }
+      enter(r.game);
+    });
   }
   function needName(next) {
     if (ls("lb.token")) { next(); return; }
@@ -157,6 +167,37 @@
   }
 
   /* ---------- Verbindung ---------- */
+  /* ---------- Blockierte Personen ---------- */
+  var frage = null, frageId = 0;
+  function blocked(pid) { return !!(v && v.blk && v.blk.indexOf(pid) >= 0); }
+  function dots(pid, name) { return w.BL && v.blk && pid && pid !== v.my ? w.BL.btn("data-bl", pid + "|" + name, name) : ""; }
+  function blTag(pid) { return blocked(pid) ? ' <span class="muted">(blockiert)</span>' : ""; }
+  function blToggle(val) {
+    var i = val.indexOf("|"), pid = +val.slice(0, i), my = gid;
+    w.BL.toggle(pid, val.slice(i + 1), blocked(pid), function (an) {
+      if (!v || gid !== my) { return; }
+      v.blk = v.blk.filter(function (p) { return p !== pid; }).concat(an ? [pid] : []);
+      draw(); poll();
+    });
+  }
+  function frageZu() { if (frage) { frage.close(); } frage = null; frageId = 0; }
+  function fragen(r) {
+    var x = w.BL && r.status === "lobby" && r.ask ? r.ask[0] : null, my = gid;
+    if (!x) { frageZu(); return; }
+    if (x.id === frageId) { return; }
+    frageZu(); frageId = x.id;
+    frage = w.BL.ask({
+      title: x.name + " ist blockiert", text: x.name + (r.host ? " möchte deiner Runde beitreten. Wirklich zusammen spielen?" : " ist auch in dieser Runde. Möchtest du bleiben?"),
+      yes: r.host ? "Zulassen" : "Bleiben", no: r.host ? "Nein" : "Runde verlassen",
+      done: function (y) {
+        frage = null;
+        if (gid !== my) { return; }
+        if (!y && !r.host) { post(API, { a: "leave", game: gid }, function () { home(); }); return; }
+        send({ a: y ? "allow" : "deny", who: x.id }, function () { frageId = 0; });
+      }
+    });
+  }
+
   function enter(id) { gid = id; ls("ww.game", String(id)); chatId = 0; chat = []; lastStep = ""; reveal = false; pickSel = []; poll(); }
   function stop() { clearTimeout(timer); timer = 0; }
   function poll() {
@@ -191,8 +232,9 @@
       if (lastStep && r.status !== "lobby" && w.navigator.vibrate) { try { w.navigator.vibrate(r.act ? [120, 80, 120] : 60); } catch (x) {} }
       lastStep = stepKey;
     }
-    var same = v && v.ver === r.ver && v.status === r.status && !(r.chat && r.chat.length);
+    var same = v && v.ver === r.ver && v.status === r.status && !(r.chat && r.chat.length) && String(v.blk) === String(r.blk);
     v = r;
+    fragen(r);
     if (same || focusField()) { patchLive(); return; }   // nichts Neues oder man tippt gerade: nicht alles neu zeichnen
     draw();
   }
@@ -209,7 +251,9 @@
   /* ---------- Zeichnen ---------- */
   function draw() {
     if (!v) { return; }
+    var i = q("#wMsg"), t = i ? i.value : "";
     if (v.status === "lobby") { drawLobby(); } else { drawGame(); }
+    if (t && (i = q("#wMsg"))) { i.value = t; }          // angefangene Nachricht behalten
   }
   function joinUrl() {
     var h = w.location.hostname, local = /^(\d+\.){3}\d+$/.test(h) || h === "localhost";
@@ -232,9 +276,9 @@
     h += "<h3>Mitspieler (" + n + ")</h3>";
     for (i = 0; i < v.members.length; i++) {
       var m = v.members[i];
-      h += '<div class="pl dis"><span class="dot ' + (m.on ? "on" : "off") + '"></span><span class="nm">' + esc(m.name) + "</span>" +
+      h += '<div class="pl dis"><span class="dot ' + (m.on ? "on" : "off") + '"></span><span class="nm">' + esc(m.name) + blTag(m.pid) + "</span>" +
         (m.host ? '<span class="tg">' + (c.leader === "mensch" ? "Spielleiter" : "Gastgeber") + "</span>" : "") +
-        (v.host && !m.host ? '<button type="button" class="btn text" data-kick="' + m.pid + '" style="min-height:32px;padding:4px 10px">entfernen</button>' : "") + "</div>";
+        (v.host && !m.host ? '<button type="button" class="btn text" data-kick="' + m.pid + '" style="min-height:32px;padding:4px 10px">entfernen</button>' : "") + dots(m.pid, m.name) + "</div>";
     }
     h += "<h3>Einstellungen</h3>";
     if (!v.host) {
@@ -255,7 +299,8 @@
     on("#wLeave", function () { if (w.confirm("Runde verlassen?")) { post(API, { a: "leave", game: gid }, function () { home(); }); } });
     on("#wStart", function () { saveCfg(true, function () { send({ a: "start" }); }); });
     box.onclick = function (e) {
-      var kb = closestAttr(e, "data-kick");
+      var kb = closestAttr(e, "data-kick"), bl = closestAttr(e, "data-bl");
+      if (bl) { blToggle(bl.getAttribute("data-bl")); return; }
       if (kb) { send({ a: "kick", who: kb.getAttribute("data-kick") }); }
     };
     if (v.host) { bindCfg(c); }
@@ -327,6 +372,8 @@
     for (k in nums) { if (nums.hasOwnProperty(k) && q(k)) { (function (id, key) { q(id).onchange = function () { nc[key] = parseInt(val(id), 10) || 0; saveCfg(true); }; })(k, nums[k]); } }
     box.onclick = function (e) {
       var b = closestAttr(e, "data-rp") || closestAttr(e, "data-rm") || closestAttr(e, "data-cdel") || closestAttr(e, "data-kick");
+      var bl = closestAttr(e, "data-bl");
+      if (bl) { blToggle(bl.getAttribute("data-bl")); return; }
       if (!b) { return; }
       if (b.getAttribute("data-kick")) { send({ a: "kick", who: b.getAttribute("data-kick") }); return; }
       if (b.getAttribute("data-cdel") != null) { nc.custom.splice(+b.getAttribute("data-cdel"), 1); saveCfg(true); return; }
@@ -412,9 +459,9 @@
       sel = pick && pickSel.indexOf(i) >= 0;
       cls = "pl" + (p.alive ? "" : " dead") + (pick ? "" : " dis") + (sel ? " sel" : "");
       h += '<div class="' + cls + '"' + (pick ? ' data-pick="' + i + '"' : "") + '><span class="dot ' + (p.on ? "on" : "off") + '"></span><span class="nm">' + esc(p.name) +
-        (v.me && v.me.i === i ? " (du)" : "") + "</span>" + (p.cap ? '<span class="tg">Hauptmann</span>' : "") + (p.wolf ? '<span class="tg w">Wolf</span>' : "") +
+        (v.me && v.me.i === i ? " (du)" : "") + blTag(p.pid) + "</span>" + (p.cap ? '<span class="tg">Hauptmann</span>' : "") + (p.wolf ? '<span class="tg w">Wolf</span>' : "") +
         (p.lover ? '<span class="tg">♥</span>' : "") + (p.role && !pick ? '<span class="tg">' + esc(p.role) + "</span>" : "") +
-        (!pick && vt[i] ? '<span class="tg">' + vt[i].length + " Stimme" + (vt[i].length > 1 ? "n" : "") + "</span>" : "") + "</div>";
+        (!pick && vt[i] ? '<span class="tg">' + vt[i].length + " Stimme" + (vt[i].length > 1 ? "n" : "") + "</span>" : "") + (pick ? "" : dots(p.pid, p.name)) + "</div>";
     }
     return h || '<p class="muted">Niemand zur Auswahl.</p>';
   }
@@ -483,13 +530,18 @@
       (v.mod ? '<button type="button" class="btn tonal" id="mKill">Spieler töten</button><button type="button" class="btn tonal" id="mMsg">Nachricht</button><button type="button" class="btn text" id="mEnd">Spiel beenden</button>' : "") + "</div></div>";
     return h;
   }
+  function chatLine(m, i) {
+    var b = blocked(m.pid);
+    if (b && !m.auf) { return '<div><button type="button" class="bl-show" data-auf="' + i + '" aria-expanded="false">Nachricht von ' + esc(m.name) + " (blockiert) – anzeigen</button></div>"; }
+    return "<div><b>" + esc(m.name) + "</b>" + dots(m.pid, m.name) + esc(m.txt) + (b ? ' <button type="button" class="bl-show" data-auf="' + i + '" aria-expanded="true">zuklappen</button>' : "") + "</div>";
+  }
   function chatHtml() {
     var ch = v.chans || { read: ["dorf"], write: [] }, h = '<h3>Chat</h3><div class="row tabs">', i, n = { dorf: "Dorf", woelfe: "Werwölfe", tote: "Tote" };
     if (ch.read.indexOf(chatCh) < 0) { chatCh = ch.read[0]; }
     for (i = 0; i < ch.read.length; i++) { h += '<button type="button" class="btn ' + (chatCh === ch.read[i] ? "" : "tonal") + '" data-ch="' + ch.read[i] + '">' + n[ch.read[i]] + "</button>"; }
     h += '</div><div class="chat card">';
     var any = false;
-    for (i = 0; i < chat.length; i++) { if (chat[i].ch === chatCh) { any = true; h += "<div><b>" + esc(chat[i].name) + "</b>" + esc(chat[i].txt) + "</div>"; } }
+    for (i = 0; i < chat.length; i++) { if (chat[i].ch === chatCh) { any = true; h += chatLine(chat[i], i); } }
     h += (any ? "" : '<p class="muted">Noch keine Nachrichten.</p>') + "</div>";
     if (ch.write.indexOf(chatCh) >= 0) { h += '<div class="row"><input type="text" class="grow" id="wMsg" maxlength="300" placeholder="Nachricht" style="margin:0 3px 6px"><button type="button" class="btn" id="wSay">Senden</button></div>'; }
     else { h += '<p class="muted">' + (chatCh === "dorf" ? "Das Dorf redet nur tagsüber – und nur die Lebenden." : "Hier kannst du gerade nicht schreiben.") + "</p>"; }
@@ -529,7 +581,9 @@
     on("#wSay", sayChat);
     var mi = q("#wMsg"); if (mi) { mi.onkeydown = function (e) { e = e || w.event; if (e.keyCode === 13) { sayChat(); } }; }
     box.onclick = function (e) {
-      var p = closestAttr(e, "data-pick"), ch = closestAttr(e, "data-ch");
+      var p = closestAttr(e, "data-pick"), ch = closestAttr(e, "data-ch"), bl = closestAttr(e, "data-bl"), auf = closestAttr(e, "data-auf");
+      if (bl) { blToggle(bl.getAttribute("data-bl")); return; }
+      if (auf) { var cm = chat[+auf.getAttribute("data-auf")]; cm.auf = !cm.auf; var pos = q(".chat").scrollTop; draw(); q(".chat").scrollTop = pos; return; }
       if (ch) { chatCh = ch.getAttribute("data-ch"); draw(); return; }
       if (!p) { return; }
       var i = +p.getAttribute("data-pick"), s = v.act && v.act.step;
@@ -550,7 +604,7 @@
     var h = '<div class="phase"><b>' + esc(v.log.length ? v.log[v.log.length - 1].t : "Spielende") + "</b></div><h3>Rollen</h3>", i;
     for (i = 0; i < v.summary.length; i++) {
       var p = v.summary[i];
-      h += '<div class="pl dis' + (p.alive ? "" : " dead") + '"><span class="nm">' + esc(p.name) + '</span><span class="tg' + (v.players[i].wolf ? " w" : "") + '">' + esc(p.role) + "</span>" + (v.players[i].lover ? '<span class="tg">♥</span>' : "") + "</div>";
+      h += '<div class="pl dis' + (p.alive ? "" : " dead") + '"><span class="nm">' + esc(p.name) + blTag(v.players[i].pid) + '</span><span class="tg' + (v.players[i].wolf ? " w" : "") + '">' + esc(p.role) + "</span>" + (v.players[i].lover ? '<span class="tg">♥</span>' : "") + dots(v.players[i].pid, p.name) + "</div>";
     }
     h += '<h3>Rückblick</h3><div class="log card">';
     var all = v.log.map(function (e) { return { n: e.n, t: e.t }; }).concat((v.allPriv || []).map(function (e) { return { n: e.n, t: "🔒 " + e.who + ": " + e.t }; }));

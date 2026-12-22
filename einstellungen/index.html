@@ -19,6 +19,7 @@
 <script>var ROOT="../";</script>
 <script src="../assets/common.js"></script>
 <script src="../assets/rangliste.js"></script>
+<script src="../assets/blockieren.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -49,6 +50,10 @@
     <div class="card">
       <h3>Rangliste</h3>
       <div id="lbSet"></div>
+    </div>
+    <div class="card">
+      <h3>Blockierte Personen</h3>
+      <div id="blSet"></div>
     </div>
     <div class="card">
       <h3>Farben</h3>
@@ -83,6 +88,7 @@
   sndSeg("#sndOn", SND.on() ? 1 : 0, v => { SND.set({ on: v === "1" }); SND.play("klick"); });
   sndSeg("#sndVol", SND.cfg().vol, v => { SND.set({ vol: +v }); SND.play("zug"); });
   LBC.settings($("#lbSet"));
+  BL.settings($("#blSet"));
   // Akzentfarbe und Hell/Dunkel gelten für alle Seiten und werden nur auf der edding-Startseite eingestellt
   $("#palNote").innerHTML = UI.onServer
     ? 'Akzentfarbe, Hell/Dunkel und OLED-Schwarz stellst du für alle Seiten zentral auf der <a href="/">edding-Startseite</a> ein.'
