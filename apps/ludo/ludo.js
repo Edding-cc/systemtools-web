@@ -11,7 +11,7 @@
    Position einer Figur: -1 = Ausgangsfeld (B), 0–39 Schritte ab dem eigenen Startfeld, 40–43 = Haus.
    Online würfelt der Server ({r: [Wurf]}), gezogen wird mit {m: Figur, nx: eigener Platz} – die anderen sehen den Zug sofort –,
    weitergegeben mit {m: -2, nx: nächster Platz}; ging kein Zug, mit {m: -1, nx: nächster Platz}.
-   Jede Figur trägt ein Emoji (jede Partie neu ausgelost, online vom Server: cfg.emo = 16 Nummern in EMO, bleibt bei Revanche). */
+   Jede Figur trägt ein Emoji (neu ausgelost beim Öffnen und beim Wechsel der Spielart, bleibt bei „Neues Spiel“; online vom Server: cfg.emo = 16 Nummern in EMO, bleibt bei Revanche). */
 (function (w, d) {
   "use strict";
   var NAMES = ["Rot", "Blau", "Grün", "Gelb"], COLORS = ["#e53935", "#1e88e5", "#43a047", "#fdd835"];
@@ -139,7 +139,7 @@
   function newGame() {
     clearTimeout(cpuT); clearTimeout(anT); if (run) { run.stop(); run = null; }
     waiting = false; spinning = false; shown = 0; fx = false; sfx = ""; gl = null; disp = {}; queue = []; places = []; told = 0; heard = false;
-    emo = mode === "online" ? (onl.emo && onl.emo.length === 16 ? onl.emo : drawEmo(onl.room || 1)) : drawEmo();
+    emo = mode === "online" ? (onl.emo && onl.emo.length === 16 ? onl.emo : drawEmo(onl.room || 1)) : emo.length ? emo : drawEmo();
     pos = [[-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]];
     var k;
     if (mode === "online") {
@@ -400,6 +400,7 @@
     levels: [["easy", "Leicht"], ["mid", "Mittel"], ["hard", "Schwer"]], level: "mid",
     start: function (c) {
       var k;
+      if (c.mode !== mode) { emo = []; }
       mode = c.mode; level = c.level || level;
       if (mode === "cpu") { count = store.get("lu.count", 3); syncCount(); }
       if (mode === "local") { lc = { humans: c.humans || 2, fill: c.fill || "none" }; }
