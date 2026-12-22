@@ -12,12 +12,12 @@
      stop: function () {}                      // laufende Runde abbrechen (Timer aufräumen)
    });
    Ist der Gegner ohne Lebenszeichen (siehe mehrspieler.js), erscheint oben ein Streifen mit „Spiel beenden (ohne Elo-Verlust)“
-   und nach 60 s „Sieg einfordern“.
+   und nach 60 s „Sieg einfordern“. Oben neben „Aufgeben“ öffnet ein Knopf den Chat (MP.chat); die Runde läuft dabei weiter.
    OnlineDuell.tap(el, fn) – schnelle Berührung (Zeiger, Touch oder Maus)
    OnlineDuell.now()       – Zeit in ms, so genau wie möglich */
 (function (w, d) {
   "use strict";
-  var o = null, arena = null, box = null, statusEl = null, scoreEl = null, cfg = null, n = 0, pts = [0, 0], sent = false, playing = false, wait = 0, closed = false;
+  var o = null, arena = null, box = null, statusEl = null, chatEl = null, scoreEl = null, cfg = null, n = 0, pts = [0, 0], sent = false, playing = false, wait = 0, closed = false;
   var WHY = { early: "zu früh", none: "nicht getippt", wrong: "falsch", fast: "unter 150 ms – ungültig" };
   var perf = w.performance && w.performance.now ? w.performance : null;
   function now() { return perf ? perf.now() : +new Date(); }
@@ -28,9 +28,13 @@
     var t = ".od-arena{position:fixed;left:0;top:0;right:0;bottom:0;z-index:200;background:#0d0f1a;color:#fff;overflow:hidden;font-family:inherit;" +
       "-webkit-user-select:none;-ms-user-select:none;user-select:none;touch-action:manipulation;-ms-touch-action:manipulation}" +
       ".od-top{position:absolute;left:0;right:0;top:0;height:56px;background:#161a2b;padding:0 10px;box-sizing:border-box}" +
-      ".od-sc{position:absolute;left:12px;right:110px;top:0;line-height:56px;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".od-sc{position:absolute;left:12px;right:168px;top:0;line-height:56px;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
       ".od-sc b{font-size:26px;margin:0 6px}.od-sc .me{color:#2f7df6}.od-sc .op{color:#e8455a}" +
       ".od-x{position:absolute;right:10px;top:9px;width:96px;height:38px;border:0;border-radius:19px;background:#2a3048;color:#fff;font-size:15px;font-weight:600;cursor:pointer}" +
+      ".od-ch{position:absolute;right:114px;top:9px;width:46px;height:38px;padding:0;border:0;border-radius:19px;background:#2a3048;color:#fff;cursor:pointer}.od-ch svg{display:block;width:22px;height:22px;margin:0 auto}" +
+      ".od-ch i{position:absolute;right:-4px;top:-5px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#e8455a;color:#fff;font-style:normal;font-size:13px;font-weight:700;line-height:20px;text-align:center}" +
+      ".od-chat{position:absolute;left:12px;right:12px;top:62px;max-width:520px;margin:0 auto;z-index:5;padding:12px;border-radius:16px;border:1px solid rgba(128,128,128,.4);max-height:80%;overflow:auto;box-sizing:border-box}" +
+      ".od-fin .od-top{z-index:4;background:none}.od-fin .od-x{display:none}.od-fin .od-ch{right:12px}.od-fin .od-sc{display:none}" +
       ".od-box{position:absolute;left:12px;right:12px;top:68px;bottom:92px;border-radius:22px;background:#1a1e30;overflow:hidden}" +
       ".od-st{position:absolute;left:0;right:0;bottom:0;height:86px;padding:6px 16px;box-sizing:border-box;text-align:center;font-size:18px;font-weight:700;line-height:1.3}" +
       ".od-st small{display:block;font-size:14px;font-weight:500;opacity:.8}" +
@@ -40,6 +44,7 @@
       ".od-end p{font-size:28px;font-weight:800;margin:0 0 18px}.od-end button{min-width:160px;height:46px;border:0;border-radius:23px;font-size:17px;font-weight:700;background:#7cf0ff;color:#0d0f1a;cursor:pointer}";
     if (s.styleSheet) { s.styleSheet.cssText = t; } else { s.appendChild(d.createTextNode(t)); }
     d.getElementsByTagName("head")[0].appendChild(s);
+    if (w.UI && w.UI.css) { w.UI.css(function (c) { return ".od-chat{background:" + c.bg + ";color:" + c.tx + "}"; }); }
   }
   /* gemeinsamer Zufall: aus Raum und Runde (mulberry32) */
   function seeded(a) {
@@ -57,15 +62,30 @@
 
   function open() {
     css(); closed = false;
-    if (arena) { var e = arena.querySelector(".od-end"); if (e) { arena.removeChild(e); } return; }
+    if (arena) { var e = arena.querySelector(".od-end"); if (e) { arena.removeChild(e); } arena.className = "od-arena"; return; }
     arena = d.createElement("div"); arena.className = "od-arena";
-    arena.innerHTML = '<div class="od-top"><div class="od-sc"></div><button type="button" class="od-x">Aufgeben</button></div><div class="od-box"></div><div class="od-st"></div>';
+    arena.innerHTML = '<div class="od-top"><div class="od-sc"></div><button type="button" class="od-ch" aria-label="Chat" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><i style="display:none"></i></button><button type="button" class="od-x">Aufgeben</button></div><div class="od-box"></div><div class="od-st"></div><div class="od-chat" style="display:none"></div>';
     d.body.appendChild(arena);
     scoreEl = arena.firstChild.firstChild; box = arena.childNodes[1]; statusEl = arena.childNodes[2];
+    chatEl = arena.childNodes[3];
+    arena.querySelector(".od-ch").onclick = function () { chat(chatEl.style.display === "none"); };
+    MP.chat.on(badge); MP.chat.mount(chatEl); chat(false);
     arena.firstChild.lastChild.onclick = function () { if (w.confirm("Wirklich aufgeben?")) { stopRound(); MP.resign(); } };
+  }
+  /* Chat-Feld über dem Spiel auf- und zuklappen, Zahl der ungelesenen Nachrichten am Knopf */
+  function chat(an) {
+    if (!arena) { return; }
+    chatEl.style.display = an ? "" : "none";
+    arena.querySelector(".od-ch").setAttribute("aria-expanded", an ? "true" : "false");
+    MP.chat.show(an);
+  }
+  function badge() {
+    var b = arena && arena.querySelector(".od-ch i"), n = MP.chat.unread();
+    if (b) { b.style.display = n ? "" : "none"; b.innerHTML = String(n); }
   }
   function close() {
     stopRound(); closed = true;
+    MP.chat.on(null); MP.chat.mount(null); MP.chat.show(false);
     if (arena && arena.parentNode) { arena.parentNode.removeChild(arena); }
     arena = null; box = null;
   }
@@ -111,7 +131,7 @@
       (st.reason === "aufgabe" ? (win ? " – " + esc(opName()) + " hat aufgegeben" : " – aufgegeben") : st.reason === "verlassen" ? " – Spiel verlassen" :
         st.reason === "beendet" ? (st.result === "q" + me ? " – du warst zu lange weg" : " – " + esc(opName()) + " war nicht mehr da (ohne Wertung für dich)") : "") +
       '</p><button type="button">Zurück</button>';
-    arena.appendChild(e);
+    arena.appendChild(e); arena.className = "od-arena od-fin";
     e.getElementsByTagName("button")[0].onclick = close;
   }
 
