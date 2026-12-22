@@ -63,6 +63,7 @@ html.fs .card{padding:4px 10px!important}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/wuerfelspiel.js"></script>
 <script src="../../assets/rangliste.js"></script>
 </head>
 <body>
@@ -80,7 +81,7 @@ html.fs .card{padding:4px 10px!important}
   <div class="ctl c2"><button id="fRoll" class="ac">Würfeln</button><button id="fNew" class="tonal">Neues Spiel</button></div>
   <p class="msg" id="fMsg" role="status"></p>
   <div class="card" style="padding:8px 10px"><table class="tbl" id="fs"></table></div>
-  <p class="muted help" style="font-size:14px">Bis zu dreimal pro Runde würfeln. Würfel antippen hält sie fest. Dann ein freies Feld in der Tabelle antippen – die grauen Zahlen zeigen, was du dort bekämst. Oben ab 63 Punkten gibt es 35 Bonus. Rekord: <b id="fBest">0</b> Punkte.</p>
+  <p class="muted help" style="font-size:14px">Bis zu dreimal pro Runde würfeln. Würfel antippen hält sie fest. Dann ein freies Feld in der Tabelle antippen – die grauen Zahlen zeigen, was du dort bekämst. Oben ab 63 Punkten gibt es 35 Bonus. Hat dein Gerät einen Bewegungssensor, kannst du auch durch kräftiges Schütteln würfeln. Rekord: <b id="fBest">0</b> Punkte.</p>
 </main>
 <script>
 (function () {
@@ -189,6 +190,7 @@ $("#fd").onclick = e => {
 };
 $("#fs").onclick = e => { const r = e.target.closest("tr"); if (r && r.dataset.k != null) pick(+r.dataset.k); };
 $("#fRoll").onclick = roll;
+WS.shake({ can: function () { return !G.over && G.rolls < 3 && !spinning; }, roll: roll, after: [$("#fRoll").parentNode] });
 $("#fNew").onclick = () => { if (!G.over && (G.rolls || started()) && !confirm("Laufendes Spiel abbrechen?")) return; newGame(); };
 $("#fPl").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
