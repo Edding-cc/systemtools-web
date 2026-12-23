@@ -93,10 +93,10 @@
       if (mine && st === 2) { online.mine = dd.p; online.step = 3; }
       else if (!mine && st === 1) { online.theirPlain = dd.p; online.step = 4; if (!quiet) { reveal(); } }
     } else if (dd.r != null) {
-      if (mine && st === 4) { resolve(dd.r, online.theirPlain); online.step = 0; online.mine = null; }
+      if (mine && st === 4) { shown(dd.r, dd.s); }
       else if (!mine && st === 3) {
         ok = seal(dd.r, dd.s) === online.theirSeal;
-        resolve(online.mine, ok ? dd.r : (online.mine + 1) % 3);      // falsches Siegel: Runde verloren
+        resolve(online.mine, ok ? dd.r : (online.mine + 2) % 3);      // falsches Siegel: Runde verloren
         if (!ok) { lastRes.cheat = true; }
         online.step = 0; online.mine = null;
       }
@@ -122,7 +122,13 @@
     if (online.step !== 4) { return; }
     if (online.mine == null) { online.mine = rnd(3); online.salt = ""; }   // nach Verlust des Speichers
     MP.send({ r: online.mine, s: online.salt });
-    resolve(online.mine, online.theirPlain);
+    shown(online.mine, online.salt);
+  }
+  /* Meine aufgedeckte Wahl werten: passt sie nicht zu meinem Siegel, zählt die Runde hier genauso wie beim Gegner als verloren */
+  function shown(c, salt) {
+    var ok = seal(c, salt) === online.seal;
+    resolve(ok ? c : (online.theirPlain + 2) % 3, online.theirPlain);
+    if (!ok) { lastRes.lost = true; }
     online.step = 0; online.mine = null;
   }
 
@@ -146,7 +152,7 @@
       var la = label(0), lb = label(1);
       h = '<div class="ssp-vs"><div><span>' + ICON[lastRes.a] + "</span><small>" + la + "</small></div><b>" + (lastRes.r === 0 ? "=" : lastRes.r === 1 ? "&gt;" : "&lt;") +
         '</b><div><span>' + ICON[lastRes.b] + "</span><small>" + lb + "</small></div></div><p class=\"ssp-r\">" +
-        (MP.watching() && lastRes.cheat ? "Die Wahl von " + lastRes.cheat + " passte nicht zum Siegel – Runde verloren." : lastRes.cheat ? "Die Wahl des Gegners passte nicht zum Siegel – Runde für dich." : lastRes.r === 0 ? "Unentschieden – " + NAME[lastRes.a] + " gegen " + NAME[lastRes.b] :
+        (MP.watching() && lastRes.cheat ? "Die Wahl von " + lastRes.cheat + " passte nicht zum Siegel – Runde verloren." : lastRes.cheat ? "Die Wahl des Gegners passte nicht zum Siegel – Runde für dich." : lastRes.lost ? "Deine Wahl passte nicht zum Siegel – Runde verloren." : lastRes.r === 0 ? "Unentschieden – " + NAME[lastRes.a] + " gegen " + NAME[lastRes.b] :
           (lastRes.r === 1 ? la : lb) + " gewinnt die Runde: " + NAME[lastRes.r === 1 ? lastRes.a : lastRes.b] + " schlägt " + NAME[lastRes.r === 1 ? lastRes.b : lastRes.a]) + "</p>";
     }
     $("#sspLast").innerHTML = h;
