@@ -1,0 +1,86 @@
+/* edding – Live-Quiz. Zuerst Startseite und Handy-Ansicht (.qz), dann die Moderation als Vollbild für den Beamer (.qz-beam, Größen in em,
+   die Schriftgröße setzt quiz.js passend zum Fenster). Farben des Designs kommen aus quiz.js.
+   Ohne CSS-Variablen, clamp, gap und Grid, damit es auch im IE11 passt. Identische Kopie in systemtools-web und WP-web.apps. */
+.qz h2{font-size:20px;line-height:1.3;margin:16px 0 8px}.qz h3{font-size:16px;margin:12px 0 6px}.qz p{margin:0 0 8px}
+.qz .row{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-align:center;align-items:center;margin:0 -3px}
+.qz .row>*{margin:0 3px 6px}.qz .btn{min-height:44px}
+.qz .big{display:block;width:100%;min-height:52px;margin:0 0 8px;font-size:17px;border-radius:14px}
+.qz .card{padding:14px;margin:0 0 12px}.qz .muted{opacity:.8;font-size:14px}
+.qz .err{min-height:18px;font-size:14px}.qz .err:empty{display:none}
+.qz input[type=text],.qz input[type=number],.qz select,.qz textarea{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 10px;font:inherit;font-size:16px}
+.qz .codein{max-width:170px;text-transform:uppercase;letter-spacing:.12em}
+.qz .kopf{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;margin:10px 0 6px;font-size:15px}
+.qz .kopf b{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qz .kopf .zeit{font-size:20px;font-weight:800;margin-left:10px}
+.qz .frage,.qz-beam .frage{white-space:pre-line;word-wrap:break-word;overflow-wrap:anywhere}
+.qz .frage{font-size:20px;font-weight:700;line-height:1.35;margin:10px 0 12px}
+.qz .bild{display:block;max-width:100%;max-height:34vh;margin:0 auto 12px;border-radius:12px}
+.qz .balken,.qz-beam .balken{height:6px;border-radius:3px;overflow:hidden;background:rgba(128,128,128,.28)}
+.qz .balken i,.qz-beam .balken i{display:block;height:100%;width:100%}
+.qz-aw{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;position:relative;width:100%;box-sizing:border-box;border:3px solid transparent;border-radius:14px;color:#fff;font:inherit;text-align:left;overflow:hidden}
+.qz button.qz-aw{min-height:60px;padding:8px 12px 8px 8px;margin:0 0 8px;font-size:17px;font-weight:600;cursor:pointer;-ms-touch-action:manipulation;touch-action:manipulation}
+.qz button.qz-aw:disabled{cursor:default}.qz button.qz-aw.zu{opacity:.45}
+.qz-aw .nr{-ms-flex:none;flex:none;display:block;width:1.9em;line-height:1.9em;margin-right:.6em;border-radius:.5em;background:rgba(0,0,0,.28);text-align:center;font-weight:800}
+.qz-aw .tx{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;display:block;word-wrap:break-word;overflow-wrap:anywhere}
+.qz-f0{background:#b3261e}.qz-f1{background:#1f5fbf}.qz-f2{background:#8a5a00}.qz-f3{background:#1e6b3a}.qz-f4{background:#6b3fa0}.qz-f5{background:#0b6470}
+.qz button.qz-aw.sel{border-color:#fff}.qz button.qz-aw.sel .nr{background:#fff;color:#111}
+.qz .warte{text-align:center;padding:34px 14px;border-radius:16px;margin:0 0 12px}.qz .warte b{display:block;font-size:24px;line-height:1.25;margin:0 0 6px;word-wrap:break-word;overflow-wrap:anywhere}
+.qz .warte .gross{font-size:52px;line-height:1.1}
+.qz .pl{display:-ms-flexbox;display:flex;padding:9px 12px;margin:0 0 6px;border-radius:12px}.qz .pl b{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+
+/* Fragen bearbeiten (editor.js) */
+.qz .ed-f{padding:0;overflow:hidden}.qz .ed-in{padding:4px 14px 10px}
+.qz .ed-kopf{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;width:100%;min-height:52px;padding:8px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.qz .ed-nr{-ms-flex:none;flex:none;font-weight:800;min-width:26px}.qz .ed-tx{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qz .ed-kopf small{-ms-flex:none;flex:none;margin-left:10px;opacity:.8}
+.qz .ed-in label,.qz .card>label{display:block;font-size:14px;margin:4px 0}.qz .ed-hin{font-size:14px;margin:8px 0}
+.qz .ed-o{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;margin:0 0 6px}.qz .ed-o input[type=text]{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0}.qz .ed-o b{width:24px;text-align:center}
+.qz .ed-in input[type=checkbox],.qz .ed-in input[type=radio]{width:22px;height:22px;margin:0 8px 0 0;padding:0;-ms-flex:none;flex:none;vertical-align:-5px}
+.qz .ed-wf{margin:8px 0}.qz .ed-in .ed-wf label{display:inline-block;font-size:16px;margin:0 22px 0 0;padding:8px 0}
+.qz .ed-zwei{display:-ms-flexbox;display:flex;margin:0 -4px}.qz .ed-zwei>div{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;padding:0 4px}
+.qz .ed-bild{margin:0 0 8px}.qz .ed-bild img{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:0 0 6px}
+
+html.qz-an,html.qz-an body{overflow:hidden}
+.qz-beam{position:fixed;left:0;top:0;right:0;bottom:0;z-index:90;display:-ms-flexbox;display:flex;-ms-flex-direction:column;flex-direction:column;font-family:Sora,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.35}
+.qz-beam *{box-sizing:border-box}
+.qz-beam h2,.qz-beam p{margin:0}
+.qz-beam .oben,.qz-beam .unten{-ms-flex:none;flex:none;display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:.5em 1.2em}
+.qz-beam .oben b{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qz-beam .oben span{margin-left:1.4em;white-space:nowrap}.qz-beam .oben .cd{font-weight:800;letter-spacing:.1em}
+.qz-beam .mitte{-ms-flex:1 1 0px;flex:1 1 0;min-height:0;overflow:auto;padding:.4em 1.2em}
+.qz-beam .balken{-ms-flex:none;flex:none;border-radius:0}
+.qz-beam .innen{max-width:58em;margin:0 auto;padding:1.5vh 0}
+.qz-beam button.k{font:inherit;font-weight:600;min-height:44px;border:0;border-radius:.7em;padding:.45em 1.1em;margin:0 0 0 .5em;cursor:pointer}
+.qz-beam button.k:focus{outline:3px solid #ffe08a;outline-offset:2px}.qz-beam button.k:focus:not(:focus-visible){outline:0}
+.qz-beam button.k:disabled{opacity:.5;cursor:default}
+.qz-beam .unten .info{-ms-flex:1 1 0px;flex:1 1 0;min-width:0}
+.qz-beam .frage{font-size:2.1em;font-weight:700;line-height:1.25;text-align:center;margin:.35em 0 .6em}
+.qz-beam .frage.lang{font-size:1.5em}
+.qz-beam .bild{display:block;max-width:100%;max-height:36vh;margin:0 auto .8em;border-radius:.6em}
+.qz-beam .aws{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;margin:0 -.35em}
+.qz-beam .aws>div{width:50%;padding:0 .35em .7em;display:-ms-flexbox;display:flex}
+.qz-beam .qz-aw{font-size:1.5em;font-weight:600;padding:.55em .7em;min-height:4em;border-radius:.6em}
+.qz-beam .qz-aw .pz{-ms-flex:none;flex:none;margin-left:.6em;font-weight:800;text-align:right}
+.qz-beam .qz-aw .pz small{display:block;font-weight:400;font-size:.65em}
+.qz-beam .qz-aw .fuell{position:absolute;left:0;bottom:0;height:.35em;background:#fff}
+.qz-beam .qz-aw.falsch{background:#59606b}.qz-beam .qz-aw.richtig{border-color:#fff}
+.qz-beam .qz-aw.richtig .nr{background:#fff;color:#111}
+.qz-beam .loes{text-align:center;font-size:3.4em;font-weight:800;line-height:1.15;margin:.1em 0 .2em}
+.qz-beam .erkl{white-space:pre-line;border-radius:.6em;padding:.7em 1em;margin:.2em 0 .8em;font-size:1.1em;word-wrap:break-word;overflow-wrap:anywhere}
+.qz-beam .mit{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;-ms-flex-pack:center;justify-content:center;margin:.6em 0 1em}
+.qz-beam .qr{display:block;width:13em;height:13em;padding:.5em;background:#fff;border-radius:.6em;margin-right:2em;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}
+.qz-beam .mit .cd{font-size:4em;font-weight:800;letter-spacing:.1em;line-height:1.15}
+.qz-beam .leute{text-align:center;margin:0 0 .8em}
+.qz-beam .leute button{display:inline-block;font:inherit;font-weight:600;min-height:0;border:0;border-radius:2em;padding:.3em .9em;margin:.2em;color:inherit;cursor:pointer}
+.qz-beam .vor{text-align:center;font-size:5em;font-weight:800;line-height:1.2}
+.qz-beam .rg{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;max-width:34em;margin:0 auto .5em;padding:.5em 1em;border-radius:.7em;font-size:1.25em}
+.qz-beam .rg b{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 .7em}
+.qz-beam .rg small{margin-right:.8em}.qz-beam .rg.p1{font-size:1.7em}.qz-beam .rg.p2{font-size:1.5em}
+.qz-beam table{width:100%;border-collapse:collapse;margin:.4em 0 1em}.qz-beam th,.qz-beam td{text-align:left;padding:.4em .5em;vertical-align:top;border-bottom:1px solid rgba(128,128,128,.3)}.qz-beam th{font-size:.8em}
+.qz-beam td:last-child,.qz-beam th:last-child{text-align:right;white-space:nowrap}
+@media (max-width:640px){
+.qz-beam .frage{font-size:1.5em}.qz-beam .frage.lang{font-size:1.2em}.qz-beam .qz-aw{font-size:1.15em;min-height:3em}
+.qz-beam .aws>div{width:100%}.qz-beam .mit{display:block}.qz-beam .mit .qr{margin:0 auto .8em}.qz-beam .mit .cd{font-size:2.6em}.qz-beam .mit>div{text-align:center}
+.qz-beam .oben span{margin-left:.8em}.qz-beam .oben .ti{display:none}.qz-beam .unten{-ms-flex-wrap:wrap;flex-wrap:wrap}.qz-beam .unten .info{-ms-flex:1 1 100%;flex:1 1 100%;margin:0 0 .4em}
+}
+html.d-metro .qz .btn,html.d-metro .qz input,html.d-metro .qz select,html.d-metro .qz textarea,html.d-metro .qz-aw,html.d-metro .qz-aw .nr,html.d-metro .qz .warte,html.d-metro .qz .pl,html.d-metro .qz-beam button,html.d-metro .qz-beam .rg,html.d-metro .qz-beam .erkl,html.d-metro .qz .balken,html.d-metro .qz-beam .balken{border-radius:0}
+@media (prefers-reduced-motion:no-preference){.qz-beam .qz-aw .fuell{transition:width .6s ease-out}}
