@@ -15,11 +15,14 @@
      Kein Hinweis, solange man selbst in einer Runde ist (Online-Partie, Suche, Werwolf, Duell-Arena) oder die Hinweise
      abgeschaltet hat (localStorage live.notify = off; umschalten in den Design-Einstellungen oder im Hinweis selbst).
      Schon gezeigte Suchen merkt sich nur die aktuelle Seite (im Speicher), damit der Hinweis dort nicht alle 10 s neu kommt.
-     Nach einem Seitenwechsel erscheint eine noch laufende Suche wieder (Wunsch vom 13.12.2026). */
+     Nach einem Seitenwechsel erscheint eine noch laufende Suche wieder (Wunsch vom 13.12.2026).
+   - Turniere (23.12.2026): Wartet eine eigene Turnierpartie, kommt „Dein Spiel ist bereit“, auch während einer anderen Runde und alle
+     30 s wieder, solange man fehlt (nach 3 Minuten darf der Gegner kampflos weiter). Die Turnierseite (window.TN) zeigt das selbst;
+     dort kommt nur die Systembenachrichtigung. */
 (function (w, d) {
   "use strict";
   if (w.EddingLive) { return; }
-  var API = "/api/da.php", timer = 0, hideT = 0, ban = null, shown = {}, cssDone = false, SHOW = 8000;
+  var API = "/api/da.php", timer = 0, hideT = 0, ban = null, shown = {}, shownTn = {}, cssDone = false, SHOW = 8000;
 
   function ls(k, v) {
     try {
@@ -65,8 +68,8 @@
   }
   function sysShow(s) {
     var url = w.location.protocol + "//" + w.location.host + target(s);
-    var title = s.name + " sucht einen Gegner", opt = {
-      body: s.title + " – tippen zum Mitspielen", tag: "live-" + s.id, data: { url: url },
+    var title = s.tn ? "Dein Spiel ist bereit" : s.name + " sucht einen Gegner", opt = {
+      body: s.tn ? tnText(s) : s.title + " – tippen zum Mitspielen", tag: "live-" + (s.tn ? "tn" + s.room : s.id), data: { url: url },
       icon: "/systemtools-web/assets/icons/icon-192.png"
     };
     function plain() {
@@ -112,7 +115,7 @@
   function tick() {
     clearTimeout(timer);
     var hid = hidden(), want = enabled() && (!hid || sysOn()) && !busy(), we = d.getElementById("sWatch");
-    get(API + "?s=" + (want ? 1 : 0) + (we ? "&w=1" : "") + (hidden() ? "&v=0" : "") + "&_=" + (+new Date()), function (r) {
+    get(API + "?s=" + (want ? 1 : 0) + (enabled() && (!hid || sysOn()) ? "&t=1" : "") + (we ? "&w=1" : "") + (hidden() ? "&v=0" : "") + "&_=" + (+new Date()), function (r) {
       if (r) {
         var el = d.getElementById("sOnline");
         if (el && typeof r.online === "number") { el.textContent = String(Math.max(1, r.online)); }
@@ -121,6 +124,7 @@
           we.getElementsByTagName("b")[0].textContent = String(r.watch || 0);
           we.getElementsByTagName("button")[0].onclick = watch;
         }
+        if (r.tn && r.tn.length && enabled() && pickTn(r.tn)) { r.search = null; }
         if (want && r.search && r.search.length && enabled() && !busy()) { pick(r.search); }
       }
       timer = setTimeout(tick, hidden() ? (sysOn() ? 15000 : 60000) : 10000);
@@ -133,6 +137,19 @@
       b.disabled = false;
       if (r && r.game) { w.location.href = base() + "/apps/" + encodeURIComponent(r.game) + "/?zusehen=" + r.room; } else { tick(); }   // inzwischen vorbei: Zahl auffrischen
     });
+  }
+  function tnText(t) { return (t.tie ? "Stechen im Reflex-Rennen" : t.title) + " gegen " + t.name + " (Turnier)"; }
+  function pickTn(list) {
+    var i, t, now = +new Date();
+    for (i = 0; i < list.length; i++) {
+      t = list[i]; t.tn = true;
+      if ((w.MP && w.MP.room && w.MP.room() === t.room) || (shownTn[t.room] && now - shownTn[t.room] < 30000)) { continue; }
+      if (!shownTn[t.room] && !attended() && sysOn()) { sysShow(t); }
+      shownTn[t.room] = now;
+      if (!w.TN) { show(t); }
+      return true;
+    }
+    return false;
   }
   function pick(list) {
     var me = (ls("lb.name") || "").toLowerCase(), i, s;
@@ -176,7 +193,7 @@
   /* Startseite auf älteren Geräten: ebenfalls die WP 8.1 Version */
   function base() { return /^\/wp-web\.apps\//i.test(w.location.pathname) || (!/^\/systemtools-web\//i.test(w.location.pathname) && w.UI && w.UI.device === "legacy") ? "/WP-web.apps" : "/systemtools-web"; }
   function target(s) {
-    return base() + "/apps/" + encodeURIComponent(s.game) + "/?zufall=" + s.id;
+    return base() + "/apps/" + encodeURIComponent(s.game) + (s.tn ? "/?partie=" + s.room : "/?zufall=" + s.id);
   }
   function hide() {
     clearTimeout(hideT);
@@ -189,8 +206,8 @@
     css(); hide();
     var b = d.createElement("div");
     b.className = "live-ban"; b.setAttribute("role", "status");
-    b.innerHTML = "<p><b>" + esc(s.name) + "</b> sucht einen Gegner für <b>" + esc(s.title) + "</b>.</p>" +
-      '<button type="button" class="live-go">Mitspielen</button><button type="button" class="live-off">Hinweise abschalten</button>' +
+    b.innerHTML = (s.tn ? "<p><b>Dein Spiel ist bereit:</b> " + esc(tnText(s)) + "</p>" : "<p><b>" + esc(s.name) + "</b> sucht einen Gegner für <b>" + esc(s.title) + "</b>.</p>") +
+      '<button type="button" class="live-go">' + (s.tn ? "Zur Partie" : "Mitspielen") + '</button><button type="button" class="live-off">Hinweise abschalten</button>' +
       '<button type="button" class="live-x" aria-label="Hinweis schließen">×</button>' +
       (sysState() === "off" ? '<button type="button" class="live-sys">Auch als Systembenachrichtigung</button>' : "") + '<i class="live-t"></i>';
     d.body.appendChild(b); ban = b;

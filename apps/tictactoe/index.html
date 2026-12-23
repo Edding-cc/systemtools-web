@@ -122,7 +122,7 @@ function labels() {
   $("#tOl").textContent = mode === "local" ? "Spieler O" : mode === "online" ? (me === "O" ? "Du (O)" : n[seatOf("O")] + " (O)") : "Computer (" + cpuSym + ")";
   $("#tX").textContent = score.X; $("#tO").textContent = score.O; $("#tD").textContent = score.D;
   $("#tNew").disabled = mode === "online";
-  if (!over) $("#tMsg").textContent = mode === "local" ? turn + " ist dran" : mode === "online" ? (turn === me ? "Du bist dran" : (MP.watching() ? MP.name(seatOf(turn)) : "Gegner") + " ist dran …") : turn === human ? "Du bist dran" : "Computer denkt …";
+  if (!over) $("#tMsg").textContent = mode === "local" ? turn + " ist dran" : mode === "online" ? (turn === me ? "Du bist dran" : (MP.watching() ? MP.seatName(seatOf(turn)) : "Gegner") + " ist dran …") : turn === human ? "Du bist dran" : "Computer denkt …";
 }
 /* Symbole als kleine Grafik statt Schrift: sitzen auf jedem Gerät genau mittig */
 const SYM_X = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M24 24L76 76M76 24L24 76" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/></svg>';
@@ -142,7 +142,7 @@ function play(i, quiet) {
     if (mode !== "online") { score[key(w.p)]++; store.set("ttt.score", score); }
     else if (!quiet) { score[w.p]++; }
     const me = mode === "online" ? mySym() : human;
-    $("#tMsg").textContent = w.p === "D" ? "Unentschieden" : MP.watching() ? MP.name(seatOf(w.p)) + " gewinnt" : mode === "local" ? w.p + " gewinnt!" : w.p === me ? "Du gewinnst!" : mode === "online" ? "Gegner gewinnt." : "Der Computer gewinnt.";
+    $("#tMsg").textContent = w.p === "D" ? "Unentschieden" : MP.watching() ? MP.seatName(seatOf(w.p)) + " gewinnt" : mode === "local" ? w.p + " gewinnt!" : w.p === me ? "Du gewinnst!" : mode === "online" ? "Gegner gewinnt." : "Der Computer gewinnt.";
     if (mode === "online") MP.end(w.p === "D" ? -1 : seatOf(w.p));
     if (!quiet) setTimeout(() => SND.end(w.p === "D" || MP.watching() ? null : mode === "local" || w.p === me), 300);
     labels(); render(w.l); return true;

@@ -360,7 +360,7 @@
   }
 
   /* ---------- Anzeige ---------- */
-  function player(s) { return MP.name(s === "w" ? MP.first() : 1 - MP.first()); }
+  function player(s) { return MP.seatName(s === "w" ? MP.first() : 1 - MP.first()); }
   function status() {
     var side = pos.s === "w" ? "Weiß" : "Schwarz", who;
     if (over) {

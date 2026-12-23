@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turnier · edding sytes</title>
+<meta name="description" content="edding sytes – Werkzeuge und Spiele, direkt im Browser.">
+<meta name="theme-color" content="#1F3A5F">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="edding sytes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237cf7ff'/%3E%3Cstop offset='.55' stop-color='%23ff7ad9'/%3E%3Cstop offset='1' stop-color='%23ffe27a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='12' fill='%23120f2b'/%3E%3Cpath d='M13 25h20.5a10.5 10.5 0 1 0-3.4 8' fill='none' stroke='url(%23g)' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='37' cy='37' r='3' fill='%237cf7ff'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.tn-note{font-size:14px;opacity:.85;margin:0 0 10px}.tn-last{margin:10px 0 0}.tn-kind{font-size:13px;opacity:.8;margin:0 0 4px}
+.tn-row{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-align:center;align-items:center;margin:10px 0 0}.tn-row>*{margin:0 8px 8px 0}
+#tnCode{width:150px;font-size:20px;letter-spacing:.12em;text-transform:uppercase}#tnErr:empty{display:none}#tnTop h3{font-size:20px;margin:0 0 4px}#tnTop p{margin:0 0 10px}#tnTop p:last-child{margin-bottom:0}#tnTop .tn-last{margin-top:10px}
+#tnTop a.btn{display:inline-block;text-decoration:none;box-sizing:border-box}
+.tn-code{font-size:34px;font-weight:800;letter-spacing:.14em;line-height:1.1;margin:2px 0 6px}
+.tn-list{list-style:none;margin:8px 0 10px;padding:0}.tn-list li{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;min-height:44px;padding:4px 0;border-bottom:1px solid rgba(128,128,128,.25)}
+.tn-g{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;padding-right:8px;word-wrap:break-word}.tn-g small{display:block;font-size:13px;opacity:.8}.tn-list i,.tn-p i{font-style:normal;font-size:13px}
+.tn-col h3{font-size:15px;margin:14px 0 6px}
+.tn-m{margin:0 0 10px;padding:6px 12px;border:1px solid rgba(128,128,128,.35);border-radius:12px}
+.tn-m small{display:block;font-size:13px;opacity:.8;padding:2px 0 4px}
+.tn-p{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;min-height:32px;padding:2px 0}.tn-p+.tn-p{border-top:1px solid rgba(128,128,128,.25)}
+.tn-p b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-p.win b,.tn-p.me b{font-weight:700}.tn-p.win i{margin-left:auto;padding-left:8px}
+.tn-p.lost b{text-decoration:line-through;opacity:.75}.tn-p.open{font-size:14px;opacity:.75}
+html.d-metro .tn-m,html.d-metro #tnTop a.btn{border-radius:0}
+@media (min-width:620px){.tn-tree{display:-ms-flexbox;display:flex}.tn-col{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin-right:12px;display:-ms-flexbox;display:flex;-ms-flex-direction:column;flex-direction:column}.tn-col:last-child{margin-right:0}
+.tn-ms{-ms-flex:1 1 auto;flex:1 1 auto;display:-ms-flexbox;display:flex;-ms-flex-direction:column;flex-direction:column;-ms-flex-pack:distribute;justify-content:space-around}}
+</style>
+<script>var ROOT="../../";</script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/blockieren.js"></script>
+<script src="../../assets/mehrspieler.js"></script>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="iconbtn" href="../../" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 id="title">Turnier</h1>
+    <a class="iconbtn" href="../../einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
+</header>
+<main class="wrap" id="app">
+  <div id="tn"></div>
+  <p class="muted help" style="font-size:14px">Unentschieden: Die Partie wird einmal wiederholt, danach entscheidet ein Reflex-Rennen. Den Sieg einfordern kannst du, wenn dein Gegner 60 Sekunden weg ist, 5 Minuten nicht zieht oder 3 Minuten nicht zur Partie erscheint. Die Partien zählen für die Elo-Wertung, kampflose Siege und das Stechen nicht.</p>
+</main>
+<script src="turnier.js"></script>
+</body>
+</html>

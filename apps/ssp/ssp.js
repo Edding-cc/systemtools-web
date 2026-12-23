@@ -44,7 +44,7 @@
   }
   function label(i) {
     if (mode === "local") { return "Spieler " + (i + 1); }
-    if (MP.watching()) { return MP.name(i); }
+    if (MP.watching()) { return MP.seatName(i); }
     if (mode === "online") { return i === 0 ? "Du" : MP.names()[1 - mySeat()] || "Gegner"; }
     return i === 0 ? "Du" : "Gerät";
   }

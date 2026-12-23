@@ -206,8 +206,8 @@
     for (i = 0; i < 64; i++) { cnt[owner(b[i])]++; }
     $("#dmMsg").textContent = note || msg();
     $("#dmA").textContent = score.a; $("#dmB").textContent = score.b; $("#dmD").textContent = score.d;
-    $("#dmAl").textContent = mode === "local" ? "Weiß" : MP.watching() ? MP.name(0) : mode === "online" ? "Siege" : "Du";
-    $("#dmBl").textContent = mode === "local" ? "Schwarz" : MP.watching() ? MP.name(1) : mode === "online" ? "Niederlagen" : "Gerät";
+    $("#dmAl").textContent = mode === "local" ? "Weiß" : MP.watching() ? MP.seatName(0) : mode === "online" ? "Siege" : "Du";
+    $("#dmBl").textContent = mode === "local" ? "Schwarz" : MP.watching() ? MP.seatName(1) : mode === "online" ? "Niederlagen" : "Gerät";
     $("#dmCnt").textContent = "Steine: Weiß " + cnt[1] + " · Schwarz " + cnt[2];
     $("#dmNew").disabled = mode === "online";
     draw();

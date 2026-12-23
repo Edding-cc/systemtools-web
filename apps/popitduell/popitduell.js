@@ -175,7 +175,7 @@
     if (!b) { return; }
     $("#pdMsg").textContent = note || msg();
     $("#pdA").textContent = score.a; $("#pdB").textContent = score.b;
-    $("#pdAl").textContent = MP.watching() ? MP.name(0) : mode === "online" ? "Siege" : name(1); $("#pdBl").textContent = MP.watching() ? MP.name(1) : mode === "online" ? "Niederlagen" : name(2);
+    $("#pdAl").textContent = MP.watching() ? MP.seatName(0) : mode === "online" ? "Siege" : name(1); $("#pdBl").textContent = MP.watching() ? MP.seatName(1) : mode === "online" ? "Niederlagen" : name(2);
     $("#pdLeft").textContent = left(b);
     $("#pdDone").disabled = locked() || !cur;
     $("#pdNew").disabled = mode === "online";

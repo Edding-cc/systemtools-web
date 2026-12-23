@@ -124,6 +124,7 @@ const ICONS = {
   dame: I('<rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/><circle cx="6" cy="6" r="1.6"/><circle cx="18" cy="18" r="1.6"/>'),
   symbole: I('<circle cx="8" cy="12" r="6"/><circle cx="16" cy="12" r="6"/><path d="M12 9l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 11.3l2-.3z"/>'),
   animaltower: I('<path d="M5 20h14"/><rect x="8" y="14" width="8" height="5" rx="2"/><rect x="6" y="9" width="10" height="4" rx="2"/><circle cx="12" cy="6" r="2.5"/>'),
+  turnier: I('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H4v2a3 3 0 0 0 4 3M16 5h4v2a3 3 0 0 1-4 3M12 13v4M8 20h8M9.5 17h5v3h-5z"/>'),
   tagesaufgabe: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M9 15l2.2 2.2L15.5 13"/>'),
   reversi: I('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>'),
   codeknacken: I('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>'),
@@ -176,6 +177,7 @@ const TOOLS = [
   { id: "tictactoe", group: "Spiele", dir: "apps", icon: "tictactoe", title: "Tic-Tac-Toe", desc: "Gegen Gerät, Zufall oder Freund – auch online" },
   { id: "vierreihe", group: "Spiele", dir: "apps", icon: "vierreihe", title: "4 Gewinnt", desc: "Steine einwerfen – gegen Gerät, Zufall oder Freund" },
   { id: "reversi", group: "Spiele", dir: "apps", icon: "reversi", title: "Reversi", desc: "Steine einschließen und umdrehen – gegen Gerät, Zufall oder Freund" },
+  { id: "turnier", group: "Spiele", dir: "apps", icon: "turnier", title: "Turnier", desc: "4 bis 8 Leute im K.-o.-System, mit Code – z. B. Schach oder 4 Gewinnt" },
   { id: "werwolf", group: "Spiele", dir: "apps", icon: "werwolf", title: "Werwolf", desc: "Das Dorf gegen die Werwölfe – online, am Tisch oder als Spielleiter-Hilfe" },
   { id: "ultimate", group: "Spiele", dir: "apps", icon: "ultimate", title: "Ultimate Tic-Tac-Toe", desc: "Neun Felder in einem – gegen Gerät, Zufall oder Freund" },
   { id: "mancala", group: "Spiele", dir: "apps", icon: "mancala", title: "Mancala", desc: "Steine säen und fangen – gegen Gerät, Zufall oder Freund" },
@@ -606,7 +608,7 @@ const SND = (() => {
 window.SND = SND;   // für ES5-Skripte, die w.SND prüfen (duell.js)
 
 // Apps mit Tönen: Lautsprecher-Knopf in der Kopfzeile
-const SND_APPS = ["schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
+const SND_APPS = ["turnier", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
   "kaesekaestchen", "weristes", "carrom", "stb", "fuenfwuerfel", "schiffe", "zeichnen", "farbfolge",
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
   "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",

@@ -162,7 +162,7 @@
     if (dd && typeof dd.n === "number") { pts = dd.pts || pts; rounds.unshift(dd); }
   }
   function drawBoard() {
-    var a = esc(MP.name(0)), b = esc(MP.name(1)), h, i, r;
+    var a = esc(MP.seatName(0)), b = esc(MP.seatName(1)), h, i, r;
     if (!board) { css(); board = d.createElement("div"); board.className = "card od-board"; o.el.parentNode.insertBefore(board, o.el.nextSibling); }
     h = '<p class="od-bs"><span>' + a + "</span><b>" + pts[0] + " : " + pts[1] + "</b><span>" + b + "</span></p>" +
       (rounds.length ? "" : "<p>Hier stehen gleich die Ergebnisse jeder Runde. Wer zuerst 5 Punkte hat, gewinnt.</p>") + "<ul>";

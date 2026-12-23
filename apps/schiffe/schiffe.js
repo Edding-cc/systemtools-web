@@ -232,7 +232,7 @@
   function msg(s) { $("#svMsg").textContent = s; }
   function pname(p) {
     if (mode === "local") { return "Spieler " + (p + 1); }
-    if (MP.watching()) { return MP.name(p); }
+    if (MP.watching()) { return MP.seatName(p); }
     if (mode === "online") { return p === me ? "Du" : MP.names()[p] || "Gegner"; }
     return p === 0 ? "Du" : "Das Gerät";
   }
