@@ -200,7 +200,8 @@
     drawCal(); drawDays();
     on("#tfBack", function () { home(); });
     on("#tfGo", submit);
-    box.onchange = function (e) { var id = (e.target || e.srcElement).id; if (id === "tfUd" || id === "tfUt") { form.own = true; } readTimes(); };
+    box.oninput = function () { err(""); };
+    box.onchange = function (e) { err(""); var id = (e.target || e.srcElement).id; if (id === "tfUd" || id === "tfUt") { form.own = true; } readTimes(); };
     box.onclick = function (e) {
       var t, k, i, a;
       if ((t = attr(e, "data-mon"))) { form.m += +t.getAttribute("data-mon"); a = new Date(form.y, form.m, 1); form.y = a.getFullYear(); form.m = a.getMonth(); drawCal(); return; }
@@ -390,7 +391,7 @@
     if (edit === "frist") { var t = new Date(v.until * 1000); setStamp(t, p2(t.getHours()) + ":" + p2(t.getMinutes())); }
     if (q("#tfQr")) { withQr(function () { try { var c = w.qrcode(0, "M"), e = q("#tfQr"); c.addData(link()); c.make(); if (e) { e.innerHTML = '<img class="qr" alt="QR-Code zur Umfrage" src="' + c.createDataURL(4, 2) + '">'; } } catch (x) {} }); }
     box.onclick = click;
-    box.oninput = function (e) { var id = (e.target || e.srcElement).id; if (id === "tfName" || id === "tfTxt") { touched = true; } };
+    box.oninput = function (e) { var id = (e.target || e.srcElement).id; if (id === "tfName" || id === "tfTxt") { touched = true; err("", "#tfVErr"); } };
   }
   function withQr(cb) {
     if (w.qrcode) { cb(); return; }
