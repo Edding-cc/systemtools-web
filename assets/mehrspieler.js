@@ -40,7 +40,13 @@
 
    Blockierte Personen (Wunsch vom 22.12.2026, assets/blockieren.js, Server api/_block.php): „⋯“ neben jedem Namen in der Runde und im Chat.
    Der Server nennt je Sitz blk (von mir blockiert), in wartenden Runden ask (Blockierte, über die ich noch entscheiden muss) und bei der
-   Suche „Gegen Zufall“ offer (Blockierte, die auch suchen). Nachrichten Blockierter sind zugeklappt, ohne Ton und ohne Zähler. */
+   Suche „Gegen Zufall“ offer (Blockierte, die auch suchen). Nachrichten Blockierter sind zugeklappt, ohne Ton und ohne Zähler.
+
+   Turniere (Wunsch vom 23.12.2026, Seite apps/turnier, Server api/_turnier.php): Eine Turnierpartie wird mit ?partie=RAUM geöffnet und wartet,
+   bis beide da sind. Der Server liefert dann st.tn: {id, round, final, part: ""|"wieder"|"stechen", next: {room, game, kind}|null,
+   claim: ""|"nichtda"|"weg"|"zug", left: Sekunden bis zum kampflosen Sieg, here: Gegner ist da}. Kein Beenden nach 7 s, keine Revanche.
+   Für die Turnierseite: MP.name(el, weiter, zurück) Nickname sicherstellen, MP.qr(el, url) QR-Code,
+   MP.room() Nummer des offenen Raums (0 = keiner) */
 (function (w, d) {
   "use strict";
   var API = "/api/mp.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net";
@@ -214,7 +220,7 @@
   }
 
   /* ---------- Nickname sicherstellen (wie in den Ranglisten) ---------- */
-  function needName(next) {
+  function needName(next, back) {
     if (ls("lb.token")) { next(); return; }
     post(LB, { a: "me" }, function (e, r) {
       if (r && r.token) { ls("lb.token", r.token); ls("lb.name", r.name); next(); return; }
@@ -225,7 +231,7 @@
         '<p class="mp-note" style="margin-top:6px">Schon einen Nickname auf einem anderen Gerät? Dort unter Einstellungen → Rangliste einen Code erzeugen und hier eingeben:</p>' +
         '<input type="text" class="mp-in" id="mpLink" maxlength="9" placeholder="Code" autocomplete="off"><button type="button" class="btn tonal" id="mpLinkGo">Übernehmen</button>' +
         '<p class="mp-err" id="mpErr"></p></div>';
-      on("#mpBack", function () { drawPick(); });
+      on("#mpBack", back || function () { drawPick(); });
       on("#mpNameGo", function () {
         var n = String(q("#mpName").value || "").replace(/^\s+|\s+$/g, "");
         post(LB, { a: "register", name: n }, function (e2, r2) {
@@ -490,6 +496,7 @@
     st = r;
     fragen(r);
     if (r.status === "waiting") { drawWait(); return; }
+    if (r.tn && r.status === "done" && !r.seq && (!was || was.status === "waiting")) { drawGame(); return; }   // Turnierpartie, die nie begonnen hat
     if (r.status === "playing" && was && was.room === r.room &&
         (was.status === "waiting" || (!o.simul && was.status === "playing" && was.turn !== was.me && r.turn === r.me))) { dran(); }   // Gegner gefunden / Gegner hat gezogen
     if (!was || was.status === "waiting" || was.room !== r.room) {
@@ -549,6 +556,7 @@
       if (secs > 45) { q("#mpCpu").style.display = ""; q("#mpHint").innerHTML = "Gerade sucht niemand. Du kannst weiter warten oder gegen das Gerät spielen."; }
       return;
     }
+    if (st.tn) { drawTnWait(); return; }
     if (st.group || st.kind === "group") { drawLobby(); return; }
     if (st.me > 0) {                                      // der Gastgeber muss noch zustimmen
       if (view !== "wait1") {
@@ -577,6 +585,30 @@
         q("#mpQr").innerHTML = '<img class="mp-qr" alt="QR-Code zum Beitreten" src="' + qr.createDataURL(4, 2) + '">';
       } catch (e) {}
     });
+  }
+  /* ---------- Turnierpartien ---------- */
+  function tnTitle() { return "Turnier · " + esc(st.tn.round) + (st.tn.part === "stechen" ? " · Stechen" : st.tn.part === "wieder" ? " · Wiederholung" : ""); }
+  function tnGo(url) { ss("mp." + o.game + ".room", null); w.location.href = url; }
+  function tnTree() { tnGo("../turnier/?t=" + st.tn.id); }
+  function drawTnWait() {
+    var op = esc(st.names[1 - st.me] || "?");
+    if (view !== "tnwait") {
+      view = "tnwait";
+      box.innerHTML = '<div class="card mp-card"><h3>' + tnTitle() + "</h3><p>Warte auf " + op + ' …</p><p class="mp-note" id="mpTn"></p>' +
+        '<div class="mp-sub"><button type="button" class="btn" id="mpClaim" style="display:none">Kampflos weiterkommen</button><button type="button" class="btn tonal" id="mpTree">Zum Turnierbaum</button></div><p class="mp-err" id="mpErr"></p></div>';
+      on("#mpClaim", claim); on("#mpTree", tnTree);
+    }
+    setHtml(q("#mpTn"), st.tn.claim ? op + " ist seit 3 Minuten nicht erschienen." : "Bleib hier, bis es losgeht. Erscheint " + op + " nicht, kannst du in " + fmt(st.tn.left) + " Minuten kampflos weiterkommen.");
+    q("#mpClaim").style.display = st.tn.claim ? "" : "none";
+  }
+  /* Ende einer Turnierpartie: weiter geht es im Turnier statt mit einer Revanche */
+  function tnEnd() {
+    var n = st.tn.next, win = st.result === String(st.me), t;
+    if (n) { t = n.kind === "stechen" ? "Wieder kein Sieger. Jetzt entscheidet ein Reflex-Rennen, ohne Elo." : "Die Partie wird einmal wiederholt, dabei beginnt der andere."; }
+    else if (win) { t = st.tn.final ? "Du hast das Turnier gewonnen!" : "Du bist eine Runde weiter."; }
+    else { t = "Du bist ausgeschieden."; }
+    return '<p style="margin:0 0 8px;font-weight:600">' + t + '</p><div class="mp-sub">' + (n ? '<button type="button" class="btn" id="mpNext">' + (n.kind === "stechen" ? "Zum Reflex-Rennen" : "Zur Wiederholung") + "</button>" : "") +
+      '<button type="button" class="btn' + (n ? " tonal" : "") + '" id="mpTree">Zum Turnierbaum</button></div>';
   }
   /* Lobby einer Runde mit bis zu vier Spielern: Gastgeber startet, wenn genug da sind */
   function drawLobby() {
@@ -643,6 +675,7 @@
     var name = function (s) { return esc(st.names[s] || "?") + "</b><span>" + (st.elo[s] != null ? st.elo[s] + " Elo" : "") + "</span>" + blTag(s) + dots(s); };
     head = '<div class="mp-vs"><div class="' + (turnMe ? "on" : "") + '"><b>' + name(me) + '</div><i>gegen</i><div class="' + (!turnMe && !done ? "on" : "") + (dots(op) ? " mp-has" : "") + '">' +
       '<b><span class="mp-dot ' + (st.away != null && st.away > AWAY ? "away" : "ok") + '"></span>' + name(op) + "</div></div>";
+    if (st.tn) { head = '<h3>' + tnTitle() + "</h3>" + head; }
     h = "";
     if (!done) {
       h += '<p class="mp-note">' + (o.simul ? "Ihr spielt gleichzeitig, jeder auf seinem Gerät." : st.phase === "setup" ? (st.ready[me] ? "Warte, bis " + esc(st.names[op]) + " die Schiffe gesetzt hat …" : "Setze deine Schiffe.") :
@@ -653,8 +686,10 @@
           h += '<div class="mp-sub">' + (st.quit ? '<button type="button" class="btn tonal" id="mpQuit">Spiel beenden (ohne Elo-Verlust)</button>' : "") +
             (st.away > 60 ? '<button type="button" class="btn" id="mpClaim">Sieg einfordern</button>' : "") + "</div>";
         } else {
-          h += '<p class="mp-note">Wenn ' + esc(st.names[op]) + " nicht zurückkommt, kannst du das Spiel gleich ohne Elo-Verlust beenden.</p>";
+          h += '<p class="mp-note">Wenn ' + esc(st.names[op]) + " nicht zurückkommt, kannst du " + (st.tn ? "nach einer Minute den Sieg einfordern.</p>" : "das Spiel gleich ohne Elo-Verlust beenden.</p>");
         }
+      } else if (st.tn && st.tn.claim === "zug") {
+        h += '<p class="mp-err">' + esc(st.names[op]) + ' hat seit 5 Minuten nicht gezogen.</p><div class="mp-sub"><button type="button" class="btn" id="mpClaim">Sieg einfordern</button></div>';
       }
       h += '<div class="mp-sub"><button type="button" class="btn text" id="mpResign">Aufgeben</button></div>';
     } else {
@@ -666,16 +701,21 @@
         res = st.result === "q" + me ? "Spiel beendet – du warst zu lange weg" : "Spiel beendet – " + esc(st.names[op]) + " war nicht mehr da (ohne Wertung für dich)";
       }
       if (st.reason === "abbruch") { res = "Spiel abgebrochen"; }
+      if (st.reason === "nichtda") { res += win ? " – " + esc(st.names[op]) + " ist nicht erschienen" : " – nicht erschienen"; }
+      if (st.reason === "zugzeit") { res += win ? " – " + esc(st.names[op]) + " hat nicht mehr gezogen" : " – zu lange nicht gezogen"; }
+      if (st.tn && st.result === "x" && st.reason === "verlassen") { res = "Beide waren zu lange weg"; }
       h += '<p class="mp-res">' + res + "</p>";
       if (dl != null) { h += '<p class="' + (dl > 0 ? "mp-up" : dl < 0 ? "mp-down" : "") + '" style="margin:0 0 8px;font-weight:600">' + (dl > 0 ? "+" : dl < 0 ? "−" : "±") + Math.abs(dl) + " Elo · jetzt " + st.elo[me] + "</p>"; }
-      h += '<div class="mp-sub">' + (st.reason !== "abbruch" ? '<button type="button" class="btn" id="mpRematch"' + (st.rematch[me] ? " disabled" : "") + ">" +
+      h += st.tn ? tnEnd() : '<div class="mp-sub">' + (st.reason !== "abbruch" ? '<button type="button" class="btn" id="mpRematch"' + (st.rematch[me] ? " disabled" : "") + ">" +
         (st.rematch[me] ? "Warte auf " + esc(st.names[op]) + " …" : st.rematch[op] ? "Revanche annehmen" : "Revanche") + "</button>" : "") +
         '<button type="button" class="btn tonal" id="mpNew">Neues Spiel</button></div>';
     }
     h += '<p class="mp-err" id="mpErr"></p>';
     drawCard(head, h);
     view = "game";
-    on("#mpResign", function () { if (w.confirm("Wirklich aufgeben?")) { post(API, { a: "resign", room: room }, function (e, r) { if (r) { update(r); } }); } });
+    on("#mpTree", tnTree);
+    on("#mpNext", function () { tnGo("../" + st.tn.next.game + "/?partie=" + st.tn.next.room); });
+    on("#mpResign", function () { if (w.confirm(st.tn ? "Wirklich aufgeben? Du scheidest damit aus dem Turnier aus." : "Wirklich aufgeben?")) { post(API, { a: "resign", room: room }, function (e, r) { if (r) { update(r); } }); } });
     on("#mpClaim", claim);
     on("#mpQuit", quit);
     on("#mpRematch", function () {
@@ -714,6 +754,12 @@
   w.MP = {
     /* läuft gerade eine Online-Runde, Suche oder Wartezeit? (für die Hinweise in live.js) */
     busy: function () { return !!room && !(st && st.status === "done"); },
+    room: function () { return room; },
+    name: function (el, next, back) { box = el; ensureCss(); needName(next, back); },
+    qr: function (el, url) {
+      ensureCss();
+      withQr(function () { try { var qr = w.qrcode(0, "M"); qr.addData(url); qr.make(); el.innerHTML = '<img class="mp-qr" alt="QR-Code zum Beitreten" src="' + qr.createDataURL(4, 2) + '">'; } catch (e) {} });
+    },
     init: function (opts) {
       o = opts; box = opts.el; ensureCss();
       box.className = (box.className ? box.className + " " : "") + "mp";
@@ -723,7 +769,12 @@
       if (o.onlineOnly && tab === "cpu") { tab = server ? "random" : "friend"; }
       var m = /[?&]raum=([A-Za-z0-9]{6})/.exec(w.location.search), saved = ss("mp." + o.game + ".room");
       var z = /[?&]zufall=(\d+)/.exec(w.location.search);
-      if (z && server && !saved) {
+      var part = /[?&]partie=(\d+)/.exec(w.location.search);
+      if (part && server) {
+        // aus dem Turnier: genau diese Partie
+        if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
+        drawPick(); o.start({ mode: "cpu", level: o.level }); needName(function () { enter(parseInt(part[1], 10)); });
+      } else if (z && server && !saved) {
         // aus dem Hinweis „… sucht einen Gegner“: direkt dieser Suche beitreten
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
         tab = "random"; drawPick(); startLocal("cpu"); needName(function () { search(parseInt(z[1], 10)); });
