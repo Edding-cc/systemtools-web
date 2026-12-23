@@ -226,7 +226,7 @@
     var p, m;
     try { p = decodeURIComponent(w.location.pathname).replace(/index\.html$/, ""); } catch (e) { return ""; }
     if (p === "/" || /^\/start\/[a-z]+\.html$/.test(p)) { return "start"; }
-    if ((m = /^\/(ranglisten|statistik|impressum)\/$/.exec(p))) { return m[1]; }
+    if ((m = /^\/(ranglisten|profil|statistik|impressum)\/$/.exec(p))) { return m[1]; }
     if ((m = /^\/Datenschutzerklaerungen\/([^\/]*)$/.exec(p))) { return "ds:" + (m[1] || "index.html"); }
     if ((m = /^\/(?:systemtools-web|WP-web\.apps)\/(.*)$/.exec(p))) {
       if (!m[1]) { return "apps"; }

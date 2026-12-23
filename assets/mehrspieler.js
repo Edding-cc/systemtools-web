@@ -31,6 +31,9 @@
    Ohne Lebenszeichen seit 7 s (nach bg=1: 30 s) darf der Gegner die Partie beenden: er verliert nichts, wer weg ist, verliert Elo.
    Nach 60 s kann er wie bisher stattdessen den Sieg einfordern. Runden mit mehr als zwei Spielern bleiben wie bisher.
 
+   Abzeichen (Wunsch vom 23.12.2026, Server api/_erfolge.php): Nach einer gewerteten Partie liefert die Abfrage mit erf=1 neue Abzeichen
+   unter „erfolge“ genau einmal, gezeigt von erfolge.js (wird erst dann geladen).
+
    Chat (Wunsch vom 22.12.2026): in jeder Online-Runde ab Spielstart, von jedem pro Spiel einzuschalten (Browser-Speicher
    mp.<spiel>.chat, anfangs aus). Wer ihn aus hat, liest und schreibt nicht, auch nicht nachträglich; die anderen sehen das.
    Nachrichten werden nirgends gespeichert: der Server hält sie nur bis zum Abholen (höchstens 60 s) im Arbeitsspeicher, hier stehen
@@ -159,11 +162,13 @@
     if (w.UI && w.UI.css) { w.UI.css(colors); }
   }
 
-  /* QR-Code-Bibliothek erst bei Bedarf laden (liegt neben dieser Datei) */
-  function withQr(cb) {
-    if (w.qrcode) { cb(); return; }
+  /* QR-Code-Bibliothek und Abzeichen erst bei Bedarf laden (liegen neben dieser Datei) */
+  function withQr(cb) { withFile(w.qrcode, "qrcode.js", cb); }
+  function withErf(cb) { withFile(w.ERF, "erfolge.js", cb); }
+  function withFile(da, name, cb) {
+    if (da) { cb(); return; }
     var ss2 = d.getElementsByTagName("script"), src = "", i;
-    for (i = 0; i < ss2.length; i++) { if (/mehrspieler\.js/.test(ss2[i].src)) { src = ss2[i].src.replace(/mehrspieler\.js.*$/, "qrcode.js"); } }
+    for (i = 0; i < ss2.length; i++) { if (/mehrspieler\.js/.test(ss2[i].src)) { src = ss2[i].src.replace(/mehrspieler\.js.*$/, name); } }
     var s = d.createElement("script"); s.src = src; s.onload = cb; d.getElementsByTagName("head")[0].appendChild(s);
   }
   /* Bild mit QR-Code; ist die Bibliothek noch nicht da, erst laden und dann again() */
@@ -571,7 +576,7 @@
     post(API, p, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); });
   }
 
-  function stateParams(since) { return zs ? { a: "wstate", room: room, since: since, chat: ch.id } : chatParams({ a: "state", room: room, since: since, bg: hiddenNow() ? 1 : 0 }); }
+  function stateParams(since) { return zs ? { a: "wstate", room: room, since: since, chat: ch.id } : chatParams({ a: "state", room: room, since: since, bg: hiddenNow() ? 1 : 0, erf: hiddenNow() ? null : 1 }); }
   function poll() {
     clearTimeout(timer);
     if (!room || busy) { timer = setTimeout(poll, 500); return; }
@@ -580,6 +585,7 @@
     post(API, stateParams(since), function (e, r, status) {
       busy = false;
       r && (r._since = since);
+      if (r && r.erfolge && r.erfolge.neu.length) { withErf(function () { w.ERF.show(r.erfolge); }); }   // kommt nur einmal, darum auch nach dem Verlassen
       if (room !== my) { if (room) { poll(); } return; }                      // inzwischen verlassen oder in einer anderen Runde
       if (r && r.own) { enter(r.room); return; }                              // auf einem anderen Gerät selbst Mitspieler
       if (e) {

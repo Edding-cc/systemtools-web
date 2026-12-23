@@ -9,6 +9,8 @@
      lb.name   zuletzt bekannter Nickname (nur zur Anzeige)
      lb.ask    "0" = nach Spielende nicht mehr nach einem Nickname fragen
 
+   Neue Abzeichen (Antwort „erfolge“, api/_erfolge.php) zeigt erfolge.js; die Datei wird erst dann geladen.
+
    Spiele rufen nach einem gewerteten Ergebnis auf:
      LBC.submit("tetris", 12345, null, "Tetris", "")
      LBC.submit("memory.8", züge, sekunden, "Memory", "16 Karten")
@@ -97,8 +99,16 @@
     closeTimer = setTimeout(close, 9000);
   }
 
+  /* erfolge.js liegt neben dieser Datei */
+  function withErf(cb) {
+    if (w.ERF) { cb(); return; }
+    var l = d.getElementsByTagName("script"), src = "", i, s;
+    for (i = 0; i < l.length; i++) { if (/rangliste\.js/.test(l[i].src)) { src = l[i].src.replace(/rangliste\.js.*$/, "erfolge.js"); } }
+    s = d.createElement("script"); s.src = src; s.onload = cb; d.getElementsByTagName("head")[0].appendChild(s);
+  }
+
   function send(board, value, tiebreak, game, variant, more) {
-    var p = { a: "submit", token: ls("lb.token"), board: board, value: value, tiebreak: tiebreak }, k;
+    var p = { a: "submit", token: ls("lb.token"), board: board, value: value, tiebreak: tiebreak, erf: 1 }, k;
     if (more && more.post) { for (k in more.post) { if (Object.prototype.hasOwnProperty.call(more.post, k)) { p[k] = more.post[k]; } } }
     post(p, function (err, r, status) {
       if (err) {
@@ -110,6 +120,7 @@
       ls("lb.name", r.name);
       showResult(r, game, variant, more);
       if (more && more.done) { more.done(r); }
+      if (r.erfolge && r.erfolge.neu.length) { withErf(function () { setTimeout(function () { w.ERF.show(r.erfolge); }, 900); }); }   // nach dem Schlusston
     });
   }
 
@@ -180,6 +191,7 @@
   function settings(el) {
     if (!el) { return; }
     if (!enabled) { el.innerHTML = '<p class="muted">Ranglisten gibt es nur, wenn die Apps vom edding-Server geladen werden.</p>'; return; }
+    var prof = null;   // Profil für alle sichtbar? null = Server kennt noch keine Profile
     function draw(name, msg) {
       var token = ls("lb.token");
       el.innerHTML = (token ? "<p>Dein Nickname: <b>" + esc(name || ls("lb.name") || "…") + "</b></p>" : "<p>Noch kein Nickname auf diesem Gerät.</p>") +
@@ -189,12 +201,26 @@
         '<a class="btn text" href="/ranglisten/">Ranglisten ansehen</a></div>' +
         '<label class="switch"><span>Nach Spielende fragen, ob das Ergebnis eingetragen werden soll</span>' +
         '<input type="checkbox" id="lbSetAsk"' + (ls("lb.ask") === "0" ? "" : " checked") + "></label>" +
+        (token && prof !== null
+          ? '<p style="margin:14px 0 6px"><b>Erfolge und Profil</b></p><label class="switch"><span>Mein Profil für alle zeigen: Abzeichen, Ranglistenplätze und Online-Wertung unter meinem Nickname</span>' +
+            '<input type="checkbox" id="lbSetProf"' + (prof ? " checked" : "") + '></label><p class="err" id="lbProfErr" style="font-size:14px;margin:0"></p>' +
+            '<div class="row"><a class="btn tonal" href="/profil/">Mein Profil ansehen</a></div>' : "") +
         (token
           ? '<p style="margin:14px 0 6px"><b>Auf weiterem Gerät nutzen</b></p><p class="muted" style="margin:0 0 8px">Erzeugt einen Code, mit dem du diesen Nickname auf einem anderen Gerät oder Browser übernimmst.</p>' +
             '<div class="row"><button type="button" class="btn tonal" id="lbLink">Code erzeugen</button></div><div id="lbLinkOut"></div>'
           : '<p style="margin:14px 0 6px"><b>Schon einen Nickname?</b></p><p class="muted" style="margin:0 0 8px">Auf dem anderen Gerät unter Einstellungen → Rangliste einen Code erzeugen und hier eingeben.</p><div id="lbClaimSet"></div>');
       var inp = el.querySelector("#lbSetName"), b = el.querySelector("#lbSetGo"), er = el.querySelector("#lbSetErr");
       el.querySelector("#lbSetAsk").onchange = function () { ls("lb.ask", this.checked ? null : "0"); };
+      if (el.querySelector("#lbSetProf")) {
+        el.querySelector("#lbSetProf").onchange = function () {
+          var c = this, an = c.checked, er = el.querySelector("#lbProfErr");
+          c.disabled = true; er.innerHTML = "";
+          post({ a: "sichtbar", token: token, on: an ? 1 : 0 }, function (err) {
+            c.disabled = false;
+            if (err) { c.checked = !an; er.innerHTML = "Nicht gespeichert: " + esc(err); } else { prof = an; }
+          });
+        };
+      }
       if (token) {
         el.querySelector("#lbLink").onclick = function () {
           var lb = this, out = el.querySelector("#lbLinkOut");
@@ -207,7 +233,7 @@
           });
         };
       } else {
-        claimForm(el.querySelector("#lbClaimSet"), function (n) { draw(n); });
+        claimForm(el.querySelector("#lbClaimSet"), function (n) { draw(n); fresh(); });
       }
       b.onclick = function () {
         var n = String(inp.value || "").replace(/^\s+|\s+$/g, ""), e = nameError(n);
@@ -222,15 +248,19 @@
           }
           if (r.token) { ls("lb.token", r.token); }
           ls("lb.name", r.name); draw(r.name);
+          if (!token) { fresh(); }
         });
       };
     }
     draw();
     /* Mit Schlüssel: Namen auffrischen. Ohne: beim Server nachfragen, ob das Cookie den Schlüssel noch kennt. */
-    post({ a: "me", token: ls("lb.token") }, function (err, r, status) {
-      if (r) { if (r.token) { ls("lb.token", r.token); } ls("lb.name", r.name); draw(r.name); }
-      else if (status === 401 && ls("lb.token")) { ls("lb.token", null); draw(); }
-    });
+    function fresh() {
+      post({ a: "me", token: ls("lb.token") }, function (err, r, status) {
+        if (r) { if (r.token) { ls("lb.token", r.token); } ls("lb.name", r.name); if (r.profil !== undefined) { prof = r.profil; } draw(r.name); }
+        else if (status === 401 && ls("lb.token")) { ls("lb.token", null); draw(); }
+      });
+    }
+    fresh();
   }
 
   w.LBC = { enabled: enabled, submit: submit, settings: settings, close: close };
