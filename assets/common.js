@@ -124,6 +124,7 @@ const ICONS = {
   dame: I('<rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/><circle cx="6" cy="6" r="1.6"/><circle cx="18" cy="18" r="1.6"/>'),
   symbole: I('<circle cx="8" cy="12" r="6"/><circle cx="16" cy="12" r="6"/><path d="M12 9l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 11.3l2-.3z"/>'),
   animaltower: I('<path d="M5 20h14"/><rect x="8" y="14" width="8" height="5" rx="2"/><rect x="6" y="9" width="10" height="4" rx="2"/><circle cx="12" cy="6" r="2.5"/>'),
+  tagesaufgabe: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M9 15l2.2 2.2L15.5 13"/>'),
   reversi: I('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>'),
   codeknacken: I('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>'),
   galgen: I('<path d="M4 21h10M7 21V3h9v3"/><circle cx="16" cy="9" r="2.5"/><path d="M16 11.5V16M13.5 14h5"/>'),
@@ -206,6 +207,7 @@ const TOOLS = [
   { id: "holzfaeller", group: "Spiele", dir: "apps", icon: "holzfaeller", title: "Holzfäller", desc: "Baum fällen, ohne vom Ast getroffen zu werden, mit Rangliste" },
   { id: "blockpuzzle", group: "Spiele", dir: "apps", icon: "blockpuzzle", title: "Block-Puzzle", desc: "Teile setzen, volle Reihen abräumen, mit Rangliste" },
   { id: "ringsort", group: "Spiele", dir: "apps", icon: "ringsort", title: "Ringe sortieren", desc: "Farbige Ringe auf die Stäbe sortieren, mit Rangliste" },
+  { id: "tagesaufgabe", group: "Spiele", dir: "apps", icon: "tagesaufgabe", title: "Tagesaufgabe", desc: "Jeden Tag ein Rätsel für alle, mit Tagesrangliste" },
   { id: "parkplatz", group: "Spiele", dir: "apps", icon: "parkplatz", title: "Parkplatzchaos", desc: "Autos verschieben, bis dein Auto rauskommt, mit Rangliste" },
   { id: "matheheft", group: "Spiele", dir: "apps", icon: "matheheft", title: "Matheheft-Jagd", desc: "Tropfen sammeln, Radierern ausweichen, mit Rangliste" },
   { id: "popit", group: "Spiele", dir: "apps", icon: "popit", title: "Pop-It", desc: "Leuchtende Blasen drücken, mit Rangliste" },
@@ -609,7 +611,7 @@ const SND_APPS = ["schach", "dame", "reversi", "mancala", "backgammon", "ludo", 
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
   "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",
   "asteroiden", "snake", "tetris", "mauerbrecher", "flattervogel", "pingpong", "bubbles", "messer", "holzfaeller", "wheelie", "animaltower", "blockpuzzle",
-  "minesweeper", "2048", "sudoku", "memory", "solitaer", "popit", "ringsort", "parkplatz", "matheheft", "zahlenpaare", "codeknacken", "galgen", "schiebepuzzle", "lichteraus", "reaktion", "wuerfel", "gluecksrad", "zaehler"];
+  "minesweeper", "2048", "sudoku", "memory", "solitaer", "popit", "ringsort", "parkplatz", "tagesaufgabe", "matheheft", "zahlenpaare", "codeknacken", "galgen", "schiebepuzzle", "lichteraus", "reaktion", "wuerfel", "gluecksrad", "zaehler"];
 const SPK = on => I('<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'));
 function initSndBtn() {
   const m = /\/apps\/([^/]+)\/(index\.html)?$/.exec(location.pathname), hd = $("header.top .wrap");

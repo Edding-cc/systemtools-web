@@ -1,17 +1,15 @@
 /* edding – Parkplatzchaos. Reines ES5 (läuft auch im IE11 auf Windows Phone 8.1).
-   Identische Kopie in systemtools-web und WP-web.apps (apps/parkplatz/parkplatz.js). Braucht common.js, einzel.js, rangliste.js.
+   Identische Kopie in systemtools-web und WP-web.apps (apps/parkplatz/parkplatz.js). Braucht common.js, einzel.js, rangliste.js, parkfeld.js (Feld, Regeln, Zeichnen, Ziehen).
 
    7×7-Parkplatz, Autos (2 Felder) und Transporter (3 Felder) fahren nur vor und zurück. Ziel: das rote Auto
    durch die Ausfahrt rechts bringen. Ein Zug = ein Fahrzeug beliebig weit verschieben.
    Modus „Level“: 60 feste Level in 4 Stufen (Leicht 8–14, Mittel 15–22, Schwer 23–30, Profi ab 31 Zügen), vorab erzeugt und vom Löser geprüft (Mindestzüge stehen dabei),
    der Fortschritt bleibt gespeichert. Modus „Zeitrennen“: 3 Minuten ab dem ersten Zug, Level aus einem eigenen
    Vorrat, die immer schwerer werden; jedes gelöste Level bringt 1 Punkt (Rangliste).
-   Level-Kodierung: je Fahrzeug 2 Zeichen – Feld (0–48 als Zeichen aus ALPHA, links oben) + Art (a = Auto waagerecht,
-   b = Transporter waagerecht, c = Auto senkrecht, d = Transporter senkrecht); das erste ist das rote Auto. */
+   Level-Kodierung: siehe assets/parkfeld.js. */
 (function (w, d) {
   "use strict";
-  var E = w.Einzel, N = 7, ROW = 3, RACE = 180;
-  var ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  var E = w.Einzel, P = w.Parkfeld, N = P.N, RACE = 180;
   var TIERS = ["Leicht", "Mittel", "Schwer", "Profi"], PER = 15;
   /* 60 Level: [Kodierung, Mindestzüge] */
   var LEVELS = [
@@ -73,41 +71,21 @@
     ["na1b4b7a9cCcEaHaLaacbbeaicjalcmcrcvbzc",25],["la0a2c7cBaGbJaLaabfahcicjaqcsawcycza",25],["na0b3c5d6c7d9cBbEahakcpcscua",25],["ma0a2b5c7c8c9bBcDaGaJaLaddhbocpcsctayc",25],["la0b3c7c8aBaDcHaLabbfahcjancrctcvb",25],
     ["ma2c4aAcDbIaKbaacddcebhciclcvcwbzc",25],["ma0a2c3a5d6c7cBaDcGaIabdfblcoctawaza",25],["la2b7c8c9cAaCaGaIbLaabddhcncqdscva",25],["la3a8c9bAbEcHagaicjancsavb",25],["la0c1c2a4c5a9dAaDaFcHaJacahajaqcrcsauazc",25]
   ];
-  var RED = "#e53935";
-  var COLORS = ["#1e88e5", "#43a047", "#fdd835", "#8e24aa", "#fb8c00", "#00acc1", "#ec407a", "#8d6e63", "#7cb342", "#3949ab", "#b0bec5", "#26a69a", "#f06292", "#ffb300"];
-  var box = $("#ppBoard"), G = E.canvas(box, 440, 1, function () { draw(); });
-  var ctx = G.ctx;
-  var mode = store.get("pp.mode", 0) === 1 ? 1 : 0, st, run = E.loop(step), timer = 0, drag = null;
+  var F = P.create($("#ppBoard"), 440, {
+    state: function () { return st; },
+    down: function () {                                                                              // Tipp ins Feld: true = nichts ziehen
+      if (st.over) { if (st.t > 0.5) { newGame(); } return true; }
+      return st.solved;
+    },
+    move: commit,
+    after: function (ctx, G) { if (st.over && mode === 1) { E.banner(ctx, G.W, G.H, "Zeit um: " + E.pts(st.score), "Tippe für ein neues Rennen"); } }
+  });
+  var draw = F.draw, parse = P.parse, won = P.won, cellAt = P.cellAt;
+  var mode = store.get("pp.mode", 0) === 1 ? 1 : 0, st, run = E.loop(step), timer = 0;
 
-  /* ---------- Level lesen ---------- */
-  function parse(code) {
-    var V = [], k, cell, t;
-    for (k = 0; k < code.length; k += 2) {
-      cell = ALPHA.indexOf(code.charAt(k)); t = "abcd".indexOf(code.charAt(k + 1));
-      var h = t < 2, len = t % 2 ? 3 : 2, r = Math.floor(cell / N), c = cell % N;
-      V.push({ h: h, len: len, fix: h ? r : c, pos: h ? c : r, face: V.length === 0 ? 1 : ((cell * 7 + V.length * 3) % 5 < 2 ? -1 : 1) });
-    }
-    return V;
-  }
   function levelData(i) { return { code: LEVELS[i][0], min: LEVELS[i][1] }; }
 
-  /* ---------- Spielregeln ---------- */
-  function grid(V, pos) {
-    var g = [], k, v, j;
-    for (k = 0; k < N * N; k++) { g.push(-1); }
-    for (v = 0; v < V.length; v++) {
-      for (j = 0; j < V[v].len; j++) { g[V[v].h ? V[v].fix * N + pos[v] + j : (pos[v] + j) * N + V[v].fix] = v; }
-    }
-    return g;
-  }
-  function cellAt(veh, p) { return veh.h ? veh.fix * N + p : p * N + veh.fix; }
-  function range(V, pos, v) {
-    var g = grid(V, pos), veh = V[v], lo = pos[v], hi = pos[v];
-    while (lo > 0 && g[cellAt(veh, lo - 1)] < 0) { lo--; }
-    while (hi + veh.len < N && g[cellAt(veh, hi + veh.len)] < 0) { hi++; }
-    return [lo, hi];
-  }
-  function won(pos) { return pos[0] === N - 2; }
+
   /* Löser: Breitensuche bis zum ersten Zustand, in dem das rote Auto an der Ausfahrt steht */
   function solve(V, start, limit) {
     var key = function (p) { return String.fromCharCode.apply(null, p); };
@@ -164,7 +142,7 @@
     st.V = parse(L.code); st.min = L.min;
     st.pos = []; for (var k = 0; k < st.V.length; k++) { st.pos.push(st.V[k].pos); }
     st.start = st.pos.slice(); st.hist = []; st.moves = 0; st.tips = 0; st.hint = null; st.plan = null; st.solved = false; st.exit = null; st.snap = null;
-    drag = null; hud(); draw();
+    F.cancel(); hud(); draw();
   }
   function newGame() {
     timerStop();
@@ -208,7 +186,7 @@
     }, 250);
   }
   function raceOver() {
-    timerStop(); st.over = true; st.t = 0; drag = null; st.hint = null;
+    timerStop(); st.over = true; st.t = 0; F.cancel(); st.hint = null;
     var rec = E.finish({ key: "pp.best", score: st.score, board: "parkplatz", game: "Parkplatzchaos", variant: "Zeitrennen 3 Minuten" });
     if (w.SND) { SND.play(rec && st.score > 0 ? "sieg" : "aus"); }
     msg("Zeit um – " + E.pts(st.score) + (rec && st.score > 0 ? " (Rekord)" : ""));
@@ -257,12 +235,12 @@
     if (!st.hist.length || st.over || st.solved) { return; }
     var m = st.hist.pop();
     st.pos[m[0]] = m[1];
-    st.moves = Math.max(0, st.moves - 1); st.hint = null; st.plan = null; drag = null;
+    st.moves = Math.max(0, st.moves - 1); st.hint = null; st.plan = null; F.cancel();
     hud(); draw();
   }
   function restart() {
     if (st.over || st.solved) { return; }
-    st.pos = st.start.slice(); st.hist = []; st.moves = 0; st.tips = 0; st.hint = null; st.plan = null; drag = null;
+    st.pos = st.start.slice(); st.hist = []; st.moves = 0; st.tips = 0; st.hint = null; st.plan = null; F.cancel();
     hud(); draw();
   }
   function hint() {
@@ -304,7 +282,7 @@
   }
   function closePick() {
     if ($("#ppPick").style.display === "none") { return; }
-    $("#ppPick").style.display = "none"; $("#ppGame").style.display = "block"; G.size(); draw();
+    $("#ppPick").style.display = "none"; $("#ppGame").style.display = "block"; F.size(); draw();
     if (mode === 0 && st && !st.solved) { msg(tierMsg()); }
   }
   $("#ppPickList").onclick = function (e) {
@@ -317,97 +295,6 @@
   $("#ppPickClose").onclick = closePick;
 
   /* ---------- Darstellung ---------- */
-  function lay() { var m = G.W * 0.06; return { m: m, S: (G.W - 2 * m) / N }; }
-  function vehRect(L, v, p) {
-    var veh = st.V[v], x = veh.h ? p : veh.fix, y = veh.h ? veh.fix : p;
-    return { x: L.m + x * L.S, y: L.m + y * L.S, w: (veh.h ? veh.len : 1) * L.S, h: (veh.h ? 1 : veh.len) * L.S };
-  }
-  function drawLot(L) {
-    var W = G.W, H = G.H, k, S = L.S, m = L.m, ey = m + ROW * S;
-    ctx.fillStyle = "#9aa0a6"; E.rr(ctx, 0, 0, W, H, W * 0.035); ctx.fill();                        // Bordstein
-    ctx.fillStyle = "#c3c7cb"; E.rr(ctx, m * 0.3, m * 0.3, W - m * 0.6, H - m * 0.6, W * 0.03); ctx.fill();
-    ctx.fillStyle = "#3d4248"; ctx.fillRect(m, m, S * N, S * N);                                       // Asphalt
-    ctx.fillRect(m + S * N - 1, ey, m + 2, S);                                                          // Ausfahrt
-    ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 1;
-    for (k = 1; k < N; k++) {
-      ctx.beginPath(); ctx.moveTo(m + k * S, m); ctx.lineTo(m + k * S, m + N * S); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(m, m + k * S); ctx.lineTo(m + N * S, m + k * S); ctx.stroke();
-    }
-    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = Math.max(1.5, S * 0.035);           // Parklinien-Ecken
-    for (k = 0; k <= N; k++) {
-      for (var j = 0; j <= N; j++) {
-        var x = m + k * S, y = m + j * S, a = S * 0.12;
-        ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); ctx.stroke();
-      }
-    }
-    /* Pfeile zur Ausfahrt */
-    ctx.fillStyle = "rgba(255,255,255,.22)";
-    ctx.beginPath(); ctx.moveTo(m + N * S - S * 0.15, ey + S / 2); ctx.lineTo(m + N * S - S * 0.4, ey + S * 0.3); ctx.lineTo(m + N * S - S * 0.4, ey + S * 0.7); ctx.closePath(); ctx.fill();
-    /* Schranke */
-    var open = st.exit ? Math.min(1, st.exit.t * 3) : 0, bx = m + N * S + m * 0.5, by = ey - S * 0.05;
-    ctx.fillStyle = "#555"; ctx.beginPath(); ctx.arc(bx, by, m * 0.32, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(bx, by); ctx.rotate(-open * Math.PI / 2 * 0.95);
-    var len = S * 1.08, bw = Math.max(3, S * 0.1), sg = len / 6;
-    for (k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? "#ffffff" : "#e53935"; ctx.fillRect(-bw / 2, k * sg, bw, sg + 0.5); }
-    ctx.restore();
-  }
-  /* Fahrzeug in eigenen Koordinaten: Spitze zeigt nach +x, Mitte im Ursprung */
-  function car(veh, col, red, Lg, B) {
-    var x0 = -Lg / 2, y0 = -B / 2, r = B * 0.26;
-    ctx.fillStyle = "rgba(0,0,0,.35)"; E.rr(ctx, x0 + B * 0.04, y0 + B * 0.07, Lg, B, r); ctx.fill();    // Schatten
-    ctx.fillStyle = col; E.rr(ctx, x0, y0, Lg, B, r); ctx.fill();
-    if (veh.len === 2) {
-      ctx.fillStyle = "rgba(255,255,255,.2)"; E.rr(ctx, -Lg * 0.24, y0 + B * 0.16, Lg * 0.36, B * 0.68, B * 0.14); ctx.fill();   // Dach
-      ctx.fillStyle = "#1f2a35"; E.rr(ctx, Lg * 0.12, y0 + B * 0.14, Lg * 0.14, B * 0.72, B * 0.1); ctx.fill();                  // Frontscheibe
-      E.rr(ctx, -Lg * 0.36, y0 + B * 0.18, Lg * 0.1, B * 0.64, B * 0.08); ctx.fill();                                             // Heckscheibe
-    } else {
-      ctx.fillStyle = "rgba(255,255,255,.28)"; E.rr(ctx, x0 + Lg * 0.04, y0 + B * 0.1, Lg * 0.6, B * 0.8, B * 0.08); ctx.fill(); // Laderaum
-      ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.lineWidth = 1;
-      for (var k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x0 + Lg * 0.04 + Lg * 0.15 * k, y0 + B * 0.14); ctx.lineTo(x0 + Lg * 0.04 + Lg * 0.15 * k, y0 + B * 0.86); ctx.stroke(); }
-      ctx.fillStyle = "#1f2a35"; E.rr(ctx, Lg * 0.3, y0 + B * 0.14, Lg * 0.09, B * 0.72, B * 0.08); ctx.fill();                  // Frontscheibe
-    }
-    if (red) {                                                                                                                   // Rennstreifen
-      ctx.fillStyle = "rgba(255,255,255,.9)";
-      ctx.fillRect(x0 + Lg * 0.03, -B * 0.09, Lg * 0.94, B * 0.06); ctx.fillRect(x0 + Lg * 0.03, B * 0.03, Lg * 0.94, B * 0.06);
-    }
-    ctx.fillStyle = "#fff7c2";                                                                                                   // Scheinwerfer
-    E.rr(ctx, Lg / 2 - B * 0.1, y0 + B * 0.1, B * 0.08, B * 0.18, B * 0.03); ctx.fill();
-    E.rr(ctx, Lg / 2 - B * 0.1, B / 2 - B * 0.28, B * 0.08, B * 0.18, B * 0.03); ctx.fill();
-    ctx.fillStyle = "#b71c1c";                                                                                                   // Rücklichter
-    ctx.fillRect(x0 + B * 0.02, y0 + B * 0.1, B * 0.06, B * 0.16); ctx.fillRect(x0 + B * 0.02, B / 2 - B * 0.26, B * 0.06, B * 0.16);
-  }
-  function drawVeh(L, v, p, extraX, ghost) {
-    var veh = st.V[v], R = vehRect(L, v, p), pad = L.S * 0.08, ang;
-    var cx = R.x + R.w / 2 + (extraX || 0), cy = R.y + R.h / 2;
-    ang = veh.h ? (veh.face > 0 ? 0 : Math.PI) : (veh.face > 0 ? Math.PI / 2 : -Math.PI / 2);
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
-    var Lg = veh.len * L.S - 2 * pad, B = L.S - 2 * pad;
-    if (ghost) {
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, L.S * 0.05);
-      if (ctx.setLineDash) { ctx.setLineDash([L.S * 0.12, L.S * 0.08]); }
-      E.rr(ctx, -Lg / 2, -B / 2, Lg, B, B * 0.26); ctx.stroke();
-      if (ctx.setLineDash) { ctx.setLineDash([]); }
-    } else {
-      car(veh, v === 0 ? RED : COLORS[(v - 1) % COLORS.length], v === 0, Lg, B);
-    }
-    ctx.restore();
-  }
-  function draw() {
-    if (!st) { return; }
-    var L = lay(), v, p;
-    ctx.clearRect(0, 0, G.W, G.H);
-    drawLot(L);
-    if (st.hint) { drawVeh(L, st.hint[0], st.hint[1], 0, true); }
-    for (v = 0; v < st.V.length; v++) {
-      p = drag && drag.v === v ? drag.cur : st.pos[v];
-      if (st.hint && st.hint[0] === v) {
-        var R = vehRect(L, v, p);
-        ctx.fillStyle = "rgba(255,235,59,.55)"; E.rr(ctx, R.x + L.S * 0.02, R.y + L.S * 0.02, R.w - L.S * 0.04, R.h - L.S * 0.04, L.S * 0.2); ctx.fill();
-      }
-      drawVeh(L, v, p, v === 0 && st.exit ? st.exit.t * st.exit.t * L.S * 4 : 0);
-    }
-    if (st.over && mode === 1) { E.banner(ctx, G.W, G.H, "Zeit um: " + E.pts(st.score), "Tippe für ein neues Rennen"); }
-  }
   function step(dt) {
     var busy = false;
     if (st.exit) {
@@ -420,33 +307,6 @@
   }
 
   /* ---------- Bedienung ---------- */
-  function along(p, veh, L) { return ((veh.h ? p.x : p.y) - L.m) / L.S; }
-  E.pointer(G.cv, {
-    down: function (p) {
-      if (st.over) { if (st.t > 0.5) { newGame(); } return; }
-      if (st.solved) { return; }
-      var L = lay(), c = Math.floor((p.x - L.m) / L.S), r = Math.floor((p.y - L.m) / L.S);
-      if (c < 0 || r < 0 || c >= N || r >= N) { return; }
-      var v = grid(st.V, st.pos)[r * N + c];
-      if (v < 0) { return; }
-      var rg = range(st.V, st.pos, v);
-      drag = { v: v, off: along(p, st.V[v], L) - st.pos[v], lo: rg[0], hi: rg[1], cur: st.pos[v] };
-      draw();
-    },
-    move: function (p, down) {
-      if (!drag || !down) { return; }
-      var f = along(p, st.V[drag.v], lay()) - drag.off;
-      drag.cur = Math.max(drag.lo, Math.min(drag.hi, f));
-      draw();
-    },
-    up: function () {
-      if (!drag) { return; }
-      var v = drag.v, np = Math.round(drag.cur);
-      drag = null;
-      commit(v, np);
-      draw();
-    }
-  });
   E.keys(function (k) {
     if (k === 90 || k === 8) { undo(); return true; }
     return false;
@@ -470,5 +330,6 @@
   newGame();
 
   w.__pp = { s: function () { return st; }, commit: commit, solve: function () { return solve(st.V, st.pos, 400000); }, raceOver: raceOver, mode: function () { return mode; }, levels: LEVELS, race: RACEPOOL, pick: openPick,
-    check: function (code) { var V = parse(code), p = [], k; for (k = 0; k < V.length; k++) { p.push(V[k].pos); } var r = solve(V, p, 2000000); return r ? r.length : -1; } };
+    path: function (code) { var V = parse(code), p = [], k; for (k = 0; k < V.length; k++) { p.push(V[k].pos); } return solve(V, p, 2000000); },
+    check: function (code) { var r = w.__pp.path(code); return r ? r.length : -1; } };
 })(window, document);
