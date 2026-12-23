@@ -5,7 +5,8 @@
    Regeln: 10 × 10 Felder, Flotte Flugzeugträger (5), Kreuzer (4), Zerstörer (3), Schnellboot (3), U-Boot (2); alle gerade,
    jedes mit eigenem Aussehen. Schiffe dürfen sich nicht berühren, auch nicht schräg.
    Wer trifft, schießt noch einmal. Versenkte Schiffe werden mit Wasser umrandet.
-   Online prüft der Server die Flotten und Schüsse (die gegnerische Flotte kennt nur er). */
+   Online prüft der Server die Flotten und Schüsse (die gegnerische Flotte kennt nur er).
+   Wer zuschaut, sieht beide Felder mit allen Schüssen, die Schiffe aber erst, wenn sie versenkt sind bzw. am Ende (st.fleets). */
 (function (w, d) {
   "use strict";
   var N = 10, SHIPS = [5, 4, 3, 3, 2], LETTERS = "ABCDEFGHIJ";
@@ -134,7 +135,7 @@
   function C() { return (w.UI && w.UI.c) || { bg: "#fff", sf: "#fff", sf2: "#eef0f3", tx: "#1a1c1f", mu: "#5d636b", bd: "#dde1e6", ac: "#1F3A5F", onac: "#fff", acs: "#d6dde6", err: "#C0362C", ok: "#2E7D32" }; }
   function size() {
     var big = phase === "setup" ? elOwn : elFoe, W = fitWidth(440, 1, big), r = w.devicePixelRatio || 1;
-    var Wf = phase === "setup" ? 0 : W, Wo = phase === "setup" ? W : Math.max(150, Math.min(W, Math.round(W * 0.62)));
+    var Wf = phase === "setup" ? 0 : W, Wo = phase === "setup" ? W : MP.watching() ? W : Math.max(150, Math.min(W, Math.round(W * 0.62)));
     csFoe = Wf / (N + 0.7); csOwn = Wo / (N + 0.7);
     setCv(cvFoe, cFoe, Wf, r); setCv(cvOwn, cOwn, Wo, r);
     draw();
@@ -215,6 +216,7 @@
       o = grid(cOwn, csOwn);
       f = fleet[own] || [];
       for (k = 0; k < f.length; k++) { if (f[k]) { shipShape(cOwn, csOwn, o, f[k], phase === "setup" && sel === k ? c.ac : c.mu, k); } }
+      if (!fleet[own]) { for (k = 0; k < sunk[own].length; k++) { shipShape(cOwn, csOwn, o, fromCells(sunk[own][k]), c.mu, sunkT[own][k]); } }   // beim Zuschauen
       if (phase !== "setup") { marks(cOwn, csOwn, o, shots[own], own); }
     }
     if (csFoe) {
@@ -230,6 +232,7 @@
   function msg(s) { $("#svMsg").textContent = s; }
   function pname(p) {
     if (mode === "local") { return "Spieler " + (p + 1); }
+    if (MP.watching()) { return MP.seatName(p); }
     if (mode === "online") { return p === me ? "Du" : MP.names()[p] || "Gegner"; }
     return p === 0 ? "Du" : "Das Gerät";
   }
@@ -237,10 +240,10 @@
     clearTimeout(cpuT);
     fleet = [null, null]; shots = [{}, {}]; sunk = [[], []]; sunkT = [[], []]; ready = [false, false];
     over = false; busy = false; lastShot = -1; lastShotOn = -1; cover = false;
-    me = mode === "online" ? MP.seat() : 0;
+    me = mode === "online" && !MP.watching() ? MP.seat() : 0;       // beim Zuschauen: unten das Feld von Sitz 0
     turn = mode === "online" ? MP.first() : 0;
     if (mode === "cpu") { fleet[1] = randomFleet(); ready[1] = true; }
-    startSetup(me);
+    if (MP.watching()) { startPlay(); } else { startSetup(me); }
   }
   function startSetup(p) {
     phase = "setup"; setupFor = p; sel = 0; vert = false;
@@ -291,13 +294,15 @@
     phase = "play"; setupFor = null; sel = -1;
     if (mode === "local") { me = turn; }
     $("#svSetup").style.display = "none"; $("#svFoeWrap").style.display = ""; $("#svDone").style.display = "none"; $("#svNew").parentNode.className = "ctl c1";
-    $("#svOwnTitle").textContent = mode === "local" ? "Flotte von Spieler " + (me + 1) : "Deine Flotte";
+    $("#svOwnTitle").textContent = mode === "local" ? "Flotte von Spieler " + (me + 1) : MP.watching() ? "Feld von " + pname(0) + " – hier schießt " + pname(1) : "Deine Flotte";
+    $("#svFoeWrap").getElementsByTagName("p")[0].textContent = MP.watching() ? "Feld von " + pname(1) + " – hier schießt " + pname(0) : "Gegnerisches Feld – hier schießt du";
     size(); status();
     if (mode === "cpu" && turn === 1) { cpuGo(); }
   }
   function status() {
     if (over) { return; }
     if (phase === "setup") { return; }
+    if (MP.watching()) { msg(ready[0] && ready[1] ? pname(turn) + " ist dran …" : "Die Schiffe werden noch gesetzt …"); return; }
     if (mode === "online") { msg(MP.myTurn() ? "Du bist dran – schieß aufs gegnerische Feld" : pname(1 - me) + " ist dran …"); return; }
     if (mode === "cpu") { msg(turn === 0 ? "Du bist dran – schieß aufs gegnerische Feld" : "Das Gerät zielt …"); return; }
     msg("Spieler " + (turn + 1) + " ist dran");
@@ -355,7 +360,7 @@
     lastShot = d.s; lastShotOn = target;
     if (!replaying) { boom(d.r); liveShot = true; }
     if (d.r === "w") { turn = 1 - p; }
-    if (d.r === "v" && !replaying) { toast((target === me ? "Dein " : "") + typeName(d.k, d.z.length) + " versenkt!"); }
+    if (d.r === "v" && !replaying) { toast((MP.watching() ? pname(p) + " versenkt: " + typeName(d.k, d.z.length) : (target === me ? "Dein " : "") + typeName(d.k, d.z.length) + " versenkt!")); }
   }
   var replaying = false, liveShot = false;   // liveShot: in dieser Sitzung wurde geschossen (Ton am Ende nur dann)
   function stats() {
@@ -401,16 +406,27 @@
       }
     },
     state: function (st) {
+      var k, j;
       if (mode !== "online") { return; }
       ready = [!!st.ready[0], !!st.ready[1]];
       turn = st.turn;
       if (st.fleet && (!fleet[me] || !fleet[me][0] || phase === "setup")) {
-        var f = [], k;
+        var f = [];
         for (k = 0; k < st.fleet.length; k++) { f.push(fromCells(st.fleet[k])); }
         fleet[me] = f;
       }
-      if (st.foe && !fleet[1 - me]) { var g = [], j; for (j = 0; j < st.foe.length; j++) { g.push(fromCells(st.foe[j])); } fleet[1 - me] = g; }
-      if (st.status === "done" && !over) {
+      if (st.foe && !fleet[1 - me]) { var g = []; for (j = 0; j < st.foe.length; j++) { g.push(fromCells(st.foe[j])); } fleet[1 - me] = g; }
+      if (st.fleets) {
+        for (k = 0; k < 2; k++) {
+          if (!st.fleets[k] || fleet[k]) { continue; }
+          fleet[k] = []; for (j = 0; j < st.fleets[k].length; j++) { fleet[k].push(fromCells(st.fleets[k][j])); }
+        }
+      }
+      if (st.status === "done" && !over && MP.watching()) {
+        over = true;
+        if (liveShot && st.result !== "") { setTimeout(function () { SND.end(null); }, 1300); }
+        msg(st.result === "0" || st.result === "1" ? pname(+st.result) + " gewinnt" : "Spiel beendet");
+      } else if (st.status === "done" && !over) {
         over = true;
         if (liveShot && st.result !== "") { setTimeout(function () { SND.end(st.result === String(me)); }, 1300); }
         msg(st.result === String(me) ? "Gewonnen – alle Schiffe versenkt!" : st.result === String(1 - me) ? (lost(me) ? "Verloren – deine Flotte ist versenkt." : "Verloren") : "Spiel beendet");
@@ -420,6 +436,6 @@
       else { status(); draw(); }
     },
     own: function (dd) { busy = false; onlineShot(me, dd); draw(); status(); },
-    remote: function (dd) { onlineShot(1 - me, dd); draw(); status(); }
+    remote: function (dd, p) { onlineShot(MP.watching() ? p : 1 - me, dd); draw(); status(); }
   });
 })(window, document);

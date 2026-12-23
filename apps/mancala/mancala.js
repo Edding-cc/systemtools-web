@@ -63,9 +63,9 @@
   }
 
   /* ---------- Ablauf ---------- */
-  var myP = function () { return MP.seat() === MP.first() ? 1 : 2; };
+  var myP = function () { return MP.watching() ? 0 : MP.seat() === MP.first() ? 1 : 2; };   // 0 = schaut nur zu
   var seatOf = function (p) { return p === 1 ? MP.first() : 1 - MP.first(); };
-  function bottom() { return mode === "online" ? myP() : 1; }
+  function bottom() { return mode === "online" ? myP() || 1 : 1; }
   function name(p) {
     if (mode === "local") { return "Spieler " + p; }
     if (mode === "online") { return p === myP() ? "Du" : MP.names()[seatOf(p)] || "Gegner"; }
@@ -94,7 +94,7 @@
     over = true;
     var r = b[6] === b[13] ? 3 : b[6] > b[13] ? 1 : 2;
     if (mode !== "online") { if (r === 3) { score.d++; } else if (r === 1) { score.a++; } else { score.b++; } if (!quiet) { store.set("mc.score", score); } }
-    if (!quiet) { setTimeout(function () { SND.end(r === 3 ? null : mode === "local" || r === (mode === "online" ? myP() : 1)); }, 900); }
+    if (!quiet) { setTimeout(function () { SND.end(r === 3 || MP.watching() ? null : mode === "local" || r === (mode === "online" ? myP() : 1)); }, 900); }
   }
   function result() { return b[6] === b[13] ? 3 : b[6] > b[13] ? 1 : 2; }
   function cpuGo() {
@@ -124,16 +124,17 @@
       play(list[k++]); setTimeout(step, 550);
     })();
   }
+  function opp() { return MP.watching() ? name(turn) : "Gegner"; }
   function msg() {
     if (over) {
       var r = result();
       if (r === 3) { return "Unentschieden – " + b[6] + " zu " + b[13]; }
       var my = mode === "online" ? myP() : 1, mine = b[storeOf(my)], theirs = b[storeOf(3 - my)];
-      if (mode === "local") { return "Spieler " + r + " gewinnt " + Math.max(b[6], b[13]) + " zu " + Math.min(b[6], b[13]); }
+      if (mode === "local" || MP.watching()) { return name(r) + " gewinnt " + Math.max(b[6], b[13]) + " zu " + Math.min(b[6], b[13]); }
       return (r === my ? "Du gewinnst " : (mode === "online" ? "Gegner gewinnt " : "Das Gerät gewinnt ")) + Math.max(mine, theirs) + " zu " + Math.min(mine, theirs);
     }
-    if (isCpu() || anim) { return mode === "online" ? "Gegner zieht …" : "Das Gerät zieht …"; }
-    if (mode === "online") { return turn === myP() ? "Du bist dran" : "Gegner ist dran …"; }
+    if (isCpu() || anim) { return mode === "online" ? opp() + " zieht …" : "Das Gerät zieht …"; }
+    if (mode === "online") { return turn === myP() ? "Du bist dran" : opp() + " ist dran …"; }
     return mode === "cpu" ? "Du bist dran" : "Spieler " + turn + " ist dran";
   }
 
@@ -200,6 +201,7 @@
         render();
       }
     },
+    idle: function () { return !anim; },
     remote: function (dd) { if (mode === "online" && dd && dd.s && turn !== myP()) { remoteSeq(dd.s); } }
   });
 })(window, document);

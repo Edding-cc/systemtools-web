@@ -3,6 +3,7 @@
 
    Jeder blockiert nur für sich. Gespeichert ist das auf dem Server am Spieler (api/_block.php), im Browser steht nichts davon.
      BL.ask({title, text, yes, no, done})   Frage über der Seite; done(true/false). Gibt {close} zurück (schließt ohne Antwort).
+                                            html statt text = fertiges HTML; no: false = nur ein Knopf; done bekommt als zweites das Fenster.
                                             Eigenes Fenster statt confirm(), damit eine laufende Partie weiter „ich bin da“ meldet.
      BL.toggle(id, name, blocked, done)     nachfragen und blockieren bzw. aufheben; done(jetzt blockiert?) nur bei Erfolg
      BL.btn(attr, value, name)              HTML des Knopfs „⋯“ neben einem Namen
@@ -36,6 +37,7 @@
     var s = d.createElement("style"), t = ".bl-bg{position:fixed;left:0;top:0;right:0;bottom:0;z-index:400;background:rgba(0,0,0,.6);overflow:auto;padding:16px}" +
       ".bl-box{max-width:400px;margin:18vh auto 0;padding:18px;border-radius:16px;font-size:16px;line-height:1.4;text-align:left;box-sizing:border-box}" +
       ".bl-box h3{margin:0 0 8px;font-size:18px}.bl-box p{margin:0 0 14px}.bl-box .btn{margin:0 8px 6px 0}.bl-err:empty{display:none}" +
+      ".zs-l{display:block;padding:8px 0;font-weight:600;cursor:pointer}.zs-l input{width:20px;height:20px;margin:0 8px 0 0;vertical-align:-4px}" +
       ".bl-dots{display:inline-block;width:40px;height:36px;padding:0;margin:0;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:20px;font-weight:700;line-height:32px;text-align:center;cursor:pointer;vertical-align:middle;opacity:.8}" +
       ".bl-dots:hover,.bl-dots:focus{opacity:1;background:rgba(128,128,128,.2)}" +
       ".bl-show{display:inline-block;min-height:32px;padding:4px 0;margin:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;text-decoration:underline;cursor:pointer;opacity:.85}" +
@@ -52,8 +54,8 @@
     css();
     var bg = d.createElement("div"), back = d.activeElement, open = true, bs;
     bg.className = "bl-bg";
-    bg.innerHTML = '<div class="bl-box" role="alertdialog" aria-modal="true" aria-label="' + esc(o.title) + '"><h3>' + esc(o.title) + "</h3>" + (o.text ? "<p>" + esc(o.text) + "</p>" : "") +
-      '<div><button type="button" class="btn">' + esc(o.yes) + '</button><button type="button" class="btn tonal">' + esc(o.no || "Nein") + "</button></div></div>";
+    bg.innerHTML = '<div class="bl-box" role="alertdialog" aria-modal="true" aria-label="' + esc(o.title) + '"><h3>' + esc(o.title) + "</h3>" + (o.html || (o.text ? "<p>" + esc(o.text) + "</p>" : "")) +
+      '<div><button type="button" class="btn">' + esc(o.yes) + '</button>' + (o.no === false ? "" : '<button type="button" class="btn tonal">' + esc(o.no || "Nein") + "</button>") + "</div></div>";
     d.body.appendChild(bg);
     bs = bg.getElementsByTagName("button");
     function close() {
@@ -61,18 +63,22 @@
       open = false; bg.parentNode.removeChild(bg);
       try { if (back && back.focus && d.body.contains(back)) { back.focus(); } } catch (e) {}
     }
-    function answer(v) { if (open) { close(); o.done(v); } }
+    function answer(v) { if (open) { close(); o.done(v, bg); } }
     bs[0].onclick = function () { answer(true); };
-    bs[1].onclick = function () { answer(false); };
-    /* Tasten gehören der Frage, nicht dem Spiel dahinter; Tab bleibt zwischen den beiden Knöpfen */
+    if (bs[1]) { bs[1].onclick = function () { answer(false); }; }
+    /* Tasten gehören der Frage, nicht dem Spiel dahinter; Tab bleibt im Fenster */
     bg.onkeydown = bg.onkeyup = bg.onkeypress = function (e) {
       e = e || w.event;
       if (e.stopPropagation) { e.stopPropagation(); }
       if (e.type !== "keydown") { return; }
-      if (e.keyCode === 27) { answer(false); }
-      if (e.keyCode === 9) { e.preventDefault(); bs[d.activeElement === bs[1] ? 0 : 1].focus(); }
+      if (e.keyCode === 27 && bs[1]) { answer(false); }
+      if (e.keyCode === 9) {
+        var f = bg.querySelectorAll("input,button"), i = 0, k;
+        for (k = 0; k < f.length; k++) { if (f[k] === d.activeElement) { i = k; } }
+        e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+      }
     };
-    try { bs[1].focus(); } catch (e) {}
+    try { (bs[1] || bs[0]).focus(); } catch (e) {}
     return { close: close };
   }
 

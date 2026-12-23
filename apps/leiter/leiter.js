@@ -104,7 +104,7 @@
       if (told === 1 && mode === "cpu") { if (me) { wins.w++; } else { wins.l++; } store.set("lt.wins", wins); }
       if (me && told < players.length) { heard = true; if (told === 1) { SND.end(true); } else { SND.play("bonus"); } }
     }
-    if (over && !heard) { heard = true; SND.end(false); }
+    if (over && !heard) { heard = true; SND.end(MP.watching() ? null : false); }
   }
   function curRules() { return mode === "online" ? { six: "on", over: "bounce" } : rules; }
   /* Zug mit Wurf dv; quiet = Nachspielen ohne Animation */

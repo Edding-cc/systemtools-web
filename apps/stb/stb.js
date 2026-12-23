@@ -182,7 +182,7 @@
     for (k = 0; k < players.length; k++) { if (players[k].total === best) { win.push(players[k].name); wi.push(k); } }
     if (!quiet) {   // allein: nur „perfekt“ (0 Punkte) ist ein Sieg; sonst gewinnt ein Mensch an diesem Gerät bzw. man selbst (online)
       if (players.length === 1) { SND.end(best === 0 ? true : null); }
-      else if (wi.length > 1) { SND.end(null); }
+      else if (wi.length > 1 || MP.watching()) { SND.end(null); }
       else { SND.end(!players[wi[0]].bot && (mode !== "online" || wi[0] === MP.seat())); }
     }
     if (players.length === 1 && mode !== "online") {
@@ -213,7 +213,7 @@
     var first = +new Date() >= spinUntil;
     spinUntil = +new Date() + 560;
     if (first) { SND.play("wuerfel", { n: dice && dice.length > 1 ? 2 : 1 }); }
-    if (first) { (function t() { render(lastText); if (+new Date() < spinUntil) { setTimeout(t, 70); } else { render(lastText); } })(); }
+    if (first) { (function t() { if (!players) { return; } render(lastText); if (+new Date() < spinUntil) { setTimeout(t, 70); } else { render(lastText); } })(); }
   }
   function render(text) {
     lastText = text;
@@ -266,6 +266,7 @@
       if (c.mode === "local") { local = { humans: c.humans || 2, fill: c.fill || "none" }; }
       drawSetup();
     },
+    idle: function () { return +new Date() >= spinUntil; },
     move: function (dd) { if (mode === "online") { onlMove(dd); } },
     state: function (r) {
       if (mode !== "online" || !players || !r.bots) { return; }
