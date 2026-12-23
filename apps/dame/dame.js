@@ -114,9 +114,9 @@
   }
 
   /* ---------- Ablauf ---------- */
-  var myP = function () { return MP.seat() === MP.first() ? 1 : 2; };
+  var myP = function () { return MP.watching() ? 0 : MP.seat() === MP.first() ? 1 : 2; };   // 0 = schaut nur zu
   var seatOf = function (p) { return p === 1 ? MP.first() : 1 - MP.first(); };
-  function bottom() { return mode === "online" ? myP() : 1; }
+  function bottom() { return mode === "online" ? myP() || 1 : 1; }
   function name(p) {
     var col = p === 1 ? "Weiß" : "Schwarz";
     if (mode === "local") { return col; }
@@ -135,10 +135,10 @@
   }
   function finish(r) {                                         // r: 1/2 Sieger, 3 unentschieden
     over = true; result = r; sel = -1;
-    if (r === 3) { score.d++; } else if ((mode === "online" ? r === myP() : r === 1)) { score.a++; } else { score.b++; }
+    if (r === 3) { score.d++; } else if ((MP.watching() ? seatOf(r) === 0 : mode === "online" ? r === myP() : r === 1)) { score.a++; } else { score.b++; }
     if (mode === "cpu") { store.set("dm.score", score); }
     if (mode === "online") { MP.end(r === 3 ? -1 : seatOf(r)); }
-    setTimeout(function () { SND.end(r === 3 ? null : mode === "local" || r === (mode === "online" ? myP() : 1)); }, 700);
+    setTimeout(function () { SND.end(r === 3 || MP.watching() ? null : mode === "local" || r === (mode === "online" ? myP() : 1)); }, 700);
     render();
   }
   function play(m, fromRemote, silent) {
@@ -191,7 +191,7 @@
   function msg() {
     if (over) {
       if (result === 3) { return "Unentschieden – 30 Züge ohne Schlagen nur mit Damen"; }
-      if (mode === "local") { return name(result) + " gewinnt"; }
+      if (mode === "local" || MP.watching()) { return name(result) + " gewinnt"; }
       return result === (mode === "online" ? myP() : 1) ? "Gewonnen!" : (mode === "online" ? "Verloren" : "Das Gerät gewinnt");
     }
     if (isCpu()) { return "Das Gerät überlegt …"; }
@@ -206,8 +206,8 @@
     for (i = 0; i < 64; i++) { cnt[owner(b[i])]++; }
     $("#dmMsg").textContent = note || msg();
     $("#dmA").textContent = score.a; $("#dmB").textContent = score.b; $("#dmD").textContent = score.d;
-    $("#dmAl").textContent = mode === "local" ? "Weiß" : mode === "online" ? "Siege" : "Du";
-    $("#dmBl").textContent = mode === "local" ? "Schwarz" : mode === "online" ? "Niederlagen" : "Gerät";
+    $("#dmAl").textContent = mode === "local" ? "Weiß" : MP.watching() ? MP.seatName(0) : mode === "online" ? "Siege" : "Du";
+    $("#dmBl").textContent = mode === "local" ? "Schwarz" : MP.watching() ? MP.seatName(1) : mode === "online" ? "Niederlagen" : "Gerät";
     $("#dmCnt").textContent = "Steine: Weiß " + cnt[1] + " · Schwarz " + cnt[2];
     $("#dmNew").disabled = mode === "online";
     draw();
@@ -274,7 +274,7 @@
     levels: [["easy", "Leicht"], ["mid", "Mittel"], ["hard", "Schwer"]], level: "mid",
     start: function (cfg) {
       var k;
-      if (cfg.mode !== mode) { score = cfg.mode === "cpu" ? store.get("dm.score", { a: 0, b: 0, d: 0 }) : { a: 0, b: 0, d: 0 }; }
+      if (cfg.mode !== mode || (cfg.watch && !cfg.again)) { score = cfg.mode === "cpu" ? store.get("dm.score", { a: 0, b: 0, d: 0 }) : { a: 0, b: 0, d: 0 }; }
       mode = cfg.mode; level = cfg.level || level;
       newGame();
       if (mode === "online" && cfg.moves) {
@@ -282,6 +282,7 @@
         render();
       }
     },
+    idle: function () { return !anim; },
     remote: function (dd) {
       if (mode !== "online" || over || turn === myP()) { return; }
       var m = find(dd); if (m) { play(m, true); }

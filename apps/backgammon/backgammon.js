@@ -129,9 +129,9 @@
   }
 
   /* ---------- Ablauf ---------- */
-  var myP = function () { return MP.seat() === MP.first() ? 1 : 2; };
+  var myP = function () { return MP.watching() ? 0 : MP.seat() === MP.first() ? 1 : 2; };   // 0 = schaut nur zu
   var seatOf = function (p) { return p === 1 ? MP.first() : 1 - MP.first(); };
-  function me() { return mode === "online" ? myP() : 1; }
+  function me() { return mode === "online" ? myP() || 1 : 1; }
   function isCpu() { return mode === "cpu" && turn === 2 && !over; }
   function locked() { return over || anim || !!fly || +new Date() < spinUntil || isCpu() || (mode === "online" && turn !== myP()); }
   function name(p) {
@@ -227,7 +227,7 @@
       if (turn === myP()) { MP.send({ m: played.map(function (x) { return [x[0], x[1]]; }), nx: seatOf(3 - turn) }); }
       MP.end(seatOf(winner));
     }
-    setTimeout(function () { SND.end(mode === "local" || winner === me()); }, 400);
+    setTimeout(function () { SND.end(MP.watching() ? null : mode === "local" || winner === me()); }, 400);
     render();
   }
   function auto() {
@@ -270,7 +270,7 @@
   function msg() {
     if (over) {
       var w2 = pts === 3 ? " (Backgammon, 3 Punkte)" : pts === 2 ? " (Gammon, 2 Punkte)" : "";
-      if (mode === "local") { return name(winner) + " gewinnt" + w2 + "!"; }
+      if (mode === "local" || MP.watching()) { return name(winner) + " gewinnt" + w2 + "!"; }
       return (winner === me() ? "Du gewinnst" : mode === "online" ? "Gegner gewinnt" : "Das Gerät gewinnt") + w2 + (winner === me() ? "!" : ".");
     }
     if (isCpu() || anim || (mode === "online" && turn !== myP())) {      // wer zuschaut, sieht den Wurf, bis der Nächste dran ist
@@ -386,7 +386,7 @@
     $("#bgUndo").disabled = locked() || phase !== "move" || !played.length;
     $("#bgDone").disabled = locked() || phase !== "move" || nextMoves().length > 0 || !seqs.length;
     $("#bgA").textContent = score.a; $("#bgB").textContent = score.b;
-    $("#bgAl").textContent = mode === "online" ? "Du" : name(1); $("#bgBl").textContent = mode === "online" ? "Gegner" : name(2);
+    $("#bgAl").textContent = mode === "online" && !MP.watching() ? "Du" : name(1); $("#bgBl").textContent = mode === "online" && !MP.watching() ? "Gegner" : name(2);
     $("#bgNew").disabled = mode === "online";
   }
   /* Klick: Punkt bestimmen */
@@ -436,6 +436,7 @@
       if (mode === "online" && c.moves) { for (k = 0; k < c.moves.length && !over; k++) { if (c.moves[k].d) { replay(c.moves[k].d); } } render(); }
     },
     /* Online würfelt der Server ({r: [a, b]}); Züge kommen als {m: [[von, nach], …], nx} */
+    idle: function () { return !anim && !fly && +new Date() >= spinUntil; },
     move: function (dd, p) {
       if (mode !== "online" || !dd) { return; }
       if (dd.r) { waiting = false; if (phase === "roll") { roll(dd.r); } return; }

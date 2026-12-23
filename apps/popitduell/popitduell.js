@@ -78,7 +78,7 @@
   }
 
   /* ---------- Ablauf ---------- */
-  var myP = function () { return MP.seat() === MP.first() ? 1 : 2; };
+  var myP = function () { return MP.watching() ? 0 : MP.seat() === MP.first() ? 1 : 2; };   // 0 = schaut nur zu
   var seatOf = function (p) { return p === 1 ? MP.first() : 1 - MP.first(); };
   function name(p) {
     if (mode === "local") { return "Spieler " + p; }
@@ -97,10 +97,10 @@
   function finish(p) {                                       // p hat die letzte Blase gedrückt → verliert
     over = true; loser = p; cur = null;
     var win = 3 - p;
-    if ((mode === "online" ? win === myP() : win === 1)) { score.a++; } else { score.b++; }   // online: Siege / Niederlagen
+    if ((MP.watching() ? seatOf(win) === 0 : mode === "online" ? win === myP() : win === 1)) { score.a++; } else { score.b++; }   // online: Siege / Niederlagen, beim Zuschauen Siege je Sitz
     if (mode === "cpu") { store.set("pd.score", score); }
     if (mode === "online") { MP.end(seatOf(win)); }
-    setTimeout(function () { SND.end(mode === "local" || win === (mode === "online" ? myP() : 1)); }, 300);   // zu zweit am Gerät: immer Sieg-Ton
+    setTimeout(function () { SND.end(MP.watching() ? null : mode === "local" || win === (mode === "online" ? myP() : 1)); }, 300);   // zu zweit am Gerät: immer Sieg-Ton
     render();
   }
   /* Zug abschließen (Blasen sind schon gedrückt) */
@@ -161,6 +161,7 @@
     if (over) {
       var win = 3 - loser;
       if (mode === "local") { return "Spieler " + loser + " hat die letzte Blase gedrückt – Spieler " + win + " gewinnt"; }
+      if (MP.watching()) { return name(win) + " gewinnt – " + name(loser) + " hat die letzte Blase gedrückt"; }
       var me = mode === "online" ? myP() : 1;
       return win === me ? "Gewonnen! " + name(loser) + " musste die letzte Blase drücken" : "Verloren – du hast die letzte Blase gedrückt";
     }
@@ -174,7 +175,7 @@
     if (!b) { return; }
     $("#pdMsg").textContent = note || msg();
     $("#pdA").textContent = score.a; $("#pdB").textContent = score.b;
-    $("#pdAl").textContent = mode === "online" ? "Siege" : name(1); $("#pdBl").textContent = mode === "online" ? "Niederlagen" : name(2);
+    $("#pdAl").textContent = MP.watching() ? MP.seatName(0) : mode === "online" ? "Siege" : name(1); $("#pdBl").textContent = MP.watching() ? MP.seatName(1) : mode === "online" ? "Niederlagen" : name(2);
     $("#pdLeft").textContent = left(b);
     $("#pdDone").disabled = locked() || !cur;
     $("#pdNew").disabled = mode === "online";
@@ -218,7 +219,7 @@
   }
   function msgShort() {
     var win = 3 - loser;
-    if (mode === "local") { return "Spieler " + win + " gewinnt"; }
+    if (mode === "local" || MP.watching()) { return name(win) + " gewinnt"; }
     return win === (mode === "online" ? myP() : 1) ? "Gewonnen!" : "Verloren";
   }
   function step(dt) {
@@ -270,7 +271,7 @@
     levels: [["easy", "Leicht"], ["mid", "Mittel"], ["hard", "Schwer"]], level: "mid",
     start: function (cfg) {
       var k;
-      if (cfg.mode !== mode) { score = cfg.mode === "cpu" ? store.get("pd.score", { a: 0, b: 0 }) : { a: 0, b: 0 }; }
+      if (cfg.mode !== mode || (cfg.watch && !cfg.again)) { score = cfg.mode === "cpu" ? store.get("pd.score", { a: 0, b: 0 }) : { a: 0, b: 0 }; }
       mode = cfg.mode; level = cfg.level || level; starter = 1;
       newGame();
       if (mode === "online" && cfg.moves) {
@@ -281,6 +282,7 @@
         render();
       }
     },
+    idle: function () { return !anim; },
     remote: function (m) {
       if (mode !== "online" || over || anim || turn === myP() || !legalMove(b, m)) { return; }
       playOut(m, true);

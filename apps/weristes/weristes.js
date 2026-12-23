@@ -4,7 +4,8 @@
    Jeder hat eine geheime Figur aus 24. Wer dran ist, stellt eine Frage aus der Liste (die App antwortet) oder rät.
    Nach jeder Antwort drehen sich die Figuren um, die nicht mehr passen. Richtig geraten gewinnt, falsch geraten verliert.
    Gegen das Gerät (drei Stufen), zu zweit an einem Gerät (mit Sichtschutz beim Weitergeben) oder online – dann kennt
-   nur der Server die geheimen Figuren und beantwortet die Fragen (api/mp.php, gleiche Figurentabelle). */
+   nur der Server die geheimen Figuren und beantwortet die Fragen (api/mp.php, gleiche Figurentabelle).
+   Wer zuschaut, sieht Fragen und Antworten und das Brett dessen, der zuletzt gefragt hat (umschaltbar); die Figuren erst am Ende. */
 (function (w, d) {
   "use strict";
   /* Haar (0 schwarz, 1 braun, 2 blond, 3 rot, 4 grau, 5 kahl), lang, Brille, Hut, Bart, Ohrringe, Lächeln, Oberteil (0 rot, 1 blau, 2 grün, 3 gelb),
@@ -45,7 +46,7 @@
   function qText(q) { for (var i = 0; i < Q.length; i++) { if (Q[i][0] === q) { return Q[i][4] || "Hat die Figur " + Q[i][1] + "?"; } } return q; }
 
   var mode = "cpu", level = "mid", me = 0, turn = 0, secret = [null, null], elim = [[], []], asked = [[], []], log = [], over = false, winner = -1;
-  var sel = null, guessing = false, cover = -1, cpuT = 0, wins = store.get("wi.wins", { w: 0, l: 0 }), cells = [];
+  var sel = null, guessing = false, cover = -1, cpuT = 0, wins = store.get("wi.wins", { w: 0, l: 0 }), cells = [], seen = 0;   // seen: beim Zuschauen gezeigtes Brett
   var dpr = Math.min(w.devicePixelRatio || 1, 2);
 
   /* ---------- Spielstand ---------- */
@@ -54,18 +55,18 @@
     clearTimeout(cpuT);
     mode = c.mode; level = c.level || level; over = false; winner = -1; sel = null; guessing = false; log = [];
     elim = [fresh(), fresh()]; asked = [[], []];
-    if (mode === "online") { me = c.me; turn = c.first; secret = [null, null]; }
+    if (mode === "online") { me = c.me; turn = seen = c.first; secret = [null, null]; }
     else { me = 0; turn = rnd(2); secret = [rnd(24), rnd(24)]; }
     cover = mode === "local" ? turn : -1;
     render(); auto();
   }
-  function viewer() { return mode === "local" ? turn : me; }                        // wessen Brett gerade zu sehen ist
+  function viewer() { return MP.watching() ? seen : mode === "local" ? turn : me; }                        // wessen Brett gerade zu sehen ist
   function who(s) { return mode === "online" ? (s === me ? "Du" : (MP.names()[s] || "Gegner")) : mode === "cpu" ? (s === 0 ? "Du" : "Das Gerät") : "Spieler " + (s + 1); }
   function left(s) { var n = 0, i; for (i = 0; i < 24; i++) { if (!elim[s][i]) { n++; } } return n; }
   /* Frage von s mit Antwort a: nicht passende Figuren auf dem Brett von s umdrehen */
   function applyQ(s, q, a, quiet) {
     var i, n = 0;
-    asked[s].push(q);
+    asked[s].push(q); seen = s;
     for (i = 0; i < 24; i++) { if (!elim[s][i] && ans(i, q) !== a) { elim[s][i] = true; n++; } }
     if (!quiet) { for (i = 0; i < Math.min(n, 8); i++) { SND.play("karte", { delay: i * .06 }); } }   // Figuren klappen um
     log.unshift({ s: s, t: who(s) + (s === me && mode !== "local" ? " fragst" : " fragt") + ": „" + qText(q) + "“ – " + (a ? "Ja" : "Nein") });
@@ -78,7 +79,7 @@
     log.unshift({ s: s, t: who(s) + (du ? " rätst " : " rät ") + (ok ? "richtig: " : "falsch: ") + NAMES[g] });
     if (mode === "cpu" && !quiet) { if (winner === 0) { wins.w++; } else { wins.l++; } store.set("wi.wins", wins); }
     cover = -1; guessing = false;
-    if (!quiet) { SND.end(mode === "local" || winner === me); render(); }
+    if (!quiet) { SND.end(MP.watching() ? null : mode === "local" || winner === me); render(); }
   }
   function myTurn() { return !over && (mode === "online" ? MP.myTurn() && secret[me] != null : mode === "cpu" ? turn === 0 : cover < 0); }
   function ask() {
@@ -192,12 +193,12 @@
       if (!t || t === b) { return; }
       var k = +t.getAttribute("data-i");
       if (guessing) { guess(k); return; }
-      if (cover < 0 && !over) { var v = viewer(); elim[v][k] = !elim[v][k]; render(); }   // von Hand umdrehen geht auch
+      if (cover < 0 && !over && !MP.watching()) { var v = viewer(); elim[v][k] = !elim[v][k]; render(); }   // von Hand umdrehen geht auch
     };
     sizeCards();
   }
   function sizeCards() {
-    var b = $("#wiBoard"), W = Math.min(b.clientWidth || 360, 560), cw = Math.floor((W - 6 * 6) / 6), i;
+    var b = $("#wiBoard"), W = Math.min(b.clientWidth > 40 ? b.clientWidth : 360, 560), cw = Math.floor((W - 6 * 6) / 6), i;
     for (i = 0; i < 24; i++) { face(cells[i].firstChild, i, cw, Math.round(cw * 1.12)); cells[i].style.width = cw + "px"; }
     var m = $("#wiMineCv"); if (m) { m.setAttribute("data-k", ""); }
   }
@@ -207,7 +208,7 @@
     for (i = 0; i < 24; i++) { cells[i].className = "wi-c" + (elim[v][i] ? " off" : "") + (guessing && !elim[v][i] ? " pick" : ""); }
     // eigene Figur
     var mine = secret[v], mc = $("#wiMineCv");
-    if (mine != null && cover < 0) {
+    if (mine != null && cover < 0 && !MP.watching()) {
       if (mc.getAttribute("data-k") !== String(mine)) { face(mc, mine, 64, 72); mc.setAttribute("data-k", String(mine)); }
       $("#wiMine").style.display = ""; $("#wiMineName").textContent = NAMES[mine];
     } else { $("#wiMine").style.display = "none"; }
@@ -220,9 +221,11 @@
     $("#wiQs").innerHTML = h + "</div>";
     $("#wiAsk").disabled = !can || !sel; $("#wiAsk").textContent = sel ? "Frage stellen" : "Frage wählen";
     $("#wiGuess").disabled = !can; $("#wiGuess").textContent = guessing ? "Raten abbrechen" : "Figur raten";
+    if (MP.watching()) { $("#wiAsk").disabled = false; $("#wiAsk").textContent = "Brett von " + who(1 - v) + " zeigen"; }
+    $("#wiQs").style.display = $("#wiGuess").style.display = MP.watching() ? "none" : ""; $("#wiAsk").parentNode.className = MP.watching() ? "ctl c1" : "ctl c2";
     // Stand und Verlauf
     $("#wiMsg").textContent = msg();
-    $("#wiLeft").textContent = "Bei dir noch " + left(v) + " möglich · " + (mode === "online" ? (MP.names()[1 - me] || "Gegner") : mode === "cpu" ? "Gerät" : "Spieler " + (2 - v)) + ": noch " + left(1 - v);
+    $("#wiLeft").textContent = MP.watching() ? "Brett von " + who(v) + ": noch " + left(v) + " möglich · " + who(1 - v) + ": noch " + left(1 - v) : "Bei dir noch " + left(v) + " möglich · " + (mode === "online" ? (MP.names()[1 - me] || "Gegner") : mode === "cpu" ? "Gerät" : "Spieler " + (2 - v)) + ": noch " + left(1 - v);
     var lh = ""; for (i = 0; i < Math.min(6, log.length); i++) { lh += "<li>" + esc(log[i].t) + "</li>"; }
     $("#wiLog").innerHTML = lh;
     $("#wiNew").style.display = mode === "online" ? "none" : "";
@@ -232,6 +235,10 @@
     if (cover >= 0 && !over) { cv.style.display = ""; $("#wiCoverT").textContent = "Spieler " + (cover + 1) + " ist dran"; } else { cv.style.display = "none"; }
   }
   function msg() {
+    if (MP.watching()) {
+      if (!over) { return who(turn) + " ist dran …"; }
+      return (winner < 0 ? "Spiel beendet" : who(winner) + " gewinnt") + (secret[0] != null && secret[1] != null ? " – Figur von " + who(0) + ": " + NAMES[secret[0]] + ", von " + who(1) + ": " + NAMES[secret[1]] : "");
+    }
     if (over) {
       var reveal = "";
       if (secret[0] != null && secret[1] != null) {
@@ -251,7 +258,7 @@
     var t = e.target || e.srcElement, q = t && t.getAttribute && t.getAttribute("data-q");
     if (q && !t.disabled) { sel = sel === q ? null : q; guessing = false; render(); }
   };
-  $("#wiAsk").onclick = ask;
+  $("#wiAsk").onclick = function () { if (MP.watching()) { seen = 1 - seen; render(); } else { ask(); } };
   $("#wiGuess").onclick = function () { if (myTurn()) { guessing = !guessing; sel = null; render(); } };
   $("#wiNew").onclick = function () { if (mode !== "online") { newGame({ mode: mode, level: level }); } };
   $("#wiCover").onclick = function () { cover = -1; render(); };
