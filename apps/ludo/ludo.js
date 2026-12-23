@@ -247,7 +247,7 @@
     }
     if (over && !heard) { heard = true; endSound(false, true); }
   }
-  function endSound(first, lost) { setTimeout(function () { if (first || lost) { SND.end(!lost); } else { SND.play("bonus"); } }, 400); }
+  function endSound(first, lost) { setTimeout(function () { if (first || lost) { SND.end(MP.watching() ? null : !lost); } else { SND.play("bonus"); } }, 400); }
   /* Online: wer am Zug ist, würfelt über den Server; Computer-Plätze steuert der erste anwesende Mensch */
   function onlineStep() {
     if (waiting || anim || over || queue.length || !actorFor(turn)) { return; }

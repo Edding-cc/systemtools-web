@@ -40,13 +40,24 @@
 
    Blockierte Personen (Wunsch vom 22.12.2026, assets/blockieren.js, Server api/_block.php): „⋯“ neben jedem Namen in der Runde und im Chat.
    Der Server nennt je Sitz blk (von mir blockiert), in wartenden Runden ask (Blockierte, über die ich noch entscheiden muss) und bei der
-   Suche „Gegen Zufall“ offer (Blockierte, die auch suchen). Nachrichten Blockierter sind zugeklappt, ohne Ton und ohne Zähler. */
+   Suche „Gegen Zufall“ offer (Blockierte, die auch suchen). Nachrichten Blockierter sind zugeklappt, ohne Ton und ohne Zähler.
+
+   Zuschauen (Wunsch vom 23.12.2026, assets/zuschauen.js, Server api/_zuschauen.php): per Code einer laufenden Runde, per Link
+   (?zuschauen=CODE, ?zusehen=RAUM) oder „Zufällige Partie ansehen“. Der Zuschauer hat keinen Sitz: cfg.me und MP.seat() sind -1,
+   cfg.watch ist true (cfg.again: Revanche derselben beiden), MP.myTurn() immer false, und senden, würfeln, setzen, beenden tun nichts. Alle Züge kommen über
+   remote(d, p) bzw. move(d, p) mit p = Sitz, einer nach dem
+   anderen; idle() (optional) sagt, ob das Spiel den vorigen fertig bewegt hat. Eine Revanche wird automatisch weiter angesehen.
+     MP.watching()    true, solange man zuschaut
+     MP.name(s)       Name des Sitzes s
+     MP.guests        für Vollbild-Spiele: label() Text für den Knopf („Zuschauer einladen“, „2 schauen zu: …“ oder leer),
+                      mount(el) zeigt das Einladen-Feld in el (null: zurück unter den Chat) */
 (function (w, d) {
   "use strict";
   var API = "/api/mp.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net";
   var server = !!(w.UI && w.UI.onServer && w.XMLHttpRequest);
   var bound = false, o = null, box = null, st = null, room = 0, seq = 0, timer = 0, busy = false, ended = false, searchStart = 0, sent = 0;
   var view = "pick", tab = "cpu", sending = 0, delivered = 0, AWAY = 7;
+  var zs = false, zp = { host: null, open: false }, wq = [], wqT = 0;        // zs: ich schaue nur zu; zp: Feld „Zuschauer einladen“ der Spieler
 
   /* ---------- Hilfen ---------- */
   function ls(k, v) {
@@ -87,8 +98,9 @@
   }
   /* Lebenszeichen auch beim Verlassen der Seite: sendBeacon kommt noch an, wenn die Seite gleich eingefroren oder geschlossen wird */
   function beacon(bg) {
-    if (!room || !st || st.status !== "playing") { return; }
-    var p = { a: "state", room: room, since: 999999, bg: bg, token: ls("lb.token") || "" }, k, f;
+    if (!room || (zs ? bg : !st || st.status !== "playing")) { return; }
+    var p = zs ? { a: "wleave", room: room } : { a: "state", room: room, since: 999999, bg: bg }, k, f;
+    p.token = ls("lb.token") || "";
     try {
       if (w.navigator.sendBeacon && w.FormData) {
         f = new w.FormData();
@@ -148,9 +160,20 @@
     for (i = 0; i < ss2.length; i++) { if (/mehrspieler\.js/.test(ss2[i].src)) { src = ss2[i].src.replace(/mehrspieler\.js.*$/, "qrcode.js"); } }
     var s = d.createElement("script"); s.src = src; s.onload = cb; d.getElementsByTagName("head")[0].appendChild(s);
   }
-  function joinUrl(code) {
+  /* Bild mit QR-Code; ist die Bibliothek noch nicht da, erst laden und dann again() */
+  function qrImg(url, alt, again) {
+    if (!w.qrcode) { withQr(again); return ""; }
+    try { var qr = w.qrcode(0, "M"); qr.addData(url); qr.make(); return '<img class="mp-qr" alt="' + alt + '" src="' + qr.createDataURL(4, 2) + '">'; } catch (e) { return ""; }
+  }
+  function drawQr(url) { var e = q("#mpQr"); if (e) { e.innerHTML = qrImg(url, "QR-Code zum Beitreten", function () { drawQr(url); }); } }
+  function copyLink(b, url) {
+    var done = function () { b.innerHTML = "Kopiert"; };
+    if (w.navigator.clipboard && w.navigator.clipboard.writeText) { w.navigator.clipboard.writeText(url).then(done, function () { w.prompt("Link:", url); }); }
+    else { w.prompt("Link:", url); }
+  }
+  function joinUrl(code, key) {
     var h = w.location.hostname, local = /^(\d+\.){3}\d+$/.test(h) || h === "localhost" || /\.lan$/.test(h);
-    return (local ? PUBLIC : w.location.protocol + "//" + w.location.host) + w.location.pathname + "?raum=" + code;
+    return (local ? PUBLIC : w.location.protocol + "//" + w.location.host) + w.location.pathname + "?" + (key || "raum") + "=" + code;
   }
 
   /* ---------- Ansicht: Auswahl ---------- */
@@ -180,8 +203,10 @@
         '<div id="mpJoin" style="display:none"><input type="text" class="mp-in" id="mpCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Spielcode">' +
         '<button type="button" class="btn" id="mpJoinGo">Beitreten</button></div>';
     }
-    h += '<p class="mp-err" id="mpErr">' + esc(msg || "") + "</p>";
+    if (server && tab !== "cpu") { h += '<div class="mp-sub"><button type="button" class="btn text" id="mpWatch">Zufällige Partie ansehen</button></div>'; }
+    h += '<p class="mp-err" id="mpErr" role="status">' + esc(msg || "") + "</p>";
     box.innerHTML = h;
+    on("#mpWatch", function () { needName(function () { watch({ game: o.game }); }); });
     q("#mpTabs").onclick = function (e) {
       var b = e.target || e.srcElement; while (b && !b.getAttribute("data-t")) { b = b.parentNode === box ? null : b.parentNode; }
       if (b) { tab = b.getAttribute("data-t"); ls("mp." + o.game + ".tab", tab); drawPick(); }
@@ -197,13 +222,14 @@
       q("#mpHum").onclick = function (e) { var b = e.target || e.srcElement, v = b && b.getAttribute && b.getAttribute("data-h"); if (v) { ls("mp." + o.game + ".local", v); startLocal("local"); } };
       q("#mpFill").onclick = function (e) { var b = e.target || e.srcElement, v = b && b.getAttribute && b.getAttribute("data-f"); if (v) { ls("mp." + o.game + ".fill", v); if (o.active === "local") { startLocal("local"); } else { drawPick(); } } };
     }
-    on("#mpSearch", function () { needName(function () { search(); }); });
-    on("#mpCreate", function () { needName(create); });
+    on("#mpSearch", function () { ready(function () { search(); }); });
+    on("#mpCreate", function () { ready(create); });
     on("#mpJoinShow", function () { q("#mpJoin").style.display = ""; q("#mpCode").focus(); });
     on("#mpJoinGo", function () { needName(function () { join(q("#mpCode").value); }); });
     if (q("#mpCode")) { q("#mpCode").onkeydown = function (e) { e = e || w.event; if (e.stopPropagation) { e.stopPropagation(); } if (e.keyCode === 13) { needName(function () { join(q("#mpCode").value); }); } }; }
   }
-  function err(m) { var e = q("#mpErr"); if (e) { e.innerHTML = esc(m); } }
+  var again = false, zsErr = "";                                       // bleibt beim Zuschauen stehen, obwohl die Karte immer neu geschrieben wird
+  function err(m) { var e = q("#mpErr"); zsErr = m; if (e) { e.innerHTML = esc(m); } }
 
   function groupOpts() { return { humans: +(ls("mp." + o.game + ".local") || 2), fill: ls("mp." + o.game + ".fill") || "cpu", max: o.group || 2 }; }
   function startLocal(mode) {
@@ -241,6 +267,9 @@
       });
     });
   }
+
+  /* Vor der ersten Online-Partie einmal sagen, dass andere zuschauen können (beim Beitreten per Code fragt join danach) */
+  function ready(next) { needName(function () { if (w.ZS) { w.ZS.intro(next); } else { next(); } }); }
 
   /* ---------- Chat ---------- */
   var ch = { el: null, host: null, room: 0, id: 0, list: [], on: null, open: false, unread: 0, fn: null, wait: false };
@@ -349,24 +378,25 @@
     if (!slot) { return; }
     if (!ch.el) { chatBuild(); }
     if (ch.el.parentNode !== slot) { chatDetach(); slot.appendChild(ch.el); chatBottom(); }
-    ch.el.style.display = others.length && ch.on ? "" : "none";   // ch.on fehlt: Server ohne Chat (Update noch nicht eingespielt)
+    ch.el.style.display = zs || (others.length && ch.on) ? "" : "none";   // ch.on fehlt: Server ohne Chat (Update noch nicht eingespielt)
     chatDraw();
   }
   function setHtml(e, h) { if (e._h !== h) { e._h = h; e.innerHTML = h; } }
   function chatDraw() {
     if (!ch.el || !st) { return; }
-    var an = chatOn(), off = [], onn = [], others = chatOthers(), i, h = "", m, s, l;
+    var an = zs ? !!ch.on : chatOn(), off = [], onn = [], others = chatOthers(), i, h = "", m, s, l;
     for (i = 0; i < others.length; i++) { if (ch.on && ch.on.indexOf(others[i]) >= 0) { onn.push(others[i]); } else if (ch.on) { off.push(others[i]); } }
     s = (off.length ? chatNames(off) + (off.length > 1 ? " haben" : " hat") + " den Chat aus" : "");
     var t = onn.length ? chatNames(onn) + (onn.length > 1 ? " haben" : " hat") + " den Chat an" : "";
-    setHtml(cq(".mp-cst"), an ? (s || t) : "bei dir aus" + (t ? " · " + t : ""));
+    setHtml(cq(".mp-cst"), zs ? (an ? "zum Mitlesen" : "für Zuschauer nicht sichtbar") : an ? (s || t) : "bei dir aus" + (t ? " · " + t : ""));
     cq(".mp-ctog").setAttribute("aria-expanded", ch.open ? "true" : "false");
     ch.el.className = "mp-chat" + (ch.open ? " open" : "") + (ch.host ? " full" : "");
     cq(".mp-cbody").style.display = ch.open ? "" : "none";
     cq(".mp-cnum").style.display = ch.unread ? "" : "none"; setHtml(cq(".mp-cnum"), String(ch.unread));
-    setHtml(cq(".mp-cinfo"), an ? (s ? s + " und " + (off.length > 1 ? "bekommen" : "bekommt") + " deine Nachrichten nicht, auch nicht später." : t ? t + "." : "") :
+    setHtml(cq(".mp-cinfo"), zs ? (an ? "" : "Den Chat siehst du nur, wenn ihn alle Mitspieler für Zuschauer freigegeben haben.") : an ? (st.zuchat ? "Zuschauer lesen gerade mit. " : "") + (s ? s + " und " + (off.length > 1 ? "bekommen" : "bekommt") + " deine Nachrichten nicht, auch nicht später." : t ? t + "." : "") :
       "Solange der Chat bei dir aus ist, kannst du weder lesen noch schreiben." + (s || t ? " " + [t, s].join(t && s ? ", " : "") + "." : ""));
     cq(".mp-con").style.display = an ? "" : "none";
+    cq(".mp-crow").style.display = cq(".mp-csw").style.display = zs ? "none" : "";
     setHtml(cq(".mp-csw"), an ? "Chat ausschalten" : "Chat für " + esc(o.title || "dieses Spiel") + " einschalten");
     cq(".mp-csw").className = "btn mp-csw " + (an ? "text" : "tonal");
     for (i = 0; i < ch.list.length; i++) {
@@ -377,7 +407,7 @@
     l = cq(".mp-clist");
     if (l._h !== (h || "-")) {
       var end = l.scrollTop + l.clientHeight >= l.scrollHeight - 30;
-      l._h = h || "-"; l.innerHTML = h || '<p class="mp-note">Noch keine Nachrichten. Sie werden nicht gespeichert und sind nach dem Neuladen der Seite weg.</p>';
+      l._h = h || "-"; l.innerHTML = h || '<p class="mp-note">' + (zs ? "Hier steht, was die Spieler ab jetzt schreiben." : "Noch keine Nachrichten. Sie werden nicht gespeichert und sind nach dem Neuladen der Seite weg.") + "</p>";
       if (end) { chatBottom(); }
     }
     if (ch.fn) { ch.fn(); }
@@ -389,13 +419,14 @@
   /* Chat-Teil einer Server-Antwort */
   function chatTake(r) {
     var c = r.chat;
+    if (zs && !c && ch.on) { ch.on = null; ch.list = []; ch.unread = 0; }      // nicht mehr freigegeben
     if (!c || r.status === "waiting") { return; }
     var i, k, neu = 0;
     ch.on = c.on;
     for (i = 0; i < c.m.length; i++) {
       if (c.m[i].id <= ch.id) { continue; }
       ch.id = c.m[i].id;
-      if (!chatOn()) { continue; }
+      if (!zs && !chatOn()) { continue; }
       ch.list.push({ id: c.m[i].id, s: c.m[i].s, name: esc(r.names[c.m[i].s] || "?"), x: c.m[i].x });
       if (!(r.blk && r.blk[c.m[i].s])) { neu++; }
     }
@@ -403,7 +434,7 @@
     if (ch.list.length > 200) { ch.list = ch.list.slice(-200); }
     if (neu) {
       if (!ch.open) { ch.unread += neu; }
-      try { if (typeof SND !== "undefined") { SND.play("plop"); } } catch (e) {}
+      try { if (!zs && typeof SND !== "undefined") { SND.play("plop"); } } catch (e) {}
     }
     chatDraw();
   }
@@ -430,17 +461,84 @@
   function drawCard(head, rest) {
     if (!q("#mpSlot")) {
       if (!ch.host) { chatDetach(); }
-      box.innerHTML = '<div class="card mp-card"><div id="mpHead"></div><div id="mpSlot"></div><div id="mpRest"></div></div>';
+      box.innerHTML = '<div class="card mp-card"><div id="mpHead"></div><div id="mpSlot"></div><div id="mpZs"></div><div id="mpRest"></div></div>';
     }
     setHtml(q("#mpHead"), head); q("#mpHead").onclick = blClick; q("#mpRest").innerHTML = rest;
-    chatPlace();
+    chatPlace(); zsPlace();
+  }
+
+  /* ---------- Zuschauen ---------- */
+  /* Bei den Spielern: wer zuschaut und das Feld zum Einladen (Code, Link, QR) */
+  function zsLabel() { return zs || !st || !w.ZS ? "" : st.zu && st.zu.length ? w.ZS.list(st.zu) : st.zuan && st.status === "playing" ? "Zuschauer einladen" : ""; }
+  function zsPlace() {
+    var el = zp.host || q("#mpZs"), h = "", an = st && st.zuan && st.status === "playing" && st.code, url;
+    if (!el) { return; }
+    if (zsLabel()) {
+      if (st.zu.length) { h += '<p class="mp-note">' + esc(w.ZS.list(st.zu)) + "</p>"; }
+      if (an && !zp.host) { h += '<div class="mp-sub"><button type="button" class="btn text" data-zs="auf" aria-expanded="' + zp.open + '">Zuschauer einladen</button></div>'; }
+      if (an && (zp.open || zp.host)) {
+        url = joinUrl(st.code, "zuschauen");
+        h += '<p>Zum Zuschauen den Code eingeben oder den QR-Code scannen:</p><div class="mp-code">' + esc(st.code) + "</div>" + qrImg(url, "QR-Code zum Zuschauen", zsPlace) +
+          '<div class="mp-sub"><button type="button" class="btn tonal" data-zs="link">Link kopieren</button></div>';
+      }
+    }
+    setHtml(el, h);
+    el.onclick = function (e) {
+      var b = e ? e.target : w.event.srcElement, z = b && b.getAttribute && b.getAttribute("data-zs");
+      if (z === "auf") { zp.open = !zp.open; zsPlace(); b = el.querySelector("[data-zs=auf]"); if (b) { b.focus(); } }
+      else if (z === "link") { copyLink(b, url); }
+    };
+  }
+  /* p: {code} | {room} | {game, not} = zufällige Runde dieses Spiels */
+  function watch(p, ok) {
+    post(API, { a: "watch", code: p.code, room: p.room, game: p.game, not: p.not, ok: ok ? 1 : null }, function (e, r, status, x) {
+      if (x && x.blocked && w.BL) {
+        w.BL.ask({ title: w.BL.names(x.blocked) + (x.blocked.length > 1 ? " sind" : " ist") + " blockiert", text: "Wirklich zuschauen?", yes: "Zuschauen", no: "Nein", done: function (y) { if (y) { watch(p, true); } } });
+        return;
+      }
+      if (e) { if (view === "pick" || view === "game") { err(e); } else { drawPick(e); } return; }
+      if (r.game !== o.game) { drawPick("Dieser Code gehört zu einem anderen Spiel."); return; }
+      if (room) { leave(); }
+      enter(r.room, false, !r.own);
+    });
+  }
+  function askWatch(code, x) {
+    var n = x.names;
+    if (x.game !== o.game) { drawPick("Dieser Code gehört zu einem anderen Spiel."); return; }
+    w.BL.ask({ title: (n.length === 2 ? n.join(" gegen ") : "Die Runde mit " + w.BL.names(n)) + " läuft gerade", text: "Möchtest du zuschauen?", yes: "Zuschauen", no: "Nein", done: function (y) { if (y) { watch({ code: code }); } } });
+  }
+  function drawWatch() {
+    var done = st.status === "done", h, head, i, l, turn = !done && !o.simul && st.phase !== "setup" ? st.turn : -1, r = st.result;
+    if (st.group) {
+      head = '<ul class="mp-list mp-plist">';
+      for (i = 0; i < st.seats; i++) {
+        head += '<li class="' + (turn === i ? "on" : "") + '">' + (st.bots[i] ? "" : '<span class="mp-dot ' + (st.aways[i] != null && st.aways[i] > 15 ? "away" : "ok") + '"></span>') + seatName(i) + blTag(i) + "</li>";
+      }
+      head += "</ul>";
+    } else {
+      l = [];
+      for (i = 0; i < 2; i++) { l.push('<div class="' + (turn === i ? "on" : "") + '"><b>' + esc(st.names[i] || "?") + "</b><span>" + (st.elo[i] != null ? st.elo[i] + " Elo" : "") + "</span>" + blTag(i) + "</div>"); }
+      head = '<div class="mp-vs">' + l.join("<i>gegen</i>") + "</div>";
+    }
+    h = '<p class="mp-note">Du schaust zu' + (st.zun > 1 ? " (" + st.zun + " Zuschauer)" : "") + "." + (done ? "" : o.simul ? " Beide spielen gleichzeitig." : st.phase === "setup" ? " Die Schiffe werden noch gesetzt." : " " + seatName(st.turn) + " ist dran …") + "</p>";
+    if (done) {
+      h += '<p class="mp-res">' + (st.reason === "abbruch" ? "Spiel abgebrochen" : r === "d" ? "Unentschieden" : r === "0" || r === "1" || r === "2" || r === "3" ?
+        seatName(+r) + " gewinnt" + (st.group ? "" : st.reason === "aufgabe" ? " – " + seatName(1 - r) + " hat aufgegeben" : st.reason === "verlassen" ? " – " + seatName(1 - r) + " hat das Spiel verlassen" : "") : "Spiel beendet") + "</p>" +
+        (st.group || st.reason === "abbruch" ? "" : '<p class="mp-note">Spielen sie eine Revanche, geht es hier automatisch weiter.</p>');
+    }
+    drawCard(head, h + '<div class="mp-sub">' + (done ? '<button type="button" class="btn" id="mpWNext">Nächste zufällige Partie</button>' : "") + '<button type="button" class="btn text" id="mpWEnd">Zuschauen beenden</button></div><p class="mp-err" id="mpErr" role="status">' + esc(zsErr) + "</p>");
+    view = "game";
+    on("#mpWNext", function () { zsErr = ""; watch({ game: o.game, not: room }); });
+    on("#mpWEnd", function () { startLocal("cpu"); });
   }
 
   /* ---------- Online: Raum anlegen, beitreten, suchen ---------- */
-  function enter(id, same) {
+  function enter(id, same, guest) {
+    zs = !!guest; zsErr = ""; again = !!same;
+    wq = []; clearTimeout(wqT); wqT = 0;
     if (same) { ch.room = id; } else if (id !== ch.room) { chatReset(id); }
     room = id; seq = 0; st = null; ended = false; sent = 0; delivered = 0;
-    ss("mp." + o.game + ".room", String(id));
+    ss("mp." + o.game + (zs ? ".watch" : ".room"), String(id));
     poll();
   }
   function create() {
@@ -448,11 +546,13 @@
     if (o.group) { p.seats = o.group; p.fill = groupOpts().fill; }
     post(API, p, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); });
   }
-  function join(code, ok) {
+  function join(code, ok, asked) {
     code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length !== 6) { err("Der Code hat 6 Zeichen."); return; }
-    post(API, { a: "join", code: code, ok: ok ? 1 : null }, function (e, r, status, x) {
-      if (x && x.blocked && w.BL) { w.BL.join(x.blocked, function (y) { if (y) { join(code, true); } }); return; }
+    post(API, { a: "join", code: code, ok: ok ? 1 : null, zs: w.ZS && !asked ? 1 : null }, function (e, r, status, x) {
+      if (x && x.intro) { w.ZS.intro(function () { join(code, ok, true); }); return; }
+      if (x && x.watch && w.BL) { askWatch(code, x); return; }
+      if (x && x.blocked && w.BL) { w.BL.join(x.blocked, function (y) { if (y) { join(code, true, asked); } }); return; }
       if (e) { if (view === "pick") { err(e); } else { drawPick(e); } return; }
       if (r.game && r.game !== o.game) { drawPick("Dieser Code gehört zu einem anderen Spiel."); return; }
       enter(r.room);
@@ -465,21 +565,25 @@
     post(API, p, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); });
   }
 
+  function stateParams(since) { return zs ? { a: "wstate", room: room, since: since, chat: ch.id } : chatParams({ a: "state", room: room, since: since, bg: hiddenNow() ? 1 : 0 }); }
   function poll() {
     clearTimeout(timer);
     if (!room || busy) { timer = setTimeout(poll, 500); return; }
     busy = true;
-    var since = o.move ? delivered : seq;
-    post(API, chatParams({ a: "state", room: room, since: since, bg: hiddenNow() ? 1 : 0 }), function (e, r, status) {
+    var since = o.move ? delivered : seq, my = room;
+    post(API, stateParams(since), function (e, r, status) {
       busy = false;
       r && (r._since = since);
+      if (room !== my) { if (room) { poll(); } return; }                      // inzwischen verlassen oder in einer anderen Runde
+      if (r && r.own) { enter(r.room); return; }                              // auf einem anderen Gerät selbst Mitspieler
       if (e) {
+        if (zs && (status === 404 || status === 403 || status === 409)) { startLocal("cpu"); err(e); return; }
         if (status === 404 || status === 403) { leave(); drawPick(e); return; }
         timer = setTimeout(poll, 3000); return;
       }
       chatTake(r);
       update(r);
-      if (room) { timer = setTimeout(poll, hiddenNow() ? 5000 : (st && st.status === "done" && !(st.rematch[st.me]) ? 3000 : 1000)); }
+      if (room) { timer = setTimeout(poll, hiddenNow() ? 5000 : zs ? 2000 : (st && st.status === "done" && !(st.rematch[st.me]) ? 3000 : 1000)); }
     });
   }
 
@@ -496,20 +600,23 @@
       // Spiel beginnt (oder wird nach Neuladen fortgesetzt): alle bisherigen Züge übergeben
       if (o.move && r._since) {          // Züge fehlen in dieser Antwort: einmal vollständig holen
         busy = true;
-        post(API, { a: "state", room: room, since: 0 }, function (e2, r2) { busy = false; if (r2) { r2._since = 0; st = was; update(r2); } });
+        post(API, stateParams(0), function (e2, r2) { busy = false; if (r2) { r2._since = 0; st = was; update(r2); } });
         return;
       }
       seq = r.seq; delivered = r.moves.length; o.active = "online"; ended = false;
-      o.start({ mode: "online", me: r.me, first: r.first, names: r.names, moves: r.moves, kind: r.kind, seats: r.seats, bots: r.bots, group: r.group, room: r.room, emo: r.emo });
+      o.start({ mode: "online", me: r.me, first: r.first, names: r.names, moves: r.moves, kind: r.kind, seats: r.seats, bots: r.bots, group: r.group, room: r.room, emo: r.emo, watch: zs, again: again });
     } else if (o.move) {
       deliver(r);
     } else {
-      for (i = 0; i < r.moves.length; i++) { if (r.moves[i].p !== r.me) { o.remote(r.moves[i].d); } }
+      for (i = 0; i < r.moves.length; i++) { if (zs) { wq.push(r.moves[i]); } else if (r.moves[i].p !== r.me) { o.remote(r.moves[i].d, r.moves[i].p); } }
       seq = Math.max(seq, r.seq);
+      if (zs) { pump(); }
     }
     if (o.state) { o.state(r); }
-    if (r.next && r.next !== r.room) { enter(r.next, true); return; }   // Revanche angenommen
+    if (r.next && r.next !== r.room) { enter(r.next, true, zs); return; }   // Revanche angenommen
+    if (zs && r.status === "done") { ss("mp." + o.game + ".watch", null); }     // nach dem Ende nicht wieder aufrufen
     drawGame();
+    if (r.zufrage && w.ZS && !(o.simul && r.status !== "done")) { w.ZS.askChat(r.zu); }   // bei Spielen auf Zeit erst nach der Partie
   }
 
   /* Spiele mit o.move bekommen jeden Zug genau einmal in Reihenfolge, auch die eigenen und die des Computers */
@@ -518,13 +625,22 @@
     for (i = 0; i < r.moves.length; i++) {
       if (base + i < delivered) { continue; }
       delivered = base + i + 1;
-      o.move(r.moves[i].d, r.moves[i].p);
+      if (zs) { wq.push(r.moves[i]); } else { o.move(r.moves[i].d, r.moves[i].p); }
     }
     seq = Math.max(seq, r.seq);
+    if (zs) { pump(); }
+  }
+  /* Beim Zuschauen kommen oft mehrere Züge auf einmal: nacheinander zeigen, und erst wenn das Spiel fertig bewegt hat (o.idle).
+     Bei großem Rückstand (Seite lag im Hintergrund) ohne Pause */
+  function pump() {
+    var m;
+    if (wqT || !zs || !wq.length) { return; }
+    if (!o.idle || o.idle()) { m = wq.shift(); if (o.move) { o.move(m.d, m.p); } else { o.remote(m.d, m.p); } }
+    if (wq.length) { wqT = setTimeout(function () { wqT = 0; pump(); }, wq.length > 6 ? 0 : 500); }
   }
   /* Wer steuert die Computer-Plätze? Der erste anwesende Mensch der Runde */
   function controller() {
-    if (!st || !st.bots) { return false; }
+    if (!st || !st.bots || zs) { return false; }
     for (var i = 0; i < st.seats; i++) {
       if (st.bots[i] || st.names[i] == null) { continue; }
       if (i === st.me) { return true; }
@@ -566,17 +682,8 @@
       '<div class="mp-sub"><button type="button" class="btn tonal" id="mpCopy">Link kopieren</button><button type="button" class="btn text" id="mpCancel">Abbrechen</button></div>' +
       '<p class="mp-note">Warte auf Mitspieler …</p></div>';
     on("#mpCancel", cancel);
-    on("#mpCopy", function () {
-      var done = function () { q("#mpCopy").innerHTML = "Kopiert"; };
-      if (w.navigator.clipboard && w.navigator.clipboard.writeText) { w.navigator.clipboard.writeText(url).then(done, function () { w.prompt("Link:", url); }); }
-      else { w.prompt("Link:", url); }
-    });
-    withQr(function () {
-      try {
-        var qr = w.qrcode(0, "M"); qr.addData(url); qr.make();
-        q("#mpQr").innerHTML = '<img class="mp-qr" alt="QR-Code zum Beitreten" src="' + qr.createDataURL(4, 2) + '">';
-      } catch (e) {}
-    });
+    on("#mpCopy", function () { copyLink(this, url); });
+    drawQr(url);
   }
   /* Lobby einer Runde mit bis zu vier Spielern: Gastgeber startet, wenn genug da sind */
   function drawLobby() {
@@ -594,14 +701,8 @@
         '<p class="mp-err" id="mpErr"></p></div>';
       on("#mpCancel", function () { post(API, { a: "leave", room: room }, function () {}); leave(); drawPick(); });
       on("#mpGo", function () { post(API, { a: "go", room: room }, function (e, r) { if (e) { err(e); return; } update(r); }); });
-      on("#mpCopy", function () {
-        var done = function () { q("#mpCopy").innerHTML = "Kopiert"; };
-        if (w.navigator.clipboard && w.navigator.clipboard.writeText) { w.navigator.clipboard.writeText(url).then(done, function () { w.prompt("Link:", url); }); }
-        else { w.prompt("Link:", url); }
-      });
-      withQr(function () {
-        try { var qr = w.qrcode(0, "M"); qr.addData(url); qr.make(); q("#mpQr").innerHTML = '<img class="mp-qr" alt="QR-Code zum Beitreten" src="' + qr.createDataURL(4, 2) + '">'; } catch (e) {}
-      });
+      on("#mpCopy", function () { copyLink(this, url); });
+      drawQr(url);
     }
     setHtml(q("#mpList"), list); q("#mpList").onclick = blClick;
     q("#mpLobbyNote").innerHTML = host ? (n < 2 ? "Warte auf Mitspieler …" : n + " Spieler sind da. Du kannst starten" + (st.fill === "cpu" && n < st.seats ? " – freie Plätze spielt der Computer." : ".")) : "Warte, bis " + esc(st.names[0]) + " die Runde startet …";
@@ -638,6 +739,7 @@
     on("#mpNew", function () { leave(); drawPick(); });
   }
   function drawGame() {
+    if (zs) { drawWatch(); return; }
     if (st.group) { drawGroup(); return; }
     var me = st.me, op = 1 - me, done = st.status === "done", h, head, res = "", turnMe = st.turn === me && !done && st.phase !== "setup" && !o.simul;
     var name = function (s) { return esc(st.names[s] || "?") + "</b><span>" + (st.elo[s] != null ? st.elo[s] + " Elo" : "") + "</span>" + blTag(s) + dots(s); };
@@ -706,14 +808,15 @@
   function quit() { post(API, { a: "quit", room: room }, function (e, r) { if (r) { update(r); } }); }
 
   function leave() {
-    clearTimeout(timer); chatDetach(); frageZu(); room = 0; st = null; o.active = o.active === "online" ? null : o.active;
-    ss("mp." + o.game + ".room", null);
+    if (zs && room) { post(API, { a: "wleave", room: room }, function () {}); }
+    clearTimeout(timer); zs = false; zp.open = false; chatDetach(); frageZu(); room = 0; st = null; o.active = o.active === "online" ? null : o.active;
+    ss("mp." + o.game + ".room", null); ss("mp." + o.game + ".watch", null);
   }
 
   /* ---------- Schnittstelle für die Spiele ---------- */
   w.MP = {
     /* läuft gerade eine Online-Runde, Suche oder Wartezeit? (für die Hinweise in live.js) */
-    busy: function () { return !!room && !(st && st.status === "done"); },
+    busy: function () { return !!room && !zs && !(st && st.status === "done"); },
     init: function (opts) {
       o = opts; box = opts.el; ensureCss();
       box.className = (box.className ? box.className + " " : "") + "mp";
@@ -721,17 +824,24 @@
       tab = ls("mp." + o.game + ".tab") || "cpu";
       if (tab !== "cpu" && tab !== "friend" && !(tab === "random" && server)) { tab = "cpu"; }
       if (o.onlineOnly && tab === "cpu") { tab = server ? "random" : "friend"; }
-      var m = /[?&]raum=([A-Za-z0-9]{6})/.exec(w.location.search), saved = ss("mp." + o.game + ".room");
+      var m = /[?&]raum=([A-Za-z0-9]{6})/.exec(w.location.search), saved = ss("mp." + o.game + ".room"), seen = ss("mp." + o.game + ".watch");
+      var g = /[?&](zuschauen|zusehen)=([A-Za-z0-9]+)/.exec(w.location.search);
       var z = /[?&]zufall=(\d+)/.exec(w.location.search);
-      if (z && server && !saved) {
+      if (g && server) {
+        // Einladung zum Zuschauen oder zufällige Partie von der Startseite
+        if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
+        startLocal("cpu"); needName(function () { watch(g[1] === "zusehen" ? { room: g[2] } : { code: g[2] }); });
+      } else if (z && server && !saved) {
         // aus dem Hinweis „… sucht einen Gegner“: direkt dieser Suche beitreten
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
-        tab = "random"; drawPick(); startLocal("cpu"); needName(function () { search(parseInt(z[1], 10)); });
+        tab = "random"; drawPick(); startLocal("cpu"); ready(function () { search(parseInt(z[1], 10)); });
       } else if (m && server) {
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
         tab = "friend"; drawPick(); startLocal("cpu"); needName(function () { join(m[1]); });
       } else if (saved && server && ls("lb.token")) {
         drawPick(); o.start({ mode: "cpu", level: o.level }); enter(parseInt(saved, 10));   // laufendes Spiel fortsetzen
+      } else if (seen && server && ls("lb.token")) {
+        drawPick(); o.start({ mode: "cpu", level: o.level }); enter(parseInt(seen, 10), false, true);
       } else {
         o.active = tab === "friend" ? "local" : "cpu";
         drawPick(); o.start({ mode: o.active, level: o.level });
@@ -748,7 +858,7 @@
       }
     },
     send: function (data, as) {
-      if (!room || !st || st.status !== "playing") { return; }
+      if (zs || !room || !st || st.status !== "playing") { return; }
       if (o.move) { act({ a: "move", data: JSON.stringify(data) }, as); return; }
       var mySeq = seq; seq++; sending++;
       post(API, { a: "move", room: room, seq: mySeq, since: mySeq, data: JSON.stringify(data) }, function (e, r) {
@@ -762,7 +872,7 @@
       });
     },
     /* Würfeln übernimmt der Server; der Wurf kommt als Zug {r: [..]} über o.move zurück. n = Anzahl Würfel (nur wo erlaubt) */
-    roll: function (as, n) { if (room && st && st.status === "playing") { act({ a: "roll", n: n }, as); } },
+    roll: function (as, n) { if (!zs && room && st && st.status === "playing") { act({ a: "roll", n: n }, as); } },
     /* Steuert dieses Gerät die Computer-Plätze der Runde? */
     controller: controller,
     seats: function () { return st ? st.seats : 2; },
@@ -770,25 +880,28 @@
     turn: function () { return st ? st.turn : 0; },
     pending: function () { return sending > 0; },
     setup: function (fleet, cb) {
-      if (!room) { return; }
+      if (!room || zs) { return; }
       post(API, { a: "setup", room: room, data: JSON.stringify(fleet) }, function (e, r) {
         if (r) { st = r; if (o.state) { o.state(r); } drawGame(); }
         if (cb) { cb(e); }
       });
     },
     end: function (winner) {
-      if (!room || ended) { return; }
+      if (!room || ended || zs) { return; }
       if (sending) { setTimeout(function () { w.MP.end(winner); }, 150); return; }   // erst den letzten Zug abliefern
       ended = true;
       post(API, { a: "end", room: room, winner: winner }, function (e, r) { if (r) { update(r); } });
     },
     online: function () { return !!room && !!st && st.status !== "waiting"; },
-    resign: function () { if (room && st && st.status === "playing") { post(API, { a: "resign", room: room }, function (e, r) { if (r) { update(r); } }); } },
+    resign: function () { if (!zs && room && st && st.status === "playing") { post(API, { a: "resign", room: room }, function (e, r) { if (r) { update(r); } }); } },
     myTurn: function () { return !!st && st.status === "playing" && st.turn === st.me && st.phase !== "setup" && !sending; },
     seat: function () { return st ? st.me : 0; },
     first: function () { return st ? st.first : 0; },
     origin: function () { return st ? (st.origin != null ? st.origin : st.first) : 0; },   // wer die erste Partie einer Revanche-Folge begonnen hat
     names: function () { return st ? st.names : []; },
+    name: function (s) { return st && st.names[s] ? st.names[s] : "Spieler " + (s + 1); },
+    watching: function () { return zs; },
+    guests: { label: zsLabel, mount: function (el) { zp.host = el; if (st && st.status !== "waiting") { zsPlace(); } } },
     chat: {
       mount: function (el) { ch.host = el; if (room && st && st.status !== "waiting") { chatPlace(); } else { chatDetach(); } },
       show: chatShow,
@@ -796,7 +909,7 @@
       on: function (fn) { ch.fn = fn; }
     },
     away: function () {
-      if (!room || !st || st.status !== "playing" || st.group || st.away == null) { return null; }
+      if (zs || !room || !st || st.status !== "playing" || st.group || st.away == null) { return null; }
       return { s: st.away, bg: !!st.awaybg, quit: !!st.quit, claim: st.away > 60, name: st.names[1 - st.me] || "?" };
     },
     quit: function () { if (room && st && st.quit) { quit(); } },

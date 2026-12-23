@@ -13,11 +13,13 @@
    });
    Ist der Gegner ohne Lebenszeichen (siehe mehrspieler.js), erscheint oben ein Streifen mit „Spiel beenden (ohne Elo-Verlust)“
    und nach 60 s „Sieg einfordern“. Oben neben „Aufgeben“ öffnet ein Knopf den Chat (MP.chat); die Runde läuft dabei weiter.
+   Unter dem Spielstand steht „Zuschauer einladen“ oder wer gerade zuschaut (MP.guests). Wer selbst zuschaut, bekommt keine
+   Vollbild-Fläche, sondern unter der Auswahl eine Tafel mit Spielstand und Runden-Ergebnissen, nicht das Tippen selbst.
    OnlineDuell.tap(el, fn) – schnelle Berührung (Zeiger, Touch oder Maus)
    OnlineDuell.now()       – Zeit in ms, so genau wie möglich */
 (function (w, d) {
   "use strict";
-  var o = null, arena = null, box = null, statusEl = null, chatEl = null, scoreEl = null, cfg = null, n = 0, pts = [0, 0], sent = false, playing = false, wait = 0, closed = false;
+  var o = null, arena = null, box = null, statusEl = null, chatEl = null, guestEl = null, board = null, rounds = [], scoreEl = null, cfg = null, n = 0, pts = [0, 0], sent = false, playing = false, wait = 0, closed = false;
   var WHY = { early: "zu früh", none: "nicht getippt", wrong: "falsch", fast: "unter 150 ms – ungültig" };
   var perf = w.performance && w.performance.now ? w.performance : null;
   function now() { return perf ? perf.now() : +new Date(); }
@@ -37,6 +39,11 @@
       ".od-fin .od-top{z-index:4;background:none}.od-fin .od-x{display:none}.od-fin .od-ch{right:12px}.od-fin .od-sc{display:none}" +
       ".od-box{position:absolute;left:12px;right:12px;top:68px;bottom:92px;border-radius:22px;background:#1a1e30;overflow:hidden}" +
       ".od-st{position:absolute;left:0;right:0;bottom:0;height:86px;padding:6px 16px;box-sizing:border-box;text-align:center;font-size:18px;font-weight:700;line-height:1.3}" +
+      ".od-gu{position:absolute;left:12px;right:12px;bottom:2px;height:30px;padding:0;border:0;background:none;color:#fff;font:inherit;font-size:14px;opacity:.8;text-decoration:underline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}" +
+      ".od-fin .od-gu{z-index:4}.od-board{padding:14px;margin:0 0 12px}.od-board p{margin:0;font-size:14px;opacity:.8}" +
+      ".od-board .od-bs{display:-ms-flexbox;display:flex;-ms-flex-pack:center;justify-content:center;-ms-flex-align:center;align-items:center;margin:0 0 8px;font-size:18px;font-weight:700;opacity:1}" +
+      ".od-bs span{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.od-bs span:first-child{text-align:right}.od-bs b{margin:0 12px;font-size:32px;white-space:nowrap}" +
+      ".od-board ul{list-style:none;margin:10px 0 0;padding:0}.od-board li{padding:8px 0;border-top:1px solid rgba(128,128,128,.25);font-size:15px;line-height:1.4}.od-board li small{display:block;font-size:14px;opacity:.8}" +
       ".od-st small{display:block;font-size:14px;font-weight:500;opacity:.8}" +
       ".od-away{position:absolute;left:12px;right:12px;top:62px;z-index:4;padding:10px 12px;border-radius:14px;background:#3a1d26;color:#fff;font-size:15px;line-height:1.3;text-align:center}" +
       ".od-away button{margin:8px 4px 0;height:36px;padding:0 14px;border:0;border-radius:18px;font-size:14px;font-weight:700;background:#7cf0ff;color:#0d0f1a;cursor:pointer}" +
@@ -64,10 +71,11 @@
     css(); closed = false;
     if (arena) { var e = arena.querySelector(".od-end"); if (e) { arena.removeChild(e); } arena.className = "od-arena"; return; }
     arena = d.createElement("div"); arena.className = "od-arena";
-    arena.innerHTML = '<div class="od-top"><div class="od-sc"></div><button type="button" class="od-ch" aria-label="Chat" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><i style="display:none"></i></button><button type="button" class="od-x">Aufgeben</button></div><div class="od-box"></div><div class="od-st"></div><div class="od-chat" style="display:none"></div>';
+    arena.innerHTML = '<div class="od-top"><div class="od-sc"></div><button type="button" class="od-ch" aria-label="Chat" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><i style="display:none"></i></button><button type="button" class="od-x">Aufgeben</button></div><div class="od-box"></div><div class="od-st"></div><div class="od-chat" style="display:none"></div><button type="button" class="od-gu" aria-expanded="false" style="display:none"></button><div class="od-chat" style="display:none"></div>';
     d.body.appendChild(arena);
     scoreEl = arena.firstChild.firstChild; box = arena.childNodes[1]; statusEl = arena.childNodes[2];
-    chatEl = arena.childNodes[3];
+    chatEl = arena.childNodes[3]; guestEl = arena.childNodes[5];
+    arena.childNodes[4].onclick = function () { panel(guestEl.style.display === "none"); };
     arena.querySelector(".od-ch").onclick = function () { chat(chatEl.style.display === "none"); };
     MP.chat.on(badge); MP.chat.mount(chatEl); chat(false);
     arena.firstChild.lastChild.onclick = function () { if (w.confirm("Wirklich aufgeben?")) { stopRound(); MP.resign(); } };
@@ -75,9 +83,23 @@
   /* Chat-Feld über dem Spiel auf- und zuklappen, Zahl der ungelesenen Nachrichten am Knopf */
   function chat(an) {
     if (!arena) { return; }
+    if (an) { panel(false); }
     chatEl.style.display = an ? "" : "none";
     arena.querySelector(".od-ch").setAttribute("aria-expanded", an ? "true" : "false");
     MP.chat.show(an);
+  }
+  /* Zuschauer: Feld mit Code, Link und QR über dem Spiel */
+  function panel(an) {
+    if (an) { chat(false); }
+    guestEl.style.display = an ? "" : "none";
+    arena.childNodes[4].setAttribute("aria-expanded", an ? "true" : "false");
+    MP.guests.mount(an ? guestEl : null);
+  }
+  function guests() {
+    var b = arena.childNodes[4], t = MP.guests.label();
+    b.style.display = t ? "" : "none";
+    if (b._t !== t) { b._t = t; b.innerHTML = esc(t); }
+    if (!t && guestEl.style.display !== "none") { panel(false); }
   }
   function badge() {
     var b = arena && arena.querySelector(".od-ch i"), n = MP.chat.unread();
@@ -85,7 +107,7 @@
   }
   function close() {
     stopRound(); closed = true;
-    MP.chat.on(null); MP.chat.mount(null); MP.chat.show(false);
+    MP.chat.on(null); MP.chat.mount(null); MP.chat.show(false); MP.guests.mount(null);
     if (arena && arena.parentNode) { arena.parentNode.removeChild(arena); }
     arena = null; box = null;
   }
@@ -118,8 +140,7 @@
     if (quiet) { return; }
     stopRound(); score();
     var me = cfg.me, op = 1 - me;
-    var line = function (i) { return dd.why[i] === "ok" ? fmt(dd.ms[i]) : WHY[dd.why[i]] || "–"; };
-    say(dd.w === me ? "Punkt für dich!" : dd.w === op ? "Punkt für " + opName() : "Kein Punkt", "Du: " + line(me) + " · " + opName() + ": " + line(op));
+    say(dd.w === me ? "Punkt für dich!" : dd.w === op ? "Punkt für " + opName() : "Kein Punkt", "Du: " + times(dd, me) + " · " + opName() + ": " + times(dd, op));
     wait = setTimeout(begin, 2200);
   }
   function finish(st) {
@@ -134,6 +155,24 @@
     arena.appendChild(e); arena.className = "od-arena od-fin";
     e.getElementsByTagName("button")[0].onclick = close;
   }
+
+  /* ---------- Zuschauen ---------- */
+  function times(dd, i) { return dd.why[i] === "ok" ? fmt(dd.ms[i]) : WHY[dd.why[i]] || "–"; }
+  function round(dd) {
+    if (dd && typeof dd.n === "number") { pts = dd.pts || pts; rounds.unshift(dd); }
+  }
+  function drawBoard() {
+    var a = esc(MP.name(0)), b = esc(MP.name(1)), h, i, r;
+    if (!board) { css(); board = d.createElement("div"); board.className = "card od-board"; o.el.parentNode.insertBefore(board, o.el.nextSibling); }
+    h = '<p class="od-bs"><span>' + a + "</span><b>" + pts[0] + " : " + pts[1] + "</b><span>" + b + "</span></p>" +
+      (rounds.length ? "" : "<p>Hier stehen gleich die Ergebnisse jeder Runde. Wer zuerst 5 Punkte hat, gewinnt.</p>") + "<ul>";
+    for (i = 0; i < rounds.length; i++) {
+      r = rounds[i];
+      h += "<li><b>Runde " + (r.n + 1) + ":</b> " + (r.w === 0 || r.w === 1 ? "Punkt für " + (r.w ? b : a) : "kein Punkt") + "<small>" + a + ": " + times(r, 0) + " · " + b + ": " + times(r, 1) + "</small></li>";
+    }
+    board.innerHTML = h + "</ul>";
+  }
+  function noBoard() { if (board) { board.parentNode.removeChild(board); board = null; } rounds = []; }
 
   /* Streifen „Gegner ist weg“ */
   var awayKey = "";
@@ -160,14 +199,20 @@
       MP.init({
         game: o.game, title: o.title, el: o.el, levels: [["x", "–"]], level: "x", onlineOnly: true, simul: true,
         start: function (c) {
+          noBoard();
+          if (c.watch) {
+            if (cfg) { close(); } cfg = null; pts = [0, 0];
+            for (var k = 0; k < (c.moves || []).length; k++) { round(c.moves[k].d); }
+            drawBoard(); return;
+          }
           if (c.mode !== "online") { if (cfg) { close(); } cfg = null; return; }
           cfg = c; pts = [0, 0]; n = 0;
           for (var i = 0; i < (c.moves || []).length; i++) { result(c.moves[i].d, true); }
           open(); score(); begin();
         },
-        move: function (dd) { if (cfg && arena) { result(dd, false); } },
+        move: function (dd) { if (MP.watching()) { round(dd); drawBoard(); } else if (cfg && arena) { result(dd, false); } },
         state: function (st) {
-          if (cfg && arena) { away(); }
+          if (cfg && arena) { away(); guests(); }
           if (cfg && st.status === "done" && arena && !arena.querySelector(".od-end")) { finish(st); }
         }
       });

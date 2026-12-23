@@ -270,7 +270,7 @@
   function newGame() {
     clearTimeout(cpuT);
     pos = startPos(); hist = [{ k: key(pos), pos: pos, m: null, san: "" }]; sel = -1; targets = []; last = null; over = null; busy = false; pending = null;
-    if (mode === "online") { my = MP.seat() === MP.first() ? "w" : "b"; }
+    if (mode === "online") { my = MP.watching() ? "" : MP.seat() === MP.first() ? "w" : "b"; }      // "" = schaut nur zu
     else if (mode === "cpu") { my = startCol; }
     else { my = "w"; }
     flip = my === "b";
@@ -298,7 +298,7 @@
   }
   function finish(res, quiet) {
     over = res;
-    if (!quiet) { setTimeout(function () { SND.end(res.w === "d" ? null : mode === "local" || res.w === my); }, 350); }
+    if (!quiet) { setTimeout(function () { SND.end(res.w === "d" || MP.watching() ? null : mode === "local" || res.w === my); }, 350); }
     if (mode === "cpu" && !quiet) {
       if (res.w === "d") { score.d++; } else if (res.w === my) { score.w++; } else { score.l++; }
       store.set("ch.score", score);
@@ -360,17 +360,19 @@
   }
 
   /* ---------- Anzeige ---------- */
+  function player(s) { return MP.name(s === "w" ? MP.first() : 1 - MP.first()); }
   function status() {
     var side = pos.s === "w" ? "Weiß" : "Schwarz", who;
     if (over) {
       if (over.w === "d") { return "Remis – " + over.why; }
       who = over.w === "w" ? "Weiß" : "Schwarz";
       if (mode === "cpu") { return over.why + " – " + (over.w === my ? "du gewinnst!" : "das Gerät gewinnt."); }
+      if (MP.watching()) { return over.why + " – " + player(over.w) + " (" + who + ") gewinnt"; }
       if (mode === "online") { return over.why + " – " + (over.w === my ? "du gewinnst!" : "der Gegner gewinnt."); }
       return over.why + " – " + who + " gewinnt!";
     }
     if (busy) { return "Das Gerät denkt …"; }
-    who = mode === "local" ? side + " ist am Zug" : pos.s === my ? "Du bist am Zug (" + side + ")" : (mode === "online" ? "Gegner" : "Gerät") + " ist am Zug";
+    who = MP.watching() ? player(pos.s) + " (" + side + ") ist am Zug" : mode === "local" ? side + " ist am Zug" : pos.s === my ? "Du bist am Zug (" + side + ")" : (mode === "online" ? "Gegner" : "Gerät") + " ist am Zug";
     return (inCheck(pos) ? "Schach! " : "") + who;
   }
   function render() {

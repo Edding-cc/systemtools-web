@@ -90,7 +90,7 @@
 
   /* ---------- Ablauf ---------- */
   /* online: ✕ gehört dem Sitz, der die erste Partie der Revanche-Folge begonnen hat – die Form bleibt bei der Revanche */
-  var myP = function () { return MP.seat() === MP.origin() ? 1 : 2; };
+  var myP = function () { return MP.watching() ? 0 : MP.seat() === MP.origin() ? 1 : 2; };   // 0 = schaut nur zu
   var seatOf = function (p) { return p === 1 ? MP.origin() : 1 - MP.origin(); };
   function name(p) {
     var sym = p === 1 ? "✕" : "○";
@@ -116,7 +116,7 @@
       over = true;
       if (mode !== "online") { if (r === 3) { score.d++; } else if (r === (mode === "cpu" ? human : 1)) { score.a++; } else { score.b++; } store.set("ut.score", score); }
       if (mode === "online") { MP.end(r === 3 ? -1 : seatOf(r)); }
-      if (!quiet) { setTimeout(function () { SND.end(r === 3 ? null : mode === "local" || r === (mode === "cpu" ? human : myP())); }, 300); }
+      if (!quiet) { setTimeout(function () { SND.end(r === 3 || MP.watching() ? null : mode === "local" || r === (mode === "cpu" ? human : myP())); }, 300); }
     }
     if (!quiet) { render(); if (isCpu()) { cpuGo(); } }
     return true;
@@ -125,9 +125,9 @@
   function msg() {
     var r = result(S);
     if (r === 3) { return "Unentschieden"; }
-    if (r) { return mode === "online" ? (r === myP() ? "Du gewinnst!" : "Gegner gewinnt.") : mode === "cpu" ? (r === human ? "Du gewinnst!" : "Das Gerät gewinnt.") : name(r) + " gewinnt!"; }
+    if (r) { return MP.watching() ? name(r) + " gewinnt" : mode === "online" ? (r === myP() ? "Du gewinnst!" : "Gegner gewinnt.") : mode === "cpu" ? (r === human ? "Du gewinnst!" : "Das Gerät gewinnt.") : name(r) + " gewinnt!"; }
     if (isCpu()) { return "Das Gerät denkt …"; }
-    if (mode === "online") { return S.turn === myP() ? "Du bist dran" + (S.next >= 0 ? " – im markierten Feld" : " – frei wählbar") : "Gegner ist dran …"; }
+    if (mode === "online" && !MP.watching()) { return S.turn === myP() ? "Du bist dran" + (S.next >= 0 ? " – im markierten Feld" : " – frei wählbar") : "Gegner ist dran …"; }
     var where = S.next >= 0 ? " – im markierten Feld" : " – frei wählbar";
     return (mode === "cpu" ? "Du bist dran" : name(S.turn) + " ist dran") + where;
   }
