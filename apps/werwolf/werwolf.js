@@ -80,7 +80,7 @@
     ".ww .card{padding:14px;margin:0 0 10px}.ww .muted{opacity:.75;font-size:14px}" +
     ".ww .pl{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:9px 10px;margin:0 0 6px;border-radius:12px;cursor:pointer;border:2px solid transparent}" +
     ".ww .pl .nm{-ms-flex:1 1 auto;flex:1 1 auto;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-    ".ww .pl .tg{font-size:12px;margin-left:6px;padding:2px 7px;border-radius:999px;white-space:nowrap}" +
+    ".ww .pl .ww-tg{font-size:12px;margin-left:6px;padding:2px 7px;border-radius:999px;white-space:nowrap}" +
     ".ww .pl.dead .nm{text-decoration:line-through;opacity:.6}.ww .pl.dis{cursor:default}" +
     ".ww .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}" +
     ".ww .phase{text-align:center;padding:16px 10px;border-radius:16px;margin:0 0 10px}.ww .phase b{display:block;font-size:22px}.ww .phase span{font-size:15px}" +
@@ -98,8 +98,8 @@
     ".ww label.ck{display:block;padding:6px 0;cursor:pointer}.ww label.ck input{margin-right:8px;width:auto}" +
     ".ww .cover{position:fixed;left:0;top:0;right:0;bottom:0;z-index:70;padding:20% 20px 0;text-align:center}";
   function colors(c) {
-    return ".ww .pl{background:" + c.sf2 + "}.ww .pl.sel{border-color:" + c.ac + "}.ww .pl .tg{background:" + c.acs + "}" +
-      ".ww .pl .tg.w{background:" + c.err + ";color:#fff}.ww .dot.on{background:" + c.ok + ";box-shadow:0 0 8px 1px " + c.ok + "}.ww .dot.off{background:" + c.mu + "}" +
+    return ".ww .pl{background:" + c.sf2 + "}.ww .pl.sel{border-color:" + c.ac + "}.ww .pl .ww-tg{background:" + c.acs + "}" +
+      ".ww .pl .ww-tg.w{background:" + c.err + ";color:#fff}.ww .dot.on{background:" + c.ok + ";box-shadow:0 0 8px 1px " + c.ok + "}.ww .dot.off{background:" + c.mu + "}" +
       ".ww .phase{background:" + c.acs + "}.ww .phase.night{background:#1b2240;color:#e8ecff}.ww .rcard{background:" + c.sf2 + "}" +
       ".ww .err{color:" + c.err + "}.ww .code{color:" + c.link + "}.ww .cover{background:" + c.bg + ";color:" + c.tx + "}" +
       ".ww input[type=text],.ww input[type=number],.ww select,.ww textarea{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}" +
@@ -277,7 +277,7 @@
     for (i = 0; i < v.members.length; i++) {
       var m = v.members[i];
       h += '<div class="pl dis"><span class="dot ' + (m.on ? "on" : "off") + '"></span><span class="nm">' + esc(m.name) + blTag(m.pid) + "</span>" +
-        (m.host ? '<span class="tg">' + (c.leader === "mensch" ? "Spielleiter" : "Gastgeber") + "</span>" : "") +
+        (m.host ? '<span class="ww-tg">' + (c.leader === "mensch" ? "Spielleiter" : "Gastgeber") + "</span>" : "") +
         (v.host && !m.host ? '<button type="button" class="btn text" data-kick="' + m.pid + '" style="min-height:32px;padding:4px 10px">entfernen</button>' : "") + dots(m.pid, m.name) + "</div>";
     }
     h += "<h3>Einstellungen</h3>";
@@ -459,9 +459,9 @@
       sel = pick && pickSel.indexOf(i) >= 0;
       cls = "pl" + (p.alive ? "" : " dead") + (pick ? "" : " dis") + (sel ? " sel" : "");
       h += '<div class="' + cls + '"' + (pick ? ' data-pick="' + i + '"' : "") + '><span class="dot ' + (p.on ? "on" : "off") + '"></span><span class="nm">' + esc(p.name) +
-        (v.me && v.me.i === i ? " (du)" : "") + blTag(p.pid) + "</span>" + (p.cap ? '<span class="tg">Hauptmann</span>' : "") + (p.wolf ? '<span class="tg w">Wolf</span>' : "") +
-        (p.lover ? '<span class="tg">♥</span>' : "") + (p.role && !pick ? '<span class="tg">' + esc(p.role) + "</span>" : "") +
-        (!pick && vt[i] ? '<span class="tg">' + vt[i].length + " Stimme" + (vt[i].length > 1 ? "n" : "") + "</span>" : "") + (pick ? "" : dots(p.pid, p.name)) + "</div>";
+        (v.me && v.me.i === i ? " (du)" : "") + blTag(p.pid) + "</span>" + (p.cap ? '<span class="ww-tg">Hauptmann</span>' : "") + (p.wolf ? '<span class="ww-tg w">Wolf</span>' : "") +
+        (p.lover ? '<span class="ww-tg">♥</span>' : "") + (p.role && !pick ? '<span class="ww-tg">' + esc(p.role) + "</span>" : "") +
+        (!pick && vt[i] ? '<span class="ww-tg">' + vt[i].length + " Stimme" + (vt[i].length > 1 ? "n" : "") + "</span>" : "") + (pick ? "" : dots(p.pid, p.name)) + "</div>";
     }
     return h || '<p class="muted">Niemand zur Auswahl.</p>';
   }
@@ -604,7 +604,7 @@
     var h = '<div class="phase"><b>' + esc(v.log.length ? v.log[v.log.length - 1].t : "Spielende") + "</b></div><h3>Rollen</h3>", i;
     for (i = 0; i < v.summary.length; i++) {
       var p = v.summary[i];
-      h += '<div class="pl dis' + (p.alive ? "" : " dead") + '"><span class="nm">' + esc(p.name) + blTag(v.players[i].pid) + '</span><span class="tg' + (v.players[i].wolf ? " w" : "") + '">' + esc(p.role) + "</span>" + (v.players[i].lover ? '<span class="tg">♥</span>' : "") + dots(v.players[i].pid, p.name) + "</div>";
+      h += '<div class="pl dis' + (p.alive ? "" : " dead") + '"><span class="nm">' + esc(p.name) + blTag(v.players[i].pid) + '</span><span class="ww-tg' + (v.players[i].wolf ? " w" : "") + '">' + esc(p.role) + "</span>" + (v.players[i].lover ? '<span class="ww-tg">♥</span>' : "") + dots(v.players[i].pid, p.name) + "</div>";
     }
     h += '<h3>Rückblick</h3><div class="log card">';
     var all = v.log.map(function (e) { return { n: e.n, t: e.t }; }).concat((v.allPriv || []).map(function (e) { return { n: e.n, t: "🔒 " + e.who + ": " + e.t }; }));
@@ -662,7 +662,7 @@
           '<button type="button" class="btn big" id="hDeal"' + (S.names.length < 3 ? " disabled" : "") + ">Rollen verteilen</button>";
       } else if (S.phase === "show") {
         h += "<p>Gib das Gerät reihum. Jeder tippt auf seinen Namen, schaut seine Rolle an und tippt auf „Verstecken“.</p>";
-        for (i = 0; i < S.p.length; i++) { h += '<div class="pl" data-hshow="' + i + '"><span class="nm">' + esc(S.p[i].name) + "</span>" + (S.seen[i] ? '<span class="tg">angesehen</span>' : "") + "</div>"; }
+        for (i = 0; i < S.p.length; i++) { h += '<div class="pl" data-hshow="' + i + '"><span class="nm">' + esc(S.p[i].name) + "</span>" + (S.seen[i] ? '<span class="ww-tg">angesehen</span>' : "") + "</div>"; }
         h += '<button type="button" class="btn big" id="hGo">Alle haben ihre Rolle – Spiel beginnen</button>';
       } else {
         var steps = nightSteps(), night = S.phase === "night";
@@ -679,8 +679,8 @@
         h += "<h3>Spieler (antippen = tot/lebendig)</h3><p class=\"muted\">„Zeigen“ öffnet nur die Rolle dieses Spielers im Vollbild – z. B. für die Seherin.</p>";
         for (i = 0; i < S.p.length; i++) {
           var p = S.p[i];
-          h += '<div class="pl' + (p.alive ? "" : " dead") + '" data-hdead="' + i + '"><span class="nm">' + esc(p.name) + '</span><span class="tg' + (p.role === "wolf" || p.role === "weiss" ? " w" : "") + '">' + esc(p.rn) + "</span>" +
-            '<span class="tg" data-hlove="' + i + '">' + (p.lover ? "♥" : "♡") + '</span><button type="button" class="btn text" data-hview="' + i + '" style="min-height:32px">Zeigen</button></div>';
+          h += '<div class="pl' + (p.alive ? "" : " dead") + '" data-hdead="' + i + '"><span class="nm">' + esc(p.name) + '</span><span class="ww-tg' + (p.role === "wolf" || p.role === "weiss" ? " w" : "") + '">' + esc(p.rn) + "</span>" +
+            '<span class="ww-tg" data-hlove="' + i + '">' + (p.lover ? "♥" : "♡") + '</span><button type="button" class="btn text" data-hview="' + i + '" style="min-height:32px">Zeigen</button></div>';
         }
         var wolves = 0, others = 0;
         for (i = 0; i < S.p.length; i++) { if (S.p[i].alive) { if (S.p[i].role === "wolf" || S.p[i].role === "weiss") { wolves++; } else { others++; } } }
