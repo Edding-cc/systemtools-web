@@ -692,7 +692,7 @@
     if (m) { home(); if (alt === m[1].toUpperCase()) { joinGo(alt, false); } else { join(m[1]); } return; }
     if (!alt) { home(); return; }
     box.innerHTML = '<p class="muted">Verbinde …</p>';
-    post(API, tok({ a: "enter", code: alt }), function (e, r, status) { if (e) { home(status === 404 || status === 403 ? "Die letzte Runde ist beendet." : e); return; } enter(r); });
+    post(API, tok({ a: "enter", code: alt }), function (e, r) { if (e) { home(e); return; } enter(r); });
   })();
   if (typeof onLeave === "function") { onLeave(stop); }
   d.addEventListener("visibilitychange", function () { if (!d.hidden && code) { poll(); } });
