@@ -11,7 +11,9 @@
 
    Spiele rufen nach einem gewerteten Ergebnis auf:
      LBC.submit("tetris", 12345, null, "Tetris", "")
-     LBC.submit("memory.8", züge, sekunden, "Memory", "16 Karten") */
+     LBC.submit("memory.8", züge, sekunden, "Memory", "16 Karten")
+   Sechster Wert (optional, Tagesaufgabe): {post: weitere Felder für den Server, text(r): Satz statt „Neuer Bestwert …“,
+     done(r): nach dem Eintragen, force: auch fragen, wenn „Nicht mehr fragen“ gewählt ist} */
 (function (w, d) {
   "use strict";
   var API = "/api/lb.php";
@@ -87,25 +89,27 @@
     return "/ranglisten/" + (game ? "#" + encodeURIComponent(game) : "");
   }
 
-  function showResult(r, game, variant) {
+  function showResult(r, game, variant, more) {
     open("<h3>" + esc(game) + (variant ? " · " + esc(variant) : "") + "</h3>" +
       '<p><span class="lb-rank">Platz ' + r.rank + "</span></p>" +
-      "<p>" + (r.improved ? "Neuer Bestwert für " + esc(r.name) + " eingetragen." : "Dein Bestwert (" + esc(r.name) + ") bleibt vorn.") + "</p>" +
+      "<p>" + (more && more.text ? esc(more.text(r)) : r.improved ? "Neuer Bestwert für " + esc(r.name) + " eingetragen." : "Dein Bestwert (" + esc(r.name) + ") bleibt vorn.") + "</p>" +
       '<div class="lb-row"><a class="btn tonal" href="' + rankLink(game) + '">Rangliste ansehen</a></div>');
     closeTimer = setTimeout(close, 9000);
   }
 
-  function send(board, value, tiebreak, game, variant, quiet) {
-    var token = ls("lb.token");
-    post({ a: "submit", token: token, board: board, value: value, tiebreak: tiebreak }, function (err, r, status) {
+  function send(board, value, tiebreak, game, variant, more) {
+    var p = { a: "submit", token: ls("lb.token"), board: board, value: value, tiebreak: tiebreak }, k;
+    if (more && more.post) { for (k in more.post) { if (Object.prototype.hasOwnProperty.call(more.post, k)) { p[k] = more.post[k]; } } }
+    post(p, function (err, r, status) {
       if (err) {
-        if (status === 401) { ls("lb.token", null); ls("lb.name", null); ask(board, value, tiebreak, game, variant); return; }
-        if (!quiet) { open("<h3>Rangliste</h3><p>Ergebnis nicht eingetragen: " + esc(err) + "</p>"); closeTimer = setTimeout(close, 6000); }
+        if (status === 401) { ls("lb.token", null); ls("lb.name", null); ask(board, value, tiebreak, game, variant, more); return; }
+        open("<h3>Rangliste</h3><p>Ergebnis nicht eingetragen: " + esc(err) + "</p>"); closeTimer = setTimeout(close, 6000);
         return;
       }
       if (r.token) { ls("lb.token", r.token); }
       ls("lb.name", r.name);
-      showResult(r, game, variant);
+      showResult(r, game, variant, more);
+      if (more && more.done) { more.done(r); }
     });
   }
 
@@ -130,7 +134,7 @@
     inp.onkeydown = function (e) { e = e || w.event; if (e.stopPropagation) { e.stopPropagation(); } if (e.keyCode === 13) { go(); } };
   }
 
-  function ask(board, value, tiebreak, game, variant) {
+  function ask(board, value, tiebreak, game, variant, more) {
     open("<h3>In die Rangliste eintragen?</h3>" +
       "<p>Wähle einen Nickname. Er gilt für alle Spiele auf diesem Gerät und kann von niemand anderem benutzt werden.</p>" +
       '<input type="text" id="lbName" maxlength="15" autocomplete="nickname" autocapitalize="off" spellcheck="false" placeholder="Nickname" aria-label="Nickname">' +
@@ -147,7 +151,7 @@
       post({ a: "register", name: n }, function (err, r, status) {
         if (err) { fail(status === 409 ? "„" + n + "“ ist schon vergeben. Bitte einen anderen wählen." : err); return; }
         ls("lb.token", r.token); ls("lb.name", r.name);
-        send(board, value, tiebreak, game, variant);
+        send(board, value, tiebreak, game, variant, more);
       });
     }
     go.onclick = submitName;
@@ -155,20 +159,20 @@
     $p("#lbNo").onclick = function () { if ($p("#lbNever").checked) { ls("lb.ask", "0"); } close(); };
     $p("#lbHave").onclick = function () {
       open("<h3>Nickname übernehmen</h3><p>Auf dem Gerät mit deinem Nickname unter Einstellungen → Rangliste „Auf weiterem Gerät nutzen“ antippen und den Code hier eingeben.</p><div id=\"lbClaim\"></div>");
-      claimForm($p("#lbClaim"), function () { send(board, value, tiebreak, game, variant); });
+      claimForm($p("#lbClaim"), function () { send(board, value, tiebreak, game, variant, more); });
       return false;
     };
   }
 
   /* Ergebnis melden. tiebreak: null, wenn die Rangliste keinen Zweitwert hat. */
-  function submit(board, value, tiebreak, game, variant) {
+  function submit(board, value, tiebreak, game, variant, more) {
     if (!enabled || !(value > 0)) { return; }
     value = Math.round(value);
     if (tiebreak != null) { tiebreak = Math.max(0, Math.round(tiebreak)); }
-    if (ls("lb.token")) { send(board, value, tiebreak, game, variant); return; }
+    if (ls("lb.token")) { send(board, value, tiebreak, game, variant, more); return; }
     post({ a: "me" }, function (err, r) {
-      if (r && r.token) { ls("lb.token", r.token); ls("lb.name", r.name); send(board, value, tiebreak, game, variant); }
-      else if (ls("lb.ask") !== "0") { ask(board, value, tiebreak, game, variant); }
+      if (r && r.token) { ls("lb.token", r.token); ls("lb.name", r.name); send(board, value, tiebreak, game, variant, more); }
+      else if (ls("lb.ask") !== "0" || (more && more.force)) { ask(board, value, tiebreak, game, variant, more); }
     });
   }
 
