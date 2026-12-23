@@ -39,6 +39,7 @@ const I = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICONS = {
   calc: I('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/>'),
   speed: I('<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>'),
+  bewegung: I('<path d="M2 12h4l2.5-7 5 14L16 12h6"/>'),
   sensors: I('<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/>'),
   devices: I('<rect x="2" y="4" width="14" height="10" rx="2"/><rect x="17" y="8" width="5" height="12" rx="1"/><path d="M6 18h6M9 14v4"/>'),
   fps: I('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'),
@@ -157,6 +158,7 @@ const TOOLS = [
   { id: "transkription", group: "Werkzeuge", dir: "tools", icon: "mic", title: "Transkription", desc: "Audio- und Videodateien in Text umwandeln, lokal auf dem Gerät" },
   { id: "speedtest", group: "Werkzeuge", dir: "tools", icon: "speed", title: "Speedtest", desc: "Internetgeschwindigkeit messen (M-Lab + Cloudflare)" },
   { id: "sensoren", group: "Werkzeuge", dir: "tools", icon: "sensors", title: "Sensoren", desc: "Bewegung, Lage, Kompass, Licht und GPS live" },
+  { id: "bewegung", group: "Werkzeuge", dir: "tools", icon: "bewegung", title: "Bewegung", desc: "Verlauf der Gerätebewegung in alle Richtungen als Graphen" },
   { id: "geraete", group: "Werkzeuge", dir: "tools", icon: "devices", title: "Verbundene Geräte", desc: "Audio, Kameras, Controller, USB, HID, Bluetooth, Seriell" },
   { id: "fps", group: "Werkzeuge", dir: "tools", icon: "fps", title: "Bildrate (FPS)", desc: "Bildrate und Bildwiederholrate messen, mit Overlay" },
   { id: "akku", group: "Werkzeuge", dir: "tools", icon: "battery", title: "Akku", desc: "Ladestand und Ladezustand" },
