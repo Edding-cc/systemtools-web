@@ -2,7 +2,7 @@
    Eigene Dateien: erst Netz, bei Fehler aus dem Cache (Updates kommen sofort an).
    Fremde Adressen (CDN, Sprachmodelle, Speedtest, IP-Abfrage) werden nicht angefasst.
    Systembenachrichtigungen von live.js („… sucht einen Gegner“): ein Tipp öffnet die Partie (data.url). */
-const CACHE = "st-app-v82";
+const CACHE = "st-app-v83";
 const PRECACHE = [
   "./",
   "einstellungen/",
@@ -258,6 +258,27 @@ self.addEventListener("fetch", e => {
       throw err;
     }
   })());
+});
+
+/* Benachrichtigungen bei geschlossener Seite (Web-Push, api/_push.php): {titel, text, url, tag}. Es muss immer eine erscheinen, sonst entzieht Safari die Erlaubnis. */
+self.addEventListener("push", e => {
+  let m = {};
+  try { m = e.data.json(); } catch (err) {}
+  const url = new URL(typeof m.url === "string" ? m.url : "./", self.registration.scope);
+  e.waitUntil(self.registration.showNotification(m.titel || "edding sytes", {
+    body: m.text || "", tag: m.tag || "push", icon: new URL("assets/icons/icon-192.png", self.registration.scope).href,
+    data: { url: url.origin === location.origin ? url.href : self.registration.scope }
+  }));
+});
+/* Der Push-Dienst hat die Zustelladresse geändert: neu anmelden und dem Server Bescheid geben. Kommt das nicht an, holt push.js es beim nächsten Besuch nach. */
+self.addEventListener("pushsubscriptionchange", e => {
+  const alt = e.oldSubscription;
+  if (!alt) return;
+  const b64 = k => btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  e.waitUntil((async () => {
+    const neu = e.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: alt.options.applicationServerKey });
+    await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ a: "wechsel", alt: alt.endpoint, endpoint: neu.endpoint, p256dh: b64(neu.getKey("p256dh")), auth: b64(neu.getKey("auth")) }) });
+  })().catch(() => {}));
 });
 
 self.addEventListener("notificationclick", e => {

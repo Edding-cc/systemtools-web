@@ -11,7 +11,8 @@
    - Sucht jemand „Gegen Zufall“, erscheint oben ein Hinweis für 8 s; ein Tipp darauf tritt genau dieser Partie bei.
      Wird die Seite gerade nicht bedient (Hintergrund-Tab, anderes Fenster vorne), kommt zusätzlich eine Systembenachrichtigung –
      nur wenn sie eingeschaltet ist (localStorage live.sys = on, Schalter in den Design-Einstellungen oder Knopf im Hinweis) und
-     der Browser sie erlaubt. Kein Web-Push: das geht nur, solange irgendeine Seite des Servers offen ist (Wunsch vom 17.12.2026).
+     der Browser sie erlaubt. Das geht nur, solange irgendeine Seite des Servers offen ist (Wunsch vom 17.12.2026).
+     Für die geschlossene Seite gibt es Web-Push, siehe unten.
      Kein Hinweis, solange man selbst in einer Runde ist (Online-Partie, Suche, Werwolf, Duell-Arena) oder die Hinweise
      abgeschaltet hat (localStorage live.notify = off; umschalten in den Design-Einstellungen oder im Hinweis selbst).
      Schon gezeigte Suchen merkt sich nur die aktuelle Seite (im Speicher), damit der Hinweis dort nicht alle 10 s neu kommt.
@@ -21,12 +22,14 @@
      dort kommt nur die Systembenachrichtigung.
    - Steht ein Neustart an (23.12.2026, api/_wartung.php), zeigt jede Seite unten einen Hinweis mit Countdown, auch in einer Runde und
      auch bei abgeschalteten Hinweisen. Schließen gilt bis zur letzten Minute.
+   - Benachrichtigungen bei geschlossener Seite (24.12.2026): Meldet da.php „push“, erscheint alles mit data-nur="push", und /assets/push.js wird
+     nachgeladen (nicht in der WP 8.1 Version und nicht in alten Browsern). Ohne „push“ sieht man davon nichts.
    - Element #sAn (ganz unten auf den Startseiten) bekommt „An seit 3 Tagen und 4 Stunden“. */
 (function (w, d) {
   "use strict";
   if (w.EddingLive) { return; }
   var API = "/api/da.php", timer = 0, hideT = 0, ban = null, shown = {}, shownTn = {}, cssDone = false, SHOW = 8000,
-    wEl = null, wEnd = 0, wT = 0, wAb = 1e9;   // wAb: ab so vielen Restsekunden zeigen (geschlossen: 60, danach nie mehr)
+    wEl = null, wEnd = 0, wT = 0, wAb = 1e9, pushSt = 0, pushLd = false;   // wAb: ab so vielen Restsekunden zeigen (geschlossen: 60, danach nie mehr)
 
   function ls(k, v) {
     try {
@@ -129,12 +132,31 @@
           we.getElementsByTagName("button")[0].onclick = watch;
         }
         if (an && r.an) { an.textContent = "An seit " + dauer(r.an); an.style.display = ""; }
+        push(r.push || 0);
         wartung(typeof r.wartung === "number" ? r.wartung : -1);
         if (r.tn && r.tn.length && enabled() && pickTn(r.tn)) { r.search = null; }
         if (want && r.search && r.search.length && enabled() && !busy()) { pick(r.search); }
       }
       timer = setTimeout(tick, hidden() ? (sysOn() ? 15000 : 60000) : 10000);
     });
+  }
+  /* n: 1 = an, 2 = aus, aber es sind noch Geräte gespeichert (nur der Datenschutz-Abschnitt bleibt), 0 = gibt es nicht */
+  function push(n) {
+    if (d.readyState === "loading") { d.addEventListener("DOMContentLoaded", function () { push(n); }, false); return; }
+    var i, l, s;
+    if (n !== pushSt && d.querySelectorAll) {
+      l = d.querySelectorAll('[data-nur="push"]');
+      for (i = 0; i < l.length; i++) { l[i].style.display = n ? "" : "none"; l[i].hidden = !n; }
+      if (n && !pushSt && w.location.hash === "#push" && d.getElementById("push")) { d.getElementById("push").scrollIntoView(); }
+    }
+    if (w.EddingPush) { if (n !== pushSt) { w.EddingPush.status(n); } }
+    else if (pushLd !== true && (n === 1 || ls("live.push")) && "serviceWorker" in w.navigator && /^https?:/.test(w.location.protocol) && !/^\/wp-web\.apps\//i.test(w.location.pathname)) {
+      pushLd = true;
+      s = d.createElement("script"); s.src = "/assets/push.js"; s.async = true;
+      s.onload = function () { if (w.EddingPush) { w.EddingPush.status(pushSt); } };
+      d.getElementsByTagName("head")[0].appendChild(s);
+    }
+    pushSt = n;
   }
   function watch() {
     var b = this;
