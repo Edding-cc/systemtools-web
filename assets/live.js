@@ -22,7 +22,7 @@
      dort kommt nur die Systembenachrichtigung.
    - Steht ein Neustart an (23.12.2026, api/_wartung.php), zeigt jede Seite unten einen Hinweis mit Countdown, auch in einer Runde und
      auch bei abgeschalteten Hinweisen. Schließen gilt bis zur letzten Minute.
-   - Benachrichtigungen bei geschlossener Seite (24.12.2026): Meldet da.php „push“, erscheint alles mit data-nur="push", und /assets/push.js wird
+   - Benachrichtigungen bei geschlossener Seite (24.12.2026): Meldet da.php „push“ (1 oder 2), erscheint alles mit data-nur="push", und /assets/push.js wird
      nachgeladen (nicht in der WP 8.1 Version und nicht in alten Browsern). Ohne „push“ sieht man davon nichts.
    - Element #sAn (ganz unten auf den Startseiten) bekommt „An seit 3 Tagen und 4 Stunden“. */
 (function (w, d) {
@@ -140,13 +140,14 @@
       timer = setTimeout(tick, hidden() ? (sysOn() ? 15000 : 60000) : 10000);
     });
   }
-  /* n: 1 = an, 2 = aus, aber es sind noch Geräte gespeichert (nur der Datenschutz-Abschnitt bleibt), 0 = gibt es nicht */
+  /* n: 1 = an, 2 = aus, aber es sind noch Geräte gespeichert (nur der Datenschutz-Abschnitt bleibt),
+     3 = aus, nur noch Nachweise früherer Einwilligungen (data-nur="nachweis" in der Datenschutzerklärung), 0 = gibt es nicht */
   function push(n) {
     if (d.readyState === "loading") { d.addEventListener("DOMContentLoaded", function () { push(n); }, false); return; }
-    var i, l, s;
+    var i, l, s, da;
     if (n !== pushSt && d.querySelectorAll) {
-      l = d.querySelectorAll('[data-nur="push"]');
-      for (i = 0; i < l.length; i++) { l[i].style.display = n ? "" : "none"; l[i].hidden = !n; }
+      l = d.querySelectorAll('[data-nur="push"],[data-nur="nachweis"]');
+      for (i = 0; i < l.length; i++) { da = l[i].getAttribute("data-nur") === "push" ? n === 1 || n === 2 : n === 3; l[i].style.display = da ? "" : "none"; l[i].hidden = !da; }
       if (n && !pushSt && w.location.hash === "#push" && d.getElementById("push")) { d.getElementById("push").scrollIntoView(); }
     }
     if (w.EddingPush) { if (n !== pushSt) { w.EddingPush.status(n); } }
