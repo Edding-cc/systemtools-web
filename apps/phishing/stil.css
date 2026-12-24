@@ -1,0 +1,63 @@
+/* edding – Phishing-Trainer. Farben kommen über UI.css aus phishing.js. Zuerst die normale Ansicht (.ph), dann der Beamer-Modus als Vollbild
+   (.ph-beam, Größen in em, die Schriftgröße setzt phishing.js nach dem Fenster). Ohne CSS-Variablen, gap und Grid, damit es auch im IE11 passt.
+   Identische Kopie in systemtools-web und WP-web.apps. */
+.ph h2{font-size:20px;margin:16px 0 8px}.ph h3{font-size:16px;margin:18px 0 8px}.ph p{margin:0 0 10px}
+.ph .muted{opacity:.85;font-size:14px}
+.ph .big{display:block;width:100%;min-height:52px;margin:0 0 10px;font-size:17px;border-radius:14px}
+.ph .wahl{display:-ms-flexbox;display:flex;margin:0 -4px 12px}
+.ph .wahl .btn{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0 4px;padding:8px 4px}
+.ph .adr,.ph-beam .adr{font-family:Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:.95em;word-wrap:break-word;overflow-wrap:anywhere}
+.ph-lauf{height:6px;border-radius:3px;overflow:hidden;background:rgba(128,128,128,.28);margin:4px 0 12px}
+.ph-lauf i{display:block;height:100%}
+.ph-weiss{border-radius:12px;padding:10px 14px;margin:0 0 10px}
+
+/* die Mail, in beiden Ansichten gleich */
+.ph-mail{border-radius:14px;overflow:hidden;margin:0 0 12px;line-height:1.5;word-wrap:break-word;overflow-wrap:break-word}
+.ph-mail .kopf{padding:12px 16px;position:relative}
+.ph-mail .betr{font-size:1.2em;font-weight:700;line-height:1.3;margin:0 0 6px}
+.ph-mail .von b{margin-right:6px}.ph-mail .zeit{float:right;margin-left:10px;opacity:.8;font-size:.9em}
+.ph-mail .text{padding:14px 16px 4px}.ph-mail .text p{margin:0 0 12px;white-space:pre-line}
+.ph-mail .anh{padding:0 16px 12px}
+.ph-mail .datei{display:inline-block;max-width:100%;box-sizing:border-box;border-radius:10px;padding:8px 12px;min-height:40px;font:inherit;color:inherit;text-align:left;cursor:pointer;word-wrap:break-word;overflow-wrap:anywhere}
+.ph-mail .lk{background:none;border:0;padding:0;margin:0;font:inherit;text-decoration:underline;cursor:pointer;text-align:left}
+.ph-mail .kn{display:inline-block;border:0;border-radius:8px;padding:10px 18px;margin:2px 0;min-height:44px;font:inherit;font-weight:600;cursor:pointer;max-width:100%}
+.ph-mail .qr{display:inline-block;border:0;background:#fff;padding:10px;border-radius:8px;cursor:pointer;line-height:0}.ph-mail .qr svg{width:8.5em;height:8.5em}
+.ph-mail .ziel{padding:8px 16px;font-size:.92em}
+.ph-mail mark{color:inherit;border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ph-mail mark.kt{display:inline-block;padding:4px;border-radius:12px;max-width:100%;box-sizing:border-box}
+.ph-nr{display:inline-block;min-width:1.5em;height:1.5em;line-height:1.5em;box-sizing:border-box;border-radius:.75em;text-align:center;font-size:.8em;font-weight:700;font-style:normal;vertical-align:baseline;white-space:nowrap}
+.ph-mail mark .ph-nr{margin-right:4px}.ph-mail mark.kt .ph-nr{margin:0 2px 0 6px}.ph-mail .fest{white-space:nowrap}
+
+.ph-ant{display:-ms-flexbox;display:flex;margin:0 -4px 10px}
+.ph-ant .btn{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;min-height:58px;margin:0 4px;font-size:18px;border-radius:16px}
+.ph-urteil{border-radius:14px;padding:12px 16px;margin:0 0 12px}.ph-urteil b{display:block;font-size:1.25em;line-height:1.3}
+.ph-urteil:focus,.ph h2:focus{outline:0}
+.ph-liste{list-style:none;margin:0 0 12px;padding:0}
+.ph-liste li{position:relative;padding:10px 14px 10px 48px;margin:0 0 8px;border-radius:12px}
+.ph-liste li>.ph-nr{position:absolute;left:14px;top:12px}
+.ph-liste li b{display:block}
+.ph-tun{border-radius:12px;padding:12px 14px;margin:0 0 14px}.ph-tun b{display:block}
+.ph-punkte{font-size:44px;font-weight:800;line-height:1.1;margin:0 0 4px}
+.ph dl{margin:0 0 14px}.ph dt{font-weight:700;margin:12px 0 2px}.ph dd{margin:0}
+.ph dt small{font-weight:400;opacity:.85}
+
+/* Beamer */
+.ph-beam{position:fixed;left:0;top:0;right:0;bottom:0;z-index:90;display:-ms-flexbox;display:flex;-ms-flex-direction:column;flex-direction:column;font-family:Sora,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.4}
+.ph-beam *{box-sizing:border-box}.ph-beam p{margin:0 0 .6em}
+.ph-beam .oben,.ph-beam .unten{-ms-flex:none;flex:none;display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:.5em 1.2em}
+.ph-beam .oben b{-ms-flex:1 1 0px;flex:1 1 0;min-width:0}
+.ph-beam .unten .info{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;opacity:.85;font-size:.85em}
+.ph-beam .mitte{-ms-flex:1 1 0px;flex:1 1 0;min-height:0;overflow:auto;padding:.4em 1.2em}
+.ph-beam .spalten{display:-ms-flexbox;display:flex;max-width:66em;margin:0 auto}
+.ph-beam .links{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin-right:1.4em}.ph-beam .rechts{-ms-flex:none;flex:none;width:24em;min-width:0}
+.ph-beam.schmal .spalten{display:block}.ph-beam.schmal .links{margin:0}.ph-beam.schmal .rechts{width:auto}
+.ph-beam .ph-weiss,.ph-beam .ph-urteil,.ph-beam .ph-tun{border-radius:.6em;padding:.6em .9em;margin:0 0 .7em}
+.ph-beam .ph-urteil b{font-size:1.7em}
+.ph-beam .ph-mail{font-size:1.08em}
+.ph-beam .ph-liste li{padding:.55em .8em .55em 2.6em;margin:0 0 .5em;border-radius:.6em}.ph-beam .ph-liste li>.ph-nr{left:.9em;top:.8em}
+.ph-beam .frage{font-size:1.7em;font-weight:700;line-height:1.25;margin:.2em 0 .4em}
+.ph-beam .kk{-ms-flex:none;flex:none;font:inherit;font-weight:600;min-height:44px;border:0;border-radius:.7em;padding:.45em 1.1em;margin:0 0 0 .5em;cursor:pointer}
+.ph-beam .kk:disabled{opacity:.5;cursor:default}
+.ph-beam .merk{max-width:66em;margin:0 auto;display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap}
+.ph-beam .merk h2{width:100%;font-size:1.8em;margin:.2em 0 .5em}.ph-beam .merk>div{width:50%;padding:0 1.2em .8em 0}.ph-beam.schmal .merk>div{width:100%}
+html.d-metro .ph .big,html.d-metro .ph-weiss,html.d-metro .ph-mail,html.d-metro .ph-mail .kn,html.d-metro .ph-mail .datei,html.d-metro .ph-mail mark,html.d-metro .ph-ant .btn,html.d-metro .ph-urteil,html.d-metro .ph-liste li,html.d-metro .ph-tun,html.d-metro .ph-beam .kk,html.d-metro .ph-beam .ph-weiss,html.d-metro .ph-beam .ph-urteil,html.d-metro .ph-beam .ph-tun,html.d-metro .ph-beam .ph-liste li{border-radius:0}
