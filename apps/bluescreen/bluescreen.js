@@ -109,7 +109,7 @@
       on("bLinkGo", function () { anmelden({ a: "claim", code: String($id("bLink").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "") }, got); });
     });
   }
-  function zurueck() { chat = []; chatId = evId = jn = neueNachrichten = 0; sig = tsig = ""; v = null; frisch = true; }
+  function zurueck() { chat = []; chatId = evId = jn = neueNachrichten = 0; sig = tsig = ""; v = null; frisch = true; voll = false; }
   function betreten(r) { zurueck(); code = r.code; key = r.key; ls("bs.game", code); box.innerHTML = '<p class="muted">Verbinde …</p>'; poll(); }
   function ueben(tro) {
     stop(); feldZu(); zurueck(); code = key = ""; uebTro = tro; ueb = UEBUNG(tro, trim(ls("lb.name")) || "Du", tro ? 5 : 6); poll();
@@ -145,7 +145,7 @@
   function stop() { clearTimeout(timer); timer = 0; laeuft = false; }
   /* Angaben zu jeder Anfrage: was schon bekannt ist, und im Spiel der eigene Standort */
   function basis(p) {
-    var o = F.S.ich; p.code = code; p.key = key; p.c = chatId; p.e = evId; p.jn = jn; p.v = v ? v.ver : -1; if (saetze) { p.q = 1; }
+    var o = F.S.ich; p.code = code; p.key = key; p.c = chatId; p.e = evId; p.jn = jn; p.v = v && !voll ? v.ver : -1; if (saetze) { p.q = 1; }
     if (feld && v && v.status === "running" && v.phase === "lauf" && v.me && v.me.duct === null) { p.x = o.x.toFixed(2); p.y = o.y.toFixed(2); p.d = o.dir; }
     return p;
   }
@@ -159,18 +159,20 @@
       laeuft = false;
       if (e && (status === 404 || status === 403)) { home(e); return; }
       if (e) { timer = setTimeout(poll, status === 429 ? 1500 : 1000); if (feld && !status) { hinweis("Keine Verbindung, ich versuche es weiter …"); } return; }
-      update(r);
+      nimm(r);
       var takt = d.hidden ? 2000 : v.status !== "running" ? 1500 : v.phase === "lauf" ? 250 : 700;
       timer = setTimeout(poll, Math.max(20, takt - (+new Date() - t0)));
     });
   }
-  function senden(p, cb) { anfrage(p, function (e, r) { if (e) { err(e); } else { update(r); } if (cb) { cb(e); } }); }
+  function senden(p, cb) { anfrage(p, function (e, r) { if (e) { err(e); } else { nimm(r); } if (cb) { cb(e); } }); }
   function act(op, p) { p = p || {}; p.a = "act"; p.op = op; senden(p); }
 
-  var frisch = true, SELTEN = ["cfg", "host", "my", "hostName", "write", "read", "blk", "p", "stand", "log", "imps", "treff", "win", "grund"];
+  /* Lässt sich eine Antwort nicht anzeigen, geht es trotzdem weiter: Die nächste Anfrage holt alles neu */
+  function nimm(r) { try { update(r); voll = false; } catch (e) { voll = true; tsig = ""; if (w.console && w.console.warn) { w.console.warn("Bluescreen: " + e.message); } } }
+  var frisch = true, voll = false, SELTEN = ["cfg", "host", "my", "hostName", "write", "read", "blk", "p", "stand", "log", "imps", "treff", "win", "grund"];
   function update(r) {
-    var i, alt = v, neu;
-    if (alt && r.now < alt.now) { return; }                    // ältere Antwort, die später kam
+    var i, alt = voll ? null : v, neu;
+    if (v && r.now < v.now) { return; }                    // ältere Antwort, die später kam
     if (alt && r.ver === alt.ver) { for (i = 0; i < SELTEN.length; i++) { if (r[SELTEN[i]] === undefined) { r[SELTEN[i]] = alt[SELTEN[i]]; } } }
     if (alt && alt.status === "done" && r.status !== "done") { chat = []; }
     if (r.chat) { for (i = 0; i < r.chat.length; i++) { if (r.chat[i].id > chatId) { chat.push(r.chat[i]); chatId = r.chat[i].id; neueNachrichten++; } } }
@@ -521,7 +523,7 @@
   function chatZeigen(bleib) {
     var el = feld.querySelectorAll(".bs-chat"), h = "", i, m, b, k, unten;
     for (i = 0; i < chat.length; i++) {
-      m = chat[i]; b = blocked(m.pid);
+      m = chat[i]; b = blocked(m.pid); if (i && m.b > chat[i - 1].b) { h += "<hr>"; }          // neue Besprechung
       if (b && !m.auf) { h += '<div><button type="button" class="bl-show" data-auf="' + i + '" aria-expanded="false">Nachricht von ' + esc(m.name) + " (blockiert) – anzeigen</button></div>"; continue; }
       h += "<div" + (m.ch === "geist" ? ' class="g"' : "") + "><b>" + esc(m.name) + (m.ch === "geist" ? " (Geist)" : "") + "</b>" + esc(m.x) + (b ? ' <button type="button" class="bl-show" data-auf="' + i + '" aria-expanded="true">zuklappen</button>' : "") + "</div>";
     }
