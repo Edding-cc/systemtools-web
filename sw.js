@@ -2,7 +2,7 @@
    Eigene Dateien: erst Netz, bei Fehler aus dem Cache (Updates kommen sofort an).
    Fremde Adressen (CDN, Sprachmodelle, Speedtest, IP-Abfrage) werden nicht angefasst.
    Systembenachrichtigungen von live.js („… sucht einen Gegner“): ein Tipp öffnet die Partie (data.url). */
-const CACHE = "st-app-v76";
+const CACHE = "st-app-v77";
 const PRECACHE = [
   "./",
   "einstellungen/",
@@ -29,6 +29,8 @@ const PRECACHE = [
   "apps/terminfinder/",
   "apps/terminfinder/terminfinder.js",
   "assets/nacl-fast.min.js",
+  "apps/listen/",
+  "apps/listen/listen.js",
   "apps/einheiten/",
   "apps/farbfolge/",
   "apps/flattervogel/",

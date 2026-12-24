@@ -72,6 +72,7 @@ input[type=tel],input[type=password],input[type=search]{background:var(--surface
 <div class="row between"><div class="seg" id="tdFilter" role="group"><button data-f="open">Offen</button><button data-f="done">Erledigt</button><button data-f="all">Alle</button></div><span class="muted" id="tdCount" style="font-size:14px"></span></div>
 <div class="card mt" id="tdList"></div>
 <button class="btn text" id="tdClear">Erledigte entfernen</button>
+<button class="btn text" id="tdShare" hidden>Als gemeinsame Liste teilen</button>
 </main>
 <script>
 (function () {
@@ -126,6 +127,14 @@ $("#tdClear").onclick = () => {
   if (!n) { toast("Nichts zu entfernen"); return; }
   if (!confirm(`${n} erledigte Aufgabe(n) entfernen?`)) return;
   items = items.filter(x => !x.d); persist(); draw();
+};
+/* Aufgaben an „Gemeinsame Listen“ übergeben (nur auf dem edding-Server); die eigene Liste bleibt unverändert */
+$("#tdShare").hidden = !(window.UI && UI.onServer);
+$("#tdShare").onclick = () => {
+  if (!items.length) { toast("Noch keine Aufgaben"); return; }
+  if (items.length > 200) toast("Nur die ersten 200 Aufgaben passen auf eine gemeinsame Liste");
+  try { sessionStorage.setItem("li.import", JSON.stringify(items.slice(0, 200).map(x => ({ v: x.p ? { t: x.t, w: 1 } : { t: x.t }, h: x.d ? 1 : 0 })))); } catch { toast("Das geht in diesem Browser nicht"); return; }
+  location.href = "../listen/#neu";
 };
 draw();
 })();
