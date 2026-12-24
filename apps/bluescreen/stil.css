@@ -78,6 +78,7 @@ html.bs-an,html.bs-an body{overflow:hidden}
 .bs-reihe{margin:4px 0 0}.bs-reihe button{margin:0 8px 8px 0}
 .bs-chat{background:#2b213b;border-radius:14px;padding:10px 12px;font-size:15px;height:210px;overflow:auto;margin:0 0 8px}
 .bs-chat div{padding:3px 0;word-wrap:break-word;overflow-wrap:anywhere}.bs-chat b{margin-right:6px}.bs-chat .g{color:#a9c6f2}
+.bs-chat hr{border:0;border-top:2px solid #6b5a85;margin:9px 0}
 .bs-sag{display:-ms-flexbox;display:flex}.bs-feld .bs-sag input[type=text]{width:auto;-ms-flex:1 1 0px;flex:1 1 0;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border:2px solid #6d6185;border-radius:12px;background:#1a1326;color:#fff;margin:0 8px 0 0}
 .bs-quick{font-size:0}.bs-feld .bs-quick button{margin:0 6px 6px 0;font-size:15px;padding:8px 12px;text-align:left}.bs-quick p{font-size:15px;margin:0 0 8px}.bs-gr{margin:0 0 2px}.bs-feld .bs-gr button{padding:8px 11px;border-radius:999px}
 .bs-bot{display:inline-block;font-size:11px;font-weight:600;line-height:1.3;padding:1px 6px;border-radius:999px;background:#5a4d73;color:#f6f1e6;vertical-align:2px}
