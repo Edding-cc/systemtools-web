@@ -112,7 +112,7 @@
       var p = players[cur], pts = sumMask(open);
       p.last = pts; p.total += pts; note = p.name + ": " + (pts ? pts + " Punkte" : "Box geschlossen!");
       turnsDone++; thrown = "";
-      if (turnsDone >= players.length) { finish(quiet); if (!quiet) { var best = Infinity, k, ws = []; for (k = 0; k < players.length; k++) { if (players[k].total < best) { best = players[k].total; } } for (k = 0; k < players.length; k++) { if (players[k].total === best) { ws.push(k); } } MP.end(ws.length === 1 ? ws[0] : -1); } return; }
+      if (turnsDone >= players.length) { finish(quiet); if (!quiet) { var best = Infinity, k, ws = []; for (k = 0; k < players.length; k++) { if (players[k].total < best) { best = players[k].total; } } for (k = 0; k < players.length; k++) { if (players[k].total === best) { ws.push(k); } } MP.end(ws.length === 1 ? ws[0] : -1, players.map(function (p) { return 1 + players.filter(function (x) { return x.total < p.total; }).length; })); } return; }
       cur = (cur + 1) % players.length; open = (1 << R.tiles) - 1; dice = null; sel = 0; phase = "roll";
     }
     if (!quiet) { render(phase === "pick" && !players[cur].bot && cur === MP.seat() ? "Klappen mit der Summe " + total() + " wählen" : phase === "stuck" ? (open ? threw() + " – passt nicht mehr" : "Box geschlossen!") : msgTurn()); act(); }

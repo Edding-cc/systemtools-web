@@ -679,6 +679,10 @@
       return;
     }
     if (st.tn) { drawTnWait(); return; }
+    if (st.kind === "abend") {                             // Spieleabend (abend.js): beide kommen von selbst hierher
+      if (view !== "abend") { view = "abend"; box.innerHTML = '<div class="card mp-card"><h3>Gleich geht es los</h3><p>Warte auf ' + esc(st.names[1 - st.me]) + " …</p></div>"; }
+      return;
+    }
     if (st.group || st.kind === "group") { drawLobby(); return; }
     if (st.me > 0) {                                      // der Gastgeber muss noch zustimmen
       if (view !== "wait1") {
@@ -794,7 +798,7 @@
           h += '<div class="mp-sub">' + (st.quit ? '<button type="button" class="btn tonal" id="mpQuit">Spiel beenden (ohne Elo-Verlust)</button>' : "") +
             (st.away > 60 ? '<button type="button" class="btn" id="mpClaim">Sieg einfordern</button>' : "") + "</div>";
         } else {
-          h += '<p class="mp-note">Wenn ' + esc(st.names[op]) + " nicht zurückkommt, kannst du " + (st.tn ? "nach einer Minute den Sieg einfordern.</p>" : "das Spiel gleich ohne Elo-Verlust beenden.</p>");
+          h += '<p class="mp-note">Wenn ' + esc(st.names[op]) + " nicht zurückkommt, kannst du " + (st.tn || st.kind === "abend" ? "nach einer Minute den Sieg einfordern.</p>" : "das Spiel gleich ohne Elo-Verlust beenden.</p>");
         }
       } else if (st.tn && st.tn.claim === "zug") {
         h += '<p class="mp-err">' + esc(st.names[op]) + ' hat seit 5 Minuten nicht gezogen.</p><div class="mp-sub"><button type="button" class="btn" id="mpClaim">Sieg einfordern</button></div>';
@@ -882,7 +886,7 @@
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
         startLocal("cpu"); needName(function () { watch(g[1] === "zusehen" ? { room: g[2] } : { code: g[2] }); });
       } else if (part && server) {
-        // aus dem Turnier: genau diese Partie
+        // aus dem Turnier oder dem Spieleabend: genau diese Partie
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
         drawPick(); o.start({ mode: "cpu", level: o.level }); ready(function () { enter(parseInt(part[1], 10)); });
       } else if (z && server && !saved) {
@@ -940,11 +944,13 @@
         if (cb) { cb(e); }
       });
     },
-    end: function (winner) {
+    /* pl (nur Runden mit mehreren): Platz je Sitz, für die Punkte am Spieleabend */
+    rang: function (folge) { var pl = [], i; for (i = 0; i < folge.length; i++) { pl[folge[i]] = i + 1; } return pl; },
+    end: function (winner, pl) {
       if (!room || ended || zs) { return; }
-      if (sending) { setTimeout(function () { w.MP.end(winner); }, 150); return; }   // erst den letzten Zug abliefern
+      if (sending) { setTimeout(function () { w.MP.end(winner, pl); }, 150); return; }   // erst den letzten Zug abliefern
       ended = true;
-      post(API, { a: "end", room: room, winner: winner }, function (e, r) { if (r) { update(r); } });
+      post(API, { a: "end", room: room, winner: winner, pl: pl ? JSON.stringify(pl) : null }, function (e, r) { if (r) { update(r); } });
     },
     online: function () { return !!room && !!st && st.status !== "waiting"; },
     resign: function () { if (!zs && room && st && st.status === "playing") { post(API, { a: "resign", room: room }, function (e, r) { if (r) { update(r); } }); } },
