@@ -175,13 +175,14 @@
     if (server) {
       h += '<p class="muted">3 bis 12 Leute, jeder am eigenen Gerät.</p><button type="button" class="btn big" id="bNew">Runde erstellen</button>' +
         '<div class="row"><input type="text" id="bCode" maxlength="6" placeholder="Code" aria-label="Code der Runde" autocomplete="off" style="max-width:160px;text-transform:uppercase;letter-spacing:.12em">' +
-        '<button type="button" class="btn tonal" id="bJoin">Beitreten</button></div>';
+        '<button type="button" class="btn tonal" id="bJoin">Beitreten</button></div><div id="bOffen"></div>';
     } else { h += '<p class="muted">Mit eigenem Gerät je Mitspieler geht es nur auf dem edding-Server (edding.sytes.net).</p>'; }
     h += '<p class="err" id="bErr">' + esc(msg || "") + '</p><button type="button" class="btn tonal big" id="bLocal">Auf einem Gerät spielen</button><p class="muted">Zum Herumreichen, geht auch ohne Internet.</p>';
     box.innerHTML = h; held($id("mHeld"));
     on("bNew", function () { needName(function () { anmelden({ a: "create" }, function (e, r) { if (e) { home(e); return; } betreten(r); }); }); });
     on("bJoin", function () { join($id("bCode").value); });
     enterKey("bCode", function () { join($id("bCode").value); });
+    if (w.OFFEN) { w.OFFEN.liste($id("bOffen"), "montagsmaler", offenJoin); }
     on("bLocal", function () { stop(); GERAET.auf(); });
   }
   /* Titelbild: mit den eigenen Stiften gemalt */
@@ -206,8 +207,9 @@
     if (c.length !== 6) { if (!$id("bErr")) { home(); } err("Der Code hat 6 Zeichen."); return; }
     needName(function () { joinGo(c, false); });
   }
-  function joinGo(c, ok) {
-    anmelden({ a: "join", code: c, ok: ok ? 1 : null }, function (e, r, status, x) {
+  function offenJoin(id) { needName(function () { joinGo(null, false, id); }); }   // aus „Offene Runden“ (offen.js)
+  function joinGo(c, ok, offen) {
+    anmelden({ a: "join", code: c, offen: offen, ok: ok ? 1 : null }, function (e, r, status, x) {
       if (x && x.blocked && w.BL) { w.BL.join(x.blocked, function (y) { if (y) { joinGo(c, true); } else { home(); } }); return; }
       if (e) { home(e); return; }
       betreten(r);
@@ -336,7 +338,7 @@
   }
   function tippt() { var a = d.activeElement; return a && box.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== "checkbox"; }
   function lobby(ganz) {
-    var s = JSON.stringify([v.cfg, v.m, v.host, v.blk]);
+    var s = JSON.stringify([v.cfg, v.m, v.host, v.blk, v.offen, v.fremd]);
     if (!ganz && (s === sig || tippt() || cfgTimer)) { return; }
     sig = s; neuZeichnen(lobbyBauen);
   }
@@ -347,9 +349,10 @@
     h += "<h3>Mitspieler (" + n + " von 12)</h3>";
     for (i = 0; i < n; i++) {
       x = v.m[i];
-      h += '<div class="pl"><span class="nm">' + esc(x.name) + blTag(x.pid) + "</span>" + (x.on ? "" : '<span class="mm-tg">nicht da</span>') + (x.host ? '<span class="mm-tg">Gastgeber</span>' : "") +
+      h += '<div class="pl"><span class="nm">' + esc(x.name) + blTag(x.pid) + (w.OFFEN ? w.OFFEN.tag(v, x.pid) : "") + "</span>" + (x.on ? "" : '<span class="mm-tg">nicht da</span>') + (x.host ? '<span class="mm-tg">Gastgeber</span>' : "") +
         (v.host && !x.host ? '<button type="button" class="btn text" data-kick="' + x.pid + '" style="min-height:32px;padding:4px 10px">entfernen</button>' : "") + dots(x.pid, x.name) + "</div>";
     }
+    if (w.OFFEN) { h += w.OFFEN.schalter(v, v.host, c.mode); }
     h += "<h3>Einstellungen</h3>";
     if (!v.host) {
       h += '<div class="card"><p><b>' + (c.mode === "online" ? "Online, geraten wird im Chat" : "Am Tisch, geraten wird laut") + "</b></p><p>" + c.rounds + (c.rounds === 1 ? " Durchgang" : " Durchgänge") + " · " + c.time + " Sekunden je Bild · Hilfe " + (c.hint ? "an" : "aus") +
@@ -363,6 +366,7 @@
       try { var qr = w.qrcode(0, "M"), el = $id("bQr"); qr.addData(joinUrl()); qr.make(); if (el) { el.innerHTML = '<img class="qr" alt="QR-Code zum Beitreten" src="' + qr.createDataURL(4, 2) + '">'; } } catch (e) {}
     });
     on("bCopy", function () { var u = joinUrl(); if (w.navigator.clipboard) { w.navigator.clipboard.writeText(u).then(function () { toastMsg("Link kopiert"); }, function () { w.prompt("Link:", u); }); } else { w.prompt("Link:", u); } });
+    if (w.OFFEN) { w.OFFEN.bind(box, function (an) { senden({ a: "offen", an: an }); }); }
     on("bLeave", function () { if (w.confirm("Runde verlassen?")) { verlassen(); } });
     box.onclick = function (e) {
       var kb = mitAttr(e, "data-kick", box), bl = mitAttr(e, "data-bl", box);
@@ -520,8 +524,10 @@
   if (q && server) {
     if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
     join(q[1]);
-  } else if (saved && server && ls("lb.token")) {
+  } else if (!w.OFFEN || !w.OFFEN.start("montagsmaler", offenJoin, normal)) { normal(); }
+  function normal(msg) {
+    if (!saved || !server || !ls("lb.token")) { home(msg); return; }
     box.innerHTML = '<p class="muted">Verbinde …</p>'; anmelden({ a: "enter", code: saved }, function (e, r) { if (e) { home(); } else { betreten(r); } });
-  } else { home(); }
+  }
   if (typeof onLeave === "function") { onLeave(stop); }
 })(window, document);

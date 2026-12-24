@@ -137,7 +137,7 @@
     ".mp-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}" +
     ".mp-res{font-size:20px;font-weight:700;margin:0 0 4px}.mp-err{font-size:14px;margin:2px 0}.mp-err:empty{display:none}" +
     ".mp-opt>span{display:block;font-size:13px;opacity:.75;margin:6px 0 4px}.mp-list{list-style:none;margin:8px 0;padding:0}.mp-list li{padding:6px 10px;margin:0 0 4px;border-radius:10px;border:1px solid rgba(128,128,128,.25)}" +
-    ".mp-list li.mp-free{opacity:.55;font-style:italic}.mp-plist li.on{font-weight:700;border-color:currentColor}" +
+    ".mp-list .mp-kick{min-height:32px;padding:2px 8px;margin:-4px 0}.mp-list li.mp-free{opacity:.55;font-style:italic}.mp-plist li.on{font-weight:700;border-color:currentColor}" +
     ".mp-chat{margin:0 0 10px;border:1px solid rgba(128,128,128,.3);border-radius:12px;text-align:left}" +
     ".mp-ctog{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;width:100%;min-height:44px;padding:6px 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}" +
     ".mp-cst{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0 8px;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
@@ -199,7 +199,7 @@
       for (var i = 0; i < o.levels.length; i++) { h += '<button type="button" class="btn' + (o.level === o.levels[i][0] && o.active === "cpu" ? " mp-on" : " tonal") + '" data-l="' + o.levels[i][0] + '">' + esc(o.levels[i][1]) + "</button>"; }
       h += "</div>";
     } else if (tab === "random") {
-      h += '<p class="mp-note">Ein zufälliger Gegner, der gerade auch sucht. Gewertet mit Elo-Punkten.</p><div class="mp-sub"><button type="button" class="btn" id="mpSearch">Gegner suchen</button></div>';
+      h += '<p class="mp-note">Ein zufälliger Gegner, der gerade auch sucht. Gewertet mit Elo-Punkten.</p><div class="mp-sub"><button type="button" class="btn" id="mpSearch">Gegner suchen</button></div>' + (o.group && w.OFFEN ? '<div id="mpOffen"></div>' : "");
     } else {
       if (o.group) {
         var fill = ls("mp." + o.game + ".fill") || "cpu", hum = +(ls("mp." + o.game + ".local") || 2), k;
@@ -234,6 +234,7 @@
       q("#mpFill").onclick = function (e) { var b = e.target || e.srcElement, v = b && b.getAttribute && b.getAttribute("data-f"); if (v) { ls("mp." + o.game + ".fill", v); if (o.active === "local") { startLocal("local"); } else { drawPick(); } } };
     }
     on("#mpSearch", function () { ready(function () { search(); }); });
+    if (q("#mpOffen")) { w.OFFEN.liste(q("#mpOffen"), o.game, offenJoin); }
     on("#mpCreate", function () { ready(create); });
     on("#mpJoinShow", function () { q("#mpJoin").style.display = ""; q("#mpCode").focus(); });
     on("#mpJoinGo", function () { needName(function () { join(q("#mpCode").value); }); });
@@ -557,6 +558,8 @@
     if (o.group) { p.seats = o.group; p.fill = groupOpts().fill; }
     post(API, p, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); });
   }
+  /* aus „Offene Runden“ (offen.js), nur Runden für 3 bis 4 */
+  function offenJoin(id) { ready(function () { post(API, { a: "join", offen: id }, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); }); }); }
   function join(code, ok, asked) {
     code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length !== 6) { err("Der Code hat 6 Zeichen."); return; }
@@ -753,13 +756,14 @@
   function drawLobby() {
     var url = joinUrl(st.code), host = st.me === 0, n = 0, i, bd, list = "";
     for (i = 0; i < st.seats; i++) {
-      if (st.names[i]) { n++; bd = dots(i); list += "<li" + (bd ? ' class="mp-has"' : "") + ">" + esc(st.names[i]) + (i === 0 ? " (Gastgeber)" : "") + (i === st.me ? " – du" : "") + blTag(i) + bd + "</li>"; }
+      if (st.names[i]) { n++; bd = dots(i); list += "<li" + (bd ? ' class="mp-has"' : "") + ">" + esc(st.names[i]) + (i === 0 ? " (Gastgeber)" : "") + (i === st.me ? " – du" : "") + blTag(i) + (w.OFFEN ? w.OFFEN.tag(st, st.pids[i]) : "") +
+        (host && i ? ' <button type="button" class="btn text mp-kick" data-kick="' + st.pids[i] + '">entfernen</button>' : "") + bd + "</li>"; }
       else { list += '<li class="mp-free">frei' + (st.fill === "cpu" ? " – sonst spielt der Computer" : "") + "</li>"; }
     }
     if (view !== "lobby") {
       view = "lobby";
       box.innerHTML = '<div class="card mp-card"><h3>Runde mit Code</h3><p>Freunde wählen „Gegen Freund → Code eingeben“, scannen den QR-Code oder geben den Code auf der Startseite ein:</p>' +
-        '<div class="mp-code">' + esc(st.code) + '</div><span id="mpQr"></span><ul class="mp-list" id="mpList"></ul><p class="mp-note" id="mpLobbyNote"></p>' +
+        '<div class="mp-code">' + esc(st.code) + '</div><span id="mpQr"></span><ul class="mp-list" id="mpList"></ul><p class="mp-note" id="mpLobbyNote"></p><div id="mpLobbyOffen"></div>' +
         '<div class="mp-sub">' + (host ? '<button type="button" class="btn" id="mpGo">Starten</button>' : "") +
         '<button type="button" class="btn tonal" id="mpCopy">Link kopieren</button><button type="button" class="btn text" id="mpCancel">' + (host ? "Abbrechen" : "Verlassen") + "</button></div>" +
         '<p class="mp-err" id="mpErr"></p></div>';
@@ -768,10 +772,16 @@
       on("#mpCopy", function () { copyLink(this, url); });
       drawQr(url);
     }
-    setHtml(q("#mpList"), list); q("#mpList").onclick = blClick;
+    setHtml(q("#mpList"), list);
+    q("#mpList").onclick = function (e) {
+      var t = (e || w.event).target || (e || w.event).srcElement, k = t.getAttribute && t.getAttribute("data-kick");
+      if (k) { t.disabled = true; lobbySend({ a: "kick", who: k }); } else { blClick(e); }
+    };
+    if (w.OFFEN) { setHtml(q("#mpLobbyOffen"), w.OFFEN.schalter(st, host, "")); w.OFFEN.bind(q("#mpLobbyOffen"), function (an) { q("#mpLobbyOffen")._h = null; lobbySend({ a: "offen", an: an }); }); }
     q("#mpLobbyNote").innerHTML = host ? (n < 2 ? "Warte auf Mitspieler …" : n + " Spieler sind da. Du kannst starten" + (st.fill === "cpu" && n < st.seats ? " – freie Plätze spielt der Computer." : ".")) : "Warte, bis " + esc(st.names[0]) + " die Runde startet …";
     if (q("#mpGo")) { q("#mpGo").disabled = n < 2; }
   }
+  function lobbySend(p) { var my = room; p.room = room; post(API, p, function (e, r) { if (room !== my) { return; } if (e) { err(e); q("#mpList")._h = null; return; } err(""); update(r); }); }
   function cancel() {
     if (room) { post(API, { a: "cancel", room: room }, function () {}); }
     leave(); drawPick();
@@ -917,6 +927,9 @@
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
         tab = "random"; drawPick(); startLocal("cpu");
         ready(function () { var id = parseInt(z[1], 10); if (zu) { nochOffen(id, function (ja) { if (ja) { search(id); } else { drawVorbei(); } }); } else { search(id); } });
+      } else if (server && !saved && o.group && w.OFFEN && /[?&]offen=/.test(w.location.search)) {
+        tab = "random"; drawPick(); startLocal("cpu");         // aus dem Hinweis „… sucht Mitspieler“
+        w.OFFEN.start(o.game, offenJoin, function (msg) { drawPick(msg); });
       } else if (m && server) {
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
         tab = "friend"; drawPick(); startLocal("cpu"); needName(function () { join(m[1]); });

@@ -316,7 +316,7 @@
         h += '<div class="ui-switch ui-live" style="margin-top:4px" role="group" aria-label="Hinweise auf Spielersuche">' +
           '<button type="button" data-n="on" aria-pressed="' + !off + '">Hinweise an</button>' +
           '<button type="button" data-n="off" aria-pressed="' + off + '">Hinweise aus</button></div>' +
-          '<p class="ui-note">Hinweis oben auf der Seite, wenn jemand bei einem Online-Spiel „Gegen Zufall“ einen Gegner sucht. Kommt nicht, solange du selbst in einer Runde bist.</p>';
+          '<p class="ui-note">Hinweis oben auf der Seite, wenn jemand bei einem Online-Spiel „Gegen Zufall“ einen Gegner sucht oder Fremde in seiner Runde mitspielen lässt. Kommt nicht, solange du selbst in einer Runde bist.</p>';
         /* Systembenachrichtigung (live.js): nur wenn Hinweise an sind und der Browser es kann */
         var L = w.EddingLive, sy = L && L.sys ? L.sys() : "na";
         if (!off && sy !== "na") {

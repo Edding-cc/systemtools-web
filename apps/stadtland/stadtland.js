@@ -126,7 +126,7 @@
     if (server) {
       h += '<button type="button" class="btn big" id="iNew">Runde erstellen</button>' +
         '<div class="row"><input type="text" class="grow" id="iCode" maxlength="6" placeholder="Code" aria-label="Code der Runde" autocomplete="off" style="max-width:160px;margin:0 3px 6px;text-transform:uppercase;letter-spacing:.12em">' +
-        '<button type="button" class="btn tonal" id="iJoin">Beitreten</button></div>';
+        '<button type="button" class="btn tonal" id="iJoin">Beitreten</button></div><div id="iOffen"></div>';
     } else {
       h += '<p class="muted">Mit mehreren Geräten geht es nur auf dem edding-Server (edding.sytes.net).</p>';
     }
@@ -135,6 +135,7 @@
     on("#iNew", function () { needName(function () { var c = lsJson("sl.cfg"); post(API, tok({ a: "create", cfg: c ? JSON.stringify(c) : null }), function (e, r) { if (e) { home(e); return; } enter(r); }); }); });
     on("#iJoin", function () { join(q("#iCode").value); });
     enterKey("#iCode", function () { join(q("#iCode").value); });
+    if (w.OFFEN) { w.OFFEN.liste(q("#iOffen"), "stadtland", offenJoin); }
     on("#iPapier", function () { Papier.open(); });
   }
   function err(m) { var e = q("#iErr") || q(".err"); if (e) { e.innerHTML = esc(m); } else if (m) { toastMsg(m); } }
@@ -143,8 +144,9 @@
     if (c.length !== 6) { err("Der Code hat 6 Zeichen."); return; }
     needName(function () { joinGo(c, false); });
   }
-  function joinGo(c, ok) {
-    post(API, tok({ a: "join", code: c, ok: ok ? 1 : null }), function (e, r, status, x) {
+  function offenJoin(id) { needName(function () { joinGo(null, false, id); }); }   // aus „Offene Runden“ (offen.js)
+  function joinGo(c, ok, offen) {
+    post(API, tok({ a: "join", code: c, offen: offen, ok: ok ? 1 : null }), function (e, r, status, x) {
       if (x && x.blocked && w.BL) { w.BL.join(x.blocked, function (y) { if (y) { joinGo(c, true); } else { home(); } }); return; }
       if (e) { home(e); return; }
       enter(r);
@@ -392,9 +394,10 @@
       '<div class="code">' + esc(v.code) + '</div><span id="iQr"></span><button type="button" class="btn tonal" id="iCopy" style="margin-top:8px">Link kopieren</button></div><h3>Mitspieler (' + n + ")</h3>";
     for (i = 0; i < n; i++) {
       m = v.members[i];
-      h += '<div class="pl"><span class="dot ' + (m.on ? "on" : "off") + '"></span><span class="nm">' + esc(m.name) + blTag(m.pid) + "</span>" + (m.host ? '<span class="sl-tg">Gastgeber</span>' : "") +
+      h += '<div class="pl"><span class="dot ' + (m.on ? "on" : "off") + '"></span><span class="nm">' + esc(m.name) + blTag(m.pid) + (w.OFFEN ? w.OFFEN.tag(v, m.pid) : "") + "</span>" + (m.host ? '<span class="sl-tg">Gastgeber</span>' : "") +
         (v.host && !m.host ? '<button type="button" class="btn text mini" data-kick="' + m.pid + '">entfernen</button>' : "") + dots(m.pid, m.name) + "</div>";
     }
+    if (w.OFFEN) { h += w.OFFEN.schalter(v, v.host, c.mode); }
     h += "<h3>Einstellungen</h3>";
     if (!v.host) { h += '<div class="card">' + cfgSummary(c) + '<p class="muted" style="margin:0">Der Gastgeber (' + esc(v.hostName) + ") stellt ein und startet.</p></div>"; }
     else { h += cfgHtml(c, false) + '<button type="button" class="btn big" id="iStart"' + (n < 2 ? " disabled" : "") + ">Spiel starten</button>" + (n < 2 ? '<p class="muted">Es braucht mindestens 2 Mitspieler.</p>' : ""); }
@@ -403,6 +406,7 @@
       try { var qr = w.qrcode(0, "M"); qr.addData(joinUrl()); qr.make(); var el = q("#iQr"); if (el) { el.innerHTML = '<img class="qr" alt="QR-Code zum Beitreten" src="' + qr.createDataURL(4, 2) + '">'; } } catch (e) {}
     });
     on("#iCopy", function () { var u = joinUrl(); if (w.navigator.clipboard) { w.navigator.clipboard.writeText(u).then(function () { toastMsg("Link kopiert"); }, function () { w.prompt("Link:", u); }); } else { w.prompt("Link:", u); } });
+    if (w.OFFEN) { w.OFFEN.bind(box, function (an) { send({ a: "offen", an: an }); }); }
     on("#iLeave", function () { if (w.confirm("Runde verlassen?")) { leave(); } });
     box.onclick = function (e) {
       var kb = closestAttr(e, "data-kick"), bl = closestAttr(e, "data-bl");
@@ -690,9 +694,12 @@
     if (m && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
     if (!server) { home(); return; }
     if (m) { home(); if (alt === m[1].toUpperCase()) { joinGo(alt, false); } else { join(m[1]); } return; }
-    if (!alt) { home(); return; }
-    box.innerHTML = '<p class="muted">Verbinde …</p>';
-    post(API, tok({ a: "enter", code: alt }), function (e, r) { if (e) { home(e); return; } enter(r); });
+    function normal(msg) {
+      if (!alt) { home(msg); return; }
+      box.innerHTML = '<p class="muted">Verbinde …</p>';
+      post(API, tok({ a: "enter", code: alt }), function (e, r) { if (e) { home(e); return; } enter(r); });
+    }
+    if (!w.OFFEN || !w.OFFEN.start("stadtland", offenJoin, normal)) { normal(); }
   })();
   if (typeof onLeave === "function") { onLeave(stop); }
   d.addEventListener("visibilitychange", function () { if (!d.hidden && code) { poll(); } });
