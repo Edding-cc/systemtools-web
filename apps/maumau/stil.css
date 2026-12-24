@@ -1,0 +1,78 @@
+/* edding – Mau-Mau. Ohne CSS-Variablen, clamp, gap und Grid, damit es auch im IE11 passt. Farben des Designs setzt maumau.js.
+   Identische Kopie in systemtools-web und WP-web.apps. */
+.mau h2{font-size:19px;margin:16px 0 8px}.mau h3{font-size:16px;margin:12px 0 6px}.mau p{margin:0 0 8px}
+.mau .row{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-align:center;align-items:center;margin:0 -3px}
+.mau .row>*{margin:0 3px 6px}.mau .grow{-ms-flex:1 1 auto;flex:1 1 auto}.mau .btn{min-height:44px}
+.mau .big{display:block;width:100%;min-height:52px;margin:0 0 8px;font-size:17px;border-radius:14px}
+.mau .card{padding:14px;margin:0 0 10px}.mau .muted{opacity:.8;font-size:14px}
+.mau .pl{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:9px 10px;margin:0 0 6px;border-radius:12px}
+.mau .pl .nm{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.mau-tg{display:inline-block;-ms-flex:none;flex:none;font-size:13px;margin-left:6px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.mau .dot{display:inline-block;-ms-flex:none;flex:none;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.mau .pl .bl-dots{-ms-flex:none;flex:none;margin:-6px -4px -6px 4px}
+.mau input[type=text],.mau select{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 10px;font:inherit;font-size:16px}
+.mau .nums>label{-ms-flex:1 1 140px;flex:1 1 140px;font-size:14px}
+.mau label.ck{display:block;padding:7px 0 7px 26px;text-indent:-26px;cursor:pointer}.mau .ck input{width:18px;height:18px;margin:0 8px 0 0;padding:0;vertical-align:-3px}
+.mau .qr{display:block;width:160px;height:160px;background:#fff;padding:6px;border-radius:8px;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}
+.mau .code{font-size:32px;font-weight:800;letter-spacing:.14em}.mau .err{min-height:18px;font-size:14px}.mau .err:empty{display:none}
+.mau .faecher{position:relative;height:122px;margin:6px 0 10px}.mau .faecher span{position:absolute;left:50%;top:6px;width:72px;margin-left:-36px;-ms-transform-origin:50% 160%;transform-origin:50% 160%}
+.mau ul{margin:0 0 8px;padding-left:20px}.mau li{margin:0 0 4px}
+
+/* Karten */
+.kt-b{display:block;width:100%;height:100%;overflow:visible}.kt-z{width:1em;height:1em;vertical-align:-.14em}
+
+/* Spieltisch */
+.mau .tisch{position:relative;padding:10px 8px 12px;border-radius:18px;background:#1b5e43;background-image:radial-gradient(ellipse at 50% 42%,#27795a 0,#1b5e43 55%,#14493a 100%);color:#f4f7f2;margin:0 0 10px;-webkit-user-select:none;-ms-user-select:none;user-select:none}
+.mau .kopf{display:-ms-flexbox;display:flex;-ms-flex-pack:justify;justify-content:space-between;font-size:14px;padding:0 6px 6px;color:#d5e6db}
+.mau .gegner{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-pack:center;justify-content:center}
+.mau .sp{position:relative;-ms-flex:0 1 104px;flex:0 1 104px;min-width:0;box-sizing:border-box;margin:0 3px 8px;padding:5px 6px 6px;border-radius:12px;border:2px solid transparent;background:#154a36;text-align:center}
+.mau .sp.dran{border-color:#ffd45e;background:#0f3b2b}.mau .sp.weg{opacity:.65}
+.mau .sp .nm{font-size:14px;font-weight:600;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mau .sp .rk{position:relative;height:34px;margin:2px auto 3px}.mau .sp .rk span{position:absolute;top:0;width:22px;height:33px}
+.mau .sp small{display:block;font-size:12px;white-space:nowrap;line-height:16px;color:#d5e6db}
+.mau .sp .rf{position:absolute;right:-4px;top:34px;padding:1px 7px;border-radius:999px;background:#ffd45e;color:#2b2200;font-size:13px;font-weight:700}
+.mau .mitte{display:-ms-flexbox;display:flex;-ms-flex-pack:center;justify-content:center;-ms-flex-align:center;align-items:center;margin:4px 0 8px}
+.mau .haufen{position:relative;-ms-flex:none;flex:none;margin:6px 12px;padding:0;border:0;background:none;font:inherit;color:inherit}
+.mau .haufen .kt-b{position:absolute;left:0;top:0}
+.mau button.haufen{cursor:pointer;border-radius:8px}.mau button.haufen:disabled{cursor:default}
+.mau .haufen.an{box-shadow:0 0 0 3px #ffd45e}
+.mau .haufen .leer{position:absolute;left:0;top:0;right:0;bottom:0;border:2px dashed #8fb8a3;border-radius:8px}
+.mau .haufen .zahl{position:absolute;left:50%;bottom:-9px;width:60px;margin-left:-30px;text-align:center;font-size:12px;line-height:18px}.mau .haufen .zahl i{display:inline-block;font-style:normal;padding:0 8px;border-radius:9px;background:#0f3b2b}
+.mau .haufen .straf{position:absolute;right:-12px;top:-12px;min-width:36px;height:32px;line-height:32px;text-align:center;border-radius:16px;background:#d9363e;color:#fff;font-size:17px;font-weight:700}
+.mau .abl{position:absolute;left:0;top:0;width:100%;height:100%}.mau .abl>span{display:block;width:100%;height:100%}
+.mau .wunsch{-ms-flex:none;flex:none;width:66px;margin-left:8px;text-align:center;font-size:13px;line-height:17px}.mau .wunsch b{display:block;width:48px;height:48px;line-height:48px;margin:0 auto 3px;border-radius:50%;background:#fffdf8;font-size:32px}
+.mau .log{min-height:42px;text-align:center;font-size:15px;line-height:21px}.mau .log div{overflow:hidden;text-overflow:ellipsis}.mau .log .alt{color:#b9d3c5}
+.mau .ich{text-align:center;font-size:16px;font-weight:700;line-height:30px;min-height:30px;margin:6px 0 8px}.mau .ich span{display:inline-block;padding:0 14px;border-radius:15px;background:#0f3b2b;font-weight:600}.mau .ich .dran{background:#ffd45e;color:#2b2200;font-weight:700}.mau .ich .eng{background:#d9363e;color:#fff}
+.mau .hand{position:relative;margin:0 auto}
+.mau .kt{position:absolute;display:block;padding:0;margin:0;border:0;background:none;cursor:pointer;-ms-touch-action:manipulation;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mau .kt i{display:block;font-style:normal;width:100%;height:100%;border-radius:9%/6%;-webkit-transition:-webkit-transform .15s;transition:transform .15s}
+.mau .kt.geht i{-ms-transform:translateY(-9px);transform:translateY(-9px);box-shadow:0 0 0 2px #ffd45e}.mau .kt.nicht i{-webkit-filter:brightness(.72);filter:brightness(.72)}
+.mau .kt:focus{outline:0}.mau .kt:focus-visible i{box-shadow:0 0 0 4px #7cc4ff}
+.mau .kt.zuck{-webkit-animation:mauzuck .3s;animation:mauzuck .3s}@-webkit-keyframes mauzuck{25%{-webkit-transform:translateX(-5px)}75%{-webkit-transform:translateX(5px)}}@keyframes mauzuck{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mau .tasten{display:-ms-flexbox;display:flex;margin:10px -3px 0}
+.mau .tasten button{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;min-height:50px;margin:0 3px;padding:4px 6px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:700;line-height:20px;background:#f4f7f2;color:#143d2d;cursor:pointer;-ms-touch-action:manipulation;touch-action:manipulation}
+.mau .tasten button.mu{background:#ffd45e;color:#2b2200}.mau .tasten button:disabled{opacity:.4;cursor:default}.mau .tasten button:focus{outline:0}.mau .tasten button:focus-visible{outline:3px solid #7cc4ff}
+.mau .farbwahl{margin:8px 0 0;padding:10px;border-radius:14px;background:#0f3b2b;text-align:center}.mau .farbwahl p{margin:0 0 8px;font-weight:600}
+.mau .farbwahl button{width:22%;max-width:96px;min-height:76px;margin:0 1%;padding:6px 2px;border:0;border-radius:12px;background:#fffdf8;color:#20242c;font:inherit;font-size:14px;cursor:pointer}.mau .farbwahl button b{display:block;font-size:34px;line-height:40px}
+.mau .farbwahl .ab{display:block;width:auto;max-width:none;min-height:40px;margin:8px auto 0;padding:4px 14px;background:none;color:#f4f7f2;text-decoration:underline}
+.mau-flug{position:fixed;z-index:80;pointer-events:none}
+
+/* Zwischenstand */
+.mau .phase{padding:16px 10px;border-radius:16px;margin:0 0 10px;text-align:center}.mau .phase b{display:block;font-size:21px}.mau .phase span{font-size:15px}
+.mau .rest{height:46px;margin:-2px 0 10px 10px;white-space:nowrap;overflow:hidden}.mau .rest span{display:inline-block;width:30px;height:45px;margin-right:-8px}.mau .rest.viel span{margin-right:-16px}
+
+/* Chat, wie in assets/mehrspieler.js */
+.mau .ch{margin:0 0 10px;border:1px solid rgba(128,128,128,.3);border-radius:12px}
+.mau .ch-t{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;width:100%;min-height:44px;padding:6px 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.mau .ch-s{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0 8px;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mau .ch-n{font-style:normal;font-size:13px;font-weight:700;min-width:20px;line-height:20px;padding:0 6px;margin-left:8px;border-radius:10px;text-align:center;box-sizing:border-box}
+.mau .ch-k{padding:0 12px 6px}.mau .ch-k>p{font-size:14px}.mau .ch-l{height:150px;overflow:auto;-webkit-overflow-scrolling:touch;font-size:15px;line-height:1.35;margin:0 0 8px;padding:6px 8px;border-radius:8px;background:rgba(128,128,128,.12)}
+.mau .ch-l div{padding:3px 0;word-wrap:break-word;overflow-wrap:break-word}.mau .ch-l b{margin-right:6px}.mau .ch-l small{display:block;font-size:12px;opacity:.75}.mau .ch-l .bl-dots{height:24px;width:32px;line-height:20px;margin-right:4px}
+.mau .ch-r{display:-ms-flexbox;display:flex;margin:0 0 8px}.mau .ch-r input{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;width:auto;margin:0 6px 0 0}
+
+@media(max-width:374px){.mau .sp{-ms-flex-preferred-size:86px;flex-basis:86px;margin:0 2px 8px;padding:5px 3px 6px}}
+@media(min-width:600px){.mau .sp{-ms-flex-preferred-size:128px;flex-basis:128px}.mau .log{min-height:63px}.mau .tisch{padding:14px 16px 18px}.mau .tasten{max-width:520px;margin-left:auto;margin-right:auto}}
+html.d-metro .mau .tisch{background-image:none}
+html.d-metro .mau .tisch,html.d-metro .mau .sp,html.d-metro .mau .pl,html.d-metro .mau-tg,html.d-metro .mau .btn,html.d-metro .mau input,html.d-metro .mau select,html.d-metro .mau .phase,html.d-metro .mau .ch,html.d-metro .mau .tasten button,html.d-metro .mau .farbwahl,html.d-metro .mau .farbwahl button,html.d-metro .mau .ich span,html.d-metro .mau .sp .rf{border-radius:0}
+@media(prefers-reduced-motion:reduce){.mau .kt i{transition:none}.mau .kt.zuck{animation:none}}
+@media all and (-ms-high-contrast:none),(-ms-high-contrast:active){.mau .kt.nicht i{opacity:.55}}
