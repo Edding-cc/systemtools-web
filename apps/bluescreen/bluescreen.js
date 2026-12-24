@@ -3,6 +3,7 @@
    karte.js, bild.js, aufgaben.js, absturz.js, feld.js und uebung.js aus diesem Ordner.
 
    Programme erledigen Aufgaben im Rechenzentrum, Trojaner bringen sie zum Absturz. Besprechung mit Abstimmung, Sabotagen, Kabelschächte.
+   Bots füllen die Runde auf und springen ein, wenn jemand geht; gesteuert vom Server. Dann gibt es für Lebende nur fertige Sätze (Quick Chat).
    Online über /api/bluescreen.php (dort steht auch die Beschreibung der Ansicht v), allein zum Üben über uebung.js. Beide beantworten dieselben Anfragen. */
 (function (w, d) {
   "use strict";
@@ -67,7 +68,7 @@
     var h = '<canvas class="held" id="bHeld" width="1100" height="520" aria-hidden="true"></canvas><h2>Finde den Trojaner, bevor er eure Rechner infiziert</h2>' +
       '<p class="muted">Ihr seid Programme in einem Rechenzentrum und erledigt Aufgaben. Einer von euch ist aber ein Trojaner: Er bringt andere zum Absturz, schaltet das Licht aus und kriecht durch Kabelschächte. Wer etwas Verdächtiges sieht, ruft alle zusammen, dann stimmt ihr ab.</p>';
     if (server) {
-      h += '<p class="muted">4 bis 10 Leute, jeder am eigenen Gerät.</p><button type="button" class="btn big" id="bNew">Runde erstellen</button>' +
+      h += '<p class="muted">4 bis 10 Leute, jeder am eigenen Gerät. Seid ihr zu wenige, spielen Bots mit.</p><button type="button" class="btn big" id="bNew">Runde erstellen</button>' +
         '<div class="row"><input type="text" id="bCode" maxlength="6" placeholder="Code" aria-label="Code der Runde" autocomplete="off" style="max-width:160px;margin:0 3px 6px;text-transform:uppercase;letter-spacing:.12em">' +
         '<button type="button" class="btn tonal" id="bJoin">Beitreten</button></div>';
     } else { h += '<p class="muted">Zusammen spielen geht nur auf dem edding-Server (edding.sytes.net).</p>'; }
@@ -119,7 +120,7 @@
   /* ---------- Blockierte Personen (wie beim Werwolf) ---------- */
   var frage = null, frageId = 0;
   function blocked(pid) { return !!(v && v.blk && v.blk.indexOf(pid) >= 0); }
-  function dots(pid, name) { return w.BL && v.blk && pid && pid !== v.my && !ueb ? w.BL.btn("data-bl", pid + "|" + name, name) : ""; }
+  function dots(pid, name) { return w.BL && v.blk && pid > 0 && pid !== v.my && !ueb ? w.BL.btn("data-bl", pid + "|" + name, name) : ""; }
   function blTag(pid) { return blocked(pid) ? ' <span class="muted">(blockiert)</span>' : ""; }
   function blToggle(val) { var i = val.indexOf("|"), pid = +val.slice(0, i); w.BL.toggle(pid, val.slice(i + 1), blocked(pid), function () { if (code) { senden({ a: "blk" }); } }); }
   function frageZu() { if (frage) { frage.close(); } frage = null; frageId = 0; }
@@ -144,7 +145,7 @@
   function stop() { clearTimeout(timer); timer = 0; laeuft = false; }
   /* Angaben zu jeder Anfrage: was schon bekannt ist, und im Spiel der eigene Standort */
   function basis(p) {
-    var o = F.S.ich; p.code = code; p.key = key; p.c = chatId; p.e = evId; p.jn = jn; p.v = v ? v.ver : -1;
+    var o = F.S.ich; p.code = code; p.key = key; p.c = chatId; p.e = evId; p.jn = jn; p.v = v ? v.ver : -1; if (saetze) { p.q = 1; }
     if (feld && v && v.status === "running" && v.phase === "lauf" && v.me && v.me.duct === null) { p.x = o.x.toFixed(2); p.y = o.y.toFixed(2); p.d = o.dir; }
     return p;
   }
@@ -173,6 +174,7 @@
     if (alt && r.ver === alt.ver) { for (i = 0; i < SELTEN.length; i++) { if (r[SELTEN[i]] === undefined) { r[SELTEN[i]] = alt[SELTEN[i]]; } } }
     if (alt && alt.status === "done" && r.status !== "done") { chat = []; }
     if (r.chat) { for (i = 0; i < r.chat.length; i++) { if (r.chat[i].id > chatId) { chat.push(r.chat[i]); chatId = r.chat[i].id; neueNachrichten++; } } }
+    if (r.saetze) { saetze = r.saetze; }
     v = r; neu = frisch; frisch = false;
     if (r.e !== undefined) { if (r.ev && !neu) { for (i = 0; i < r.ev.length; i++) { F.klappe(r.ev[i]); ton("ratsche"); } } evId = r.e; }
     fragen(r);
@@ -199,7 +201,7 @@
     sig = s; neuZeichnen(lobbyBauen);
   }
   function lobbyBauen() {
-    var c = v.cfg, h, i, m, n = v.m.length, mein = 0, weg = [];
+    var c = v.cfg, h, i, m, n = v.m.length, mein = 0, weg = []; c.bots = c.bots || 0;
     for (i = 0; i < n; i++) { if (v.m[i].pid === v.my) { mein = v.m[i].col; } else { weg.push(v.m[i].col); } }
     h = '<div class="card"><h3 style="margin-top:0">Runde ' + esc(v.code) + '</h3><p class="muted">Mitspieler öffnen Bluescreen, tippen auf „Beitreten“ und geben den Code ein – oder scannen den QR-Code.</p>' +
       '<div class="code">' + esc(v.code) + '</div><span id="bQr"></span><button type="button" class="btn tonal" id="bCopy" style="margin-top:8px">Link kopieren</button></div>';
@@ -209,20 +211,23 @@
       h += '<div class="pl">' + kopf(m.col) + '<span class="nm">' + esc(m.name) + blTag(m.pid) + "</span>" + (m.on ? "" : '<span class="bs-tg">nicht da</span>') + (m.host ? '<span class="bs-tg">Gastgeber</span>' : "") +
         (v.host && !m.host ? '<button type="button" class="btn text" data-kick="' + m.pid + '" style="padding:4px 10px">entfernen</button>' : "") + dots(m.pid, m.name) + "</div>";
     }
+    if (c.bots > n) { h += '<p class="muted">Beim Start ' + (c.bots - n === 1 ? "kommt 1 Bot" : "kommen " + (c.bots - n) + " Bots") + " dazu.</p>"; }
     h += '<h3>Deine Farbe</h3><div class="farben">';
     for (i = 0; i < B.FARBE.length; i++) { h += '<button type="button" id="bF' + i + '" data-f="' + i + '" aria-label="' + B.FARBE[i][0] + '" aria-pressed="' + (i === mein) + '" class="' + (i === mein ? "wahl" : "") + '"' + (weg.indexOf(i) >= 0 ? " disabled" : "") + ">" + kopf(i) + "</button>"; }
     h += "</div><h3>Einstellungen</h3>";
     if (!v.host) {
-      h += '<div class="card"><p><b>' + (c.mode === "chat" ? "Mit Chat in der Besprechung" : "Am Tisch, geredet wird mündlich") + "</b></p><p>Trojaner: " + (c.imp || "automatisch") + " · Aufgaben je Programm: " + c.tasks + " · Pause zwischen Abstürzen: " + c.cool + " s</p><p>" +
+      h += '<div class="card"><p><b>' + (c.mode === "chat" ? "Mit Chat in der Besprechung" : "Am Tisch, geredet wird mündlich") + "</b></p><p>Trojaner: " + (c.imp || "automatisch") + " · Aufgaben je Programm: " + c.tasks + " · Pause zwischen Abstürzen: " + c.cool + " s</p><p>" + (c.bots ? "Bots füllen auf " + c.bots + " Spieler auf und springen ein, wenn jemand geht (" + (c.stark === "leicht" ? "leicht" : "normal") + ")." : "Ohne Bots.") + "</p><p>" +
         (c.reveal ? "Nach dem Rauswurf seht ihr die Rolle." : "Die Rolle bleibt nach dem Rauswurf geheim.") + " Abstimmung " + (c.secret ? "geheim" : "offen") + '.</p><p class="muted">Der Gastgeber (' + esc(v.hostName) + ") stellt ein und startet.</p></div>";
     } else {
       h += '<div class="card"><label for="cMode">Besprechung</label><select id="cMode">' + opt("chat", c.mode, "Mit Chat – jeder, wo er will") + opt("tisch", c.mode, "Am Tisch – ihr redet miteinander") + "</select>" +
+        '<div class="row nums"><label>Mit Bots auffüllen<select id="cBots">' + opt(0, c.bots, "Ohne Bots") + [4, 5, 6, 7, 8, 9, 10].map(function (x) { return opt(x, c.bots, "auf " + x + " Spieler"); }).join("") + '</select></label><label>Stärke der Bots<select id="cStark">' + opt("normal", c.stark, "Normal") + opt("leicht", c.stark, "Leicht") + '</select></label></div>' +
+        (c.bots ? '<p class="muted">Sie springen auch ein, wenn jemand geht. Spielt ein Bot mit, gibt es in der Besprechung nur fertige Sätze, damit er euch versteht.</p>' : "") +
         '<label for="cImp">Trojaner</label><select id="cImp">' + opt(0, c.imp, "Automatisch (1, ab 7 Leuten 2)") + opt(1, c.imp, "1") + opt(2, c.imp, "2 (ab 6 Leuten)") + "</select>" +
         '<div class="row nums"><label>Aufgaben je Programm<select id="cTasks">' + [3, 4, 5, 6, 8, 10, 12].map(function (x) { return opt(x, c.tasks, x); }).join("") + '</select></label>' +
         '<label>Pause zwischen Abstürzen (s)<input type="number" id="cCool" min="10" max="60" value="' + c.cool + '"></label>' +
         '<label>Beratung (s)<input type="number" id="cTT" min="0" max="300" value="' + c.tTalk + '"></label><label>Abstimmung (s)<input type="number" id="cTV" min="15" max="180" value="' + c.tVote + '"></label></div>' +
         check("cReveal", c.reveal, "Nach dem Rauswurf die Rolle zeigen") + check("cSecret", c.secret, "Geheim abstimmen (niemand sieht, wer wen wählt)") + "</div>" +
-        '<button type="button" class="btn big" id="bStart"' + (n < 4 ? " disabled" : "") + ">Spiel starten</button>" + (n < 4 ? '<p class="muted">Es braucht mindestens 4 Mitspieler.</p>' : "");
+        '<button type="button" class="btn big" id="bStart"' + (Math.max(n, c.bots) < 4 ? " disabled" : "") + ">Spiel starten</button>" + (Math.max(n, c.bots) < 4 ? '<p class="muted">Es braucht mindestens 4 Mitspieler oder Bots.</p>' : "");
     }
     h += '<p class="err" id="bErr"></p><button type="button" class="btn text" id="bLeave">Runde verlassen</button>';
     box.innerHTML = h; koepfe(box);
@@ -241,12 +246,12 @@
     var nc = JSON.parse(JSON.stringify(c));
     function save(cb) { clearTimeout(cfgTimer); cfgTimer = 0; senden({ a: "cfg", cfg: JSON.stringify(nc) }, function (e) { if (cb && !e) { cb(); } }); }
     function bind(id, k, art) { var e = $id(id); e.onchange = function () { nc[k] = art === "ck" ? !!e.checked : art === "n" ? parseInt(e.value, 10) || 0 : e.value; clearTimeout(cfgTimer); cfgTimer = setTimeout(save, 300); }; }
-    bind("cMode", "mode"); bind("cImp", "imp", "n"); bind("cTasks", "tasks", "n"); bind("cCool", "cool", "n"); bind("cTT", "tTalk", "n"); bind("cTV", "tVote", "n"); bind("cReveal", "reveal", "ck"); bind("cSecret", "secret", "ck");
+    bind("cMode", "mode"); bind("cBots", "bots", "n"); bind("cStark", "stark"); bind("cImp", "imp", "n"); bind("cTasks", "tasks", "n"); bind("cCool", "cool", "n"); bind("cTT", "tTalk", "n"); bind("cTV", "tVote", "n"); bind("cReveal", "reveal", "ck"); bind("cSecret", "secret", "ck");
     on("bStart", function () { save(function () { senden({ a: "start" }); }); });
   }
 
   /* ---------- Spielfeld ---------- */
-  var offen = "", mini = null, nah = null, ziel = -1, coolBis = 0, listeAuf = true, tot = false, absturzT = 0, hinweisT = 0, letztesLog = "", sekunde = -1, tuer = "";
+  var offen = "", mini = null, nah = null, ziel = -1, coolBis = 0, listeAuf = true, tot = false, absturzT = 0, hinweisT = 0, letztesLog = "", sekunde = -1, tuer = "", saetze = null, qc = { gr: "", satz: null, wer: -1 };
   function feldAuf() {
     box.innerHTML = ""; box.onclick = null;
     feld = d.createElement("div"); feld.className = "bs-feld";
@@ -258,7 +263,7 @@
       '<div class="bs-dunkel" id="bsPlanW" style="display:none"><div class="bs-fenster breit" role="dialog" aria-labelledby="bsPT"><h2 id="bsPT">Karte</h2><canvas id="bsPlan"></canvas><div id="bsSab" class="bs-sab"></div><p id="bsPH"></p><button type="button" id="bsPZu">Schließen</button></div></div>' +
       '<div class="bs-dunkel" id="bsMenueW" style="display:none"><div class="bs-fenster bs-menue" role="dialog" aria-labelledby="bsMT"><h2 id="bsMT">Menü</h2><p id="bsMI"></p><button type="button" id="bsWeiter">Weiterspielen</button><button type="button" class="still" id="bsRaus">Runde verlassen</button><button type="button" class="still" id="bsEndeB">Spiel für alle abbrechen</button></div></div>' +
       '<div class="bs-dunkel" id="bsGeistW" style="display:none"><div class="bs-fenster" role="dialog" aria-labelledby="bsGT"><h2 id="bsGT">Chat der Geister</h2><p>Nur wer raus ist, liest hier mit.</p><div class="bs-chat" style="text-align:left"></div><div class="bs-sag"><input type="text" maxlength="300" autocomplete="off" aria-label="Nachricht an die Geister"><button type="button">Senden</button></div><button type="button" class="still" id="bsGZu" style="margin-top:10px">Schließen</button></div></div>' +
-      '<div class="bs-voll" id="bsTreff" style="display:none"><div class="bs-innen"><div id="tKopf"></div><div id="tLeute" class="bs-leute"></div><div id="tKnopf" class="bs-reihe"></div><div id="tChat"><h3>Chat</h3><div class="bs-chat"></div><div class="bs-sag"><input type="text" maxlength="300" autocomplete="off" aria-label="Nachricht"><button type="button">Senden</button></div></div></div></div>' +
+      '<div class="bs-voll" id="bsTreff" style="display:none"><div class="bs-innen"><div id="tKopf"></div><div id="tLeute" class="bs-leute"></div><div id="tKnopf" class="bs-reihe"></div><div id="tChat"><h3>Chat</h3><div class="bs-chat"></div><div class="bs-quick" id="tQuick" style="display:none"></div><div class="bs-sag"><input type="text" maxlength="300" autocomplete="off" aria-label="Nachricht"><button type="button">Senden</button></div></div></div></div>' +
       '<div class="bs-voll bs-rolle bs-mitte" id="bsRolle" style="display:none"></div>' +
       '<div class="absturz" id="bsAbsturz" style="display:none"><div class="inhalt"></div><footer><b></b><button type="button" id="bsGeist">Als Geist weiter</button></footer></div>';
     d.body.appendChild(feld); d.documentElement.className += " bs-an";
@@ -266,7 +271,7 @@
     on("bsListe", function () { listeAuf = !listeAuf; liste(); }); on("bsKarte", planAuf); on("bsMenu", menue); on("bsTu", benutzen); on("bsKill", toeten); on("bsFZu", zu); on("bsPZu", zu); on("bsGZu", zu); on("bsWeiter", zu);
     on("bsChatAuf", function () { neueNachrichten = 0; auf("bsGeistW"); chatZeigen(); feld.querySelector("#bsGeistW input").focus(); });
     on("bsGeist", geistWerden);
-    on("bsRaus", function () { if (ueb || this.getAttribute("data-ja")) { verlassen(); return; } this.setAttribute("data-ja", 1); this.innerHTML = "Wirklich verlassen? Du bist dann raus"; this.className = "rot"; });
+    on("bsRaus", function () { if (ueb || this.getAttribute("data-ja")) { verlassen(); return; } this.setAttribute("data-ja", 1); this.innerHTML = v.cfg.bots ? "Wirklich verlassen? Ein Bot spielt für dich weiter" : "Wirklich verlassen? Du bist dann raus"; this.className = "rot"; });
     on("bsEndeB", function () { if (this.getAttribute("data-ja")) { zu(); senden({ a: "ende" }); return; } this.setAttribute("data-ja", 1); this.innerHTML = "Wirklich für alle abbrechen?"; this.className = "rot"; });
     $id("bsPlan").onclick = function (e) { var r = this.getBoundingClientRect(), q = K.raumBei((e.clientX - r.left) / r.width * K.W, (e.clientY - r.top) / r.height * K.H); if (q && v.me.tro) { act("sabotage", { art: "tuer", raum: q.id }); } };
     $id("bsSab").onclick = function (e) { var a = mitAttr(e, "data-s", this), r = mitAttr(e, "data-r", this); if (a) { act("sabotage", { art: a.getAttribute("data-s") }); zu(); } else if (r) { act("sabotage", { art: "tuer", raum: r.getAttribute("data-r") }); } };
@@ -448,7 +453,7 @@
     } else if (v.phase === "urteil") { titel = v.log[v.log.length - 1]; unter = "Gleich geht es weiter."; }
     else {
       titel = t.leiche !== null ? esc(v.p[t.leiche].name) + " ist abgestürzt" : "Notfall-Besprechung";
-      titel = v.phase === "wahl" ? "Wer ist der Trojaner?" : titel; unter = (t.leiche !== null ? "Gefunden von " : "Gerufen von ") + v.p[t.von].name + ". " + (v.phase === "wahl" ? (me.tot ? "Geister stimmen nicht ab." : "Tipp eine Figur an. Ändern geht, bis alle gewählt haben.") : v.cfg.mode === "tisch" ? "Redet miteinander, dann stimmt ihr ab." : "Schreibt im Chat, dann stimmt ihr ab.");
+      titel = v.phase === "wahl" ? "Wer ist der Trojaner?" : titel; unter = (t.leiche !== null ? "Gefunden von " : "Gerufen von ") + v.p[t.von].name + ". " + (v.phase === "wahl" ? (me.tot ? "Geister stimmen nicht ab." : "Tipp eine Figur an. Ändern geht, bis alle gewählt haben.") : v.cfg.mode === "tisch" ? "Redet miteinander, dann stimmt ihr ab." : v.write === "quick" ? "Beratet euch mit den fertigen Sätzen, dann stimmt ihr ab." : "Schreibt im Chat, dann stimmt ihr ab.");
     }
     if (v.phase === "wahl" || v.phase === "rede" || v.phase === "urteil" || done) { if (titel.indexOf("&") < 0) { titel = esc(titel); } }
     $id("tKopf").innerHTML = '<div class="bs-kopf"><div class="bs-wer"><h2>' + titel + "</h2><p>" + esc(unter) + "</p></div>" + uhr + "</div>";
@@ -460,7 +465,7 @@
         : p.tot ? { absturz: "abgestürzt", quarantaene: "in Quarantäne", weg: "gegangen" }[p.wie] || "raus" : t && t.fertig.indexOf(i) >= 0 && v.phase !== "urteil" ? (v.phase === "wahl" ? "hat gewählt" : "bereit") : "";
       if (!done && p.tro && (me.tro || p.tot)) { k = "Trojaner" + (k ? ", " + k : ""); }
       if (st[i]) { k += (k ? " · " : "") + "Stimmen: " + st[i].join(", "); }
-      s = kopf(p.col, p.tot) + "<b>" + esc(p.name) + (i === me.i ? " (du)" : "") + "</b><small>" + esc(k) + (blocked(p.pid) ? " (blockiert)" : "") + "</small>";
+      s = kopf(p.col, p.tot) + "<b>" + esc(p.name) + (i === me.i ? " (du)" : "") + "</b><small>" + (p.bot === 1 ? '<span class="bs-bot">Bot</span> ' : "") + esc(k) + (blocked(p.pid) ? " (blockiert)" : "") + "</small>";
       h += waehlt && !p.tot ? '<button type="button" id="bsP' + i + '" data-i="' + i + '" class="' + (t.mein === i ? "wahl" : "") + '" aria-pressed="' + (t.mein === i) + '">' + s + "</button>" : '<div class="p' + (p.tot ? " tot" : "") + (t && t.raus === i ? " wahl" : "") + '">' + s + dots(p.pid, p.name) + "</div>";
     }
     neuZeichnen(function () { $id("tLeute").innerHTML = h; }); koepfe($id("tLeute"));
@@ -470,11 +475,41 @@
     if (v.phase === "urteil" && st[-1]) { h = "<p>Niemand: " + esc(st[-1].join(", ")) + "</p>"; }
     if (done) { h = (v.host ? '<button type="button" class="gelb" id="tNochmal">Noch einmal</button>' : "<p>" + esc(v.hostName) + " kann eine neue Runde starten.</p>") + '<button type="button" class="still" id="tRaus">' + (ueb ? "Zurück" : "Runde verlassen") + "</button>"; if (ueb) { $id("tLeute").innerHTML = ""; } }
     neuZeichnen(function () { $id("tKnopf").innerHTML = h; });
-    $id("tChat").style.display = v.cfg.mode === "chat" ? "" : "none"; feld.querySelector("#tChat .bs-sag").style.display = v.write ? "" : "none"; feld.querySelector("#tChat h3").innerHTML = v.write === "geist" ? "Chat (du schreibst nur an die Geister)" : "Chat";
+    k = v.write === "quick"; $id("tChat").style.display = v.cfg.mode === "chat" || k || chat.length ? "" : "none"; feld.querySelector("#tChat .bs-sag").style.display = v.write && !k ? "" : "none";
+    feld.querySelector("#tChat h3").innerHTML = v.write === "geist" ? "Chat (du schreibst nur an die Geister)" : k ? (v.cfg.mode === "chat" ? "Quick Chat" : "Quick Chat mit den Bots") : "Chat";
+    $id("tQuick").style.display = k ? "" : "none"; if (k) { quick(); }
     if (ganz) { chatZeigen(); }
   }
+  /* Quick Chat: Gruppe → Satz → Person → Raum. Die Sätze kommen vom Server (BOT_SATZ in _bluescreenbot.php) */
+  function quick() {
+    var h = "", i, x, gr = [], el = $id("tQuick"), t; if (!saetze) { return; }
+    for (i = 0; i < saetze.length; i++) { if (gr.indexOf(saetze[i][1]) < 0) { gr.push(saetze[i][1]); } }
+    if (!qc.gr) { qc.gr = gr[0]; }
+    if (!qc.satz) {
+      h = '<div class="bs-gr" role="tablist">'; for (i = 0; i < gr.length; i++) { h += '<button type="button" role="tab" id="qG' + i + '" data-g="' + gr[i] + '" aria-selected="' + (gr[i] === qc.gr) + '" class="' + (gr[i] === qc.gr ? "gelb" : "still") + '">' + gr[i] + "</button>"; } h += "</div>";
+      for (i = 0; i < saetze.length; i++) { x = saetze[i]; if (x[1] === qc.gr) { h += '<button type="button" id="qS' + i + '" data-q="' + i + '">' + x[2].replace("{p}", "…").replace("{r}", "in …").replace("….", "…") + "</button>"; } }
+    } else {
+      t = qc.satz[2].replace("{p}", qc.wer >= 0 ? v.p[qc.wer].name : "…").replace("{r}", "in …").replace("….", "…");
+      h = "<p><b>" + esc(t) + "</b> " + (qc.wer < 0 && qc.satz[2].indexOf("{p}") >= 0 ? "Wer?" : "Wo?") + "</p>";
+      if (qc.wer < 0 && qc.satz[2].indexOf("{p}") >= 0) { for (i = 0; i < v.p.length; i++) { if (i !== v.me.i) { h += '<button type="button" id="qP' + i + '" data-p="' + i + '"' + (v.p[i].tot ? ' class="still"' : "") + ">" + esc(v.p[i].name) + "</button>"; } } }
+      else { for (i = 0; i < K.RAUM.length; i++) { h += '<button type="button" id="qR' + i + '" data-r="' + K.RAUM[i].id + '">' + K.RAUM[i].name + "</button>"; } h += '<button type="button" id="qR9" data-r="gang">Gang</button>'; }
+      h += '<button type="button" class="still" id="qZ" data-z="1">Zurück</button>';
+    }
+    if (el.getAttribute("data-h") !== h) { el.setAttribute("data-h", h); neuZeichnen(function () { el.innerHTML = h; }); }
+  }
+  function quickKlick(b) {
+    var a = function (n) { return b.getAttribute(n); }, r = "", x;
+    if (a("data-g")) { qc.gr = a("data-g"); quick(); return; }
+    if (a("data-z")) { qc.satz = null; qc.wer = -1; quick(); return; }
+    if (a("data-q")) { qc.satz = saetze[+a("data-q")]; qc.wer = -1; } else if (a("data-p")) { qc.wer = +a("data-p"); } else if (a("data-r")) { r = a("data-r"); }
+    x = qc.satz; ton("klick");
+    if ((x[2].indexOf("{p}") >= 0 && qc.wer < 0) || (x[2].indexOf("{r}") >= 0 && !r)) { quick(); return; }
+    senden({ a: "satz", s: x[0], w: qc.wer, r: r }); qc.satz = null; qc.wer = -1; quick(); $id("tChat").scrollIntoView(false);
+  }
   function treffKlick(e) {
-    var wurzel = $id("bsTreff"), i = mitAttr(e, "data-i", wurzel), bl = mitAttr(e, "data-bl", wurzel), a = mitAttr(e, "data-auf", wurzel), t = e.target.id;
+    var wurzel = $id("bsTreff"), i = mitAttr(e, "data-i", wurzel), bl = mitAttr(e, "data-bl", wurzel), a = mitAttr(e, "data-auf", wurzel), q = e.target, t = q.id;
+    while (q && q !== wurzel && q.tagName !== "BUTTON") { q = q.parentNode; }
+    if (q && q.parentNode && /^q[GSPRZ]/.test(q.id)) { quickKlick(q); return; }
     if (bl) { blToggle(bl.getAttribute("data-bl")); }
     else if (a) { a = chat[+a.getAttribute("data-auf")]; a.auf = !a.auf; chatZeigen(true); }
     else if (i) { ton("klick"); act("stimme", { k: i.getAttribute("data-i") }); }
