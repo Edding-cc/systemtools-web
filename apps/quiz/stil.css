@@ -64,6 +64,11 @@ html.qz-an,html.qz-an body{overflow:hidden}
 .qz-beam .qz-aw .fuell{position:absolute;left:0;bottom:0;height:.35em;background:#fff}
 .qz-beam .qz-aw.falsch{background:#59606b}.qz-beam .qz-aw.richtig{border-color:#fff}
 .qz-beam .qz-aw.richtig .nr{background:#fff;color:#111}
+/* Wortwolke: jedes Wort ist ein Knopf, Anklicken nimmt es heraus */
+.qz-beam .wolke{text-align:center;line-height:1.15}.qz-beam .wolke p{font-size:1em;padding:1.2em 0 0}
+.qz-beam .wolke button{display:inline-block;min-height:0;max-width:100%;margin:.02em .22em;padding:0;border:0;background:none;font:inherit;font-weight:700;line-height:1.15;vertical-align:middle;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer}
+.qz-beam .wolke button:hover{text-decoration:line-through}
+.qz-beam #qWeg button.k{min-height:0;padding:.2em .8em}
 .qz-beam .loes{text-align:center;font-size:3.4em;font-weight:800;line-height:1.15;margin:.1em 0 .2em}
 .qz-beam .erkl{white-space:pre-line;border-radius:.6em;padding:.7em 1em;margin:.2em 0 .8em;font-size:1.1em;word-wrap:break-word;overflow-wrap:anywhere}
 .qz-beam .mit{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;-ms-flex-pack:center;justify-content:center;margin:.6em 0 1em}
