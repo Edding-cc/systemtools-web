@@ -1,4 +1,4 @@
-/* edding – Live: Besucherzahl („x online“) und Hinweise, wenn jemand einen Gegner sucht. Reines ES5.
+/* edding – Live: Besucherzahl („x online“) und Hinweise, wenn jemand einen Gegner oder Mitspieler sucht. Reines ES5.
    Identische Kopie in server/www/assets, systemtools-web/assets und WP-web.apps/assets.
    Wird von design.js nachgeladen, aber nur auf dem eigenen Server (nicht auf GitHub Pages) und nicht in der Verwaltung.
 
@@ -13,6 +13,7 @@
      nur wenn sie eingeschaltet ist (localStorage live.sys = on, Schalter in den Design-Einstellungen oder Knopf im Hinweis) und
      der Browser sie erlaubt. Das geht nur, solange irgendeine Seite des Servers offen ist (Wunsch vom 17.12.2026).
      Für die geschlossene Seite gibt es Web-Push, siehe unten.
+   - Offene Runden (24.12.2026, api/_offen.php): Genauso kommt der Hinweis „… sucht Mitspieler“, wenn in einer Runde Fremde mitspielen dürfen.
      Kein Hinweis, solange man selbst in einer Runde ist (Online-Partie, Suche, Werwolf, Duell-Arena) oder die Hinweise
      abgeschaltet hat (localStorage live.notify = off; umschalten in den Design-Einstellungen oder im Hinweis selbst).
      Schon gezeigte Suchen merkt sich nur die aktuelle Seite (im Speicher), damit der Hinweis dort nicht alle 10 s neu kommt.
@@ -74,8 +75,8 @@
     } catch (e) { fin(); }
   }
   function sysShow(s) {
-    var url = w.location.protocol + "//" + w.location.host + target(s);
-    var title = s.tn ? "Dein Spiel ist bereit" : s.name + " sucht einen Gegner", opt = {
+    var url = w.location.protocol + "//" + w.location.host + target(s) + (s.max ? "&push=1" : "");   // s.max = offene Runde: dort erst der Satz zu Fremden
+    var title = s.tn ? "Dein Spiel ist bereit" : s.name + (s.max ? " sucht Mitspieler" : " sucht einen Gegner"), opt = {
       body: s.tn ? tnText(s) : s.title + " – tippen zum Mitspielen", tag: "live-" + (s.tn ? "tn" + s.room : s.id), data: { url: url },
       icon: "/systemtools-web/assets/icons/icon-192.png"
     };
@@ -134,8 +135,9 @@
         if (an && r.an) { an.textContent = "An seit " + dauer(r.an); an.style.display = ""; }
         push(r.push || 0);
         wartung(typeof r.wartung === "number" ? r.wartung : -1);
-        if (r.tn && r.tn.length && enabled() && pickTn(r.tn)) { r.search = null; }
-        if (want && r.search && r.search.length && enabled() && !busy()) { pick(r.search); }
+        if (r.tn && r.tn.length && enabled() && pickTn(r.tn)) { r.search = r.offen = null; }
+        r.search = (r.search || []).concat(r.offen || []);
+        if (want && r.search.length && enabled() && !busy()) { pick(r.search); }
       }
       timer = setTimeout(tick, hidden() ? (sysOn() ? 15000 : 60000) : 10000);
     });
@@ -259,7 +261,7 @@
   /* Startseite auf älteren Geräten: ebenfalls die WP 8.1 Version */
   function base() { return /^\/wp-web\.apps\//i.test(w.location.pathname) || (!/^\/systemtools-web\//i.test(w.location.pathname) && w.UI && w.UI.device === "legacy") ? "/WP-web.apps" : "/systemtools-web"; }
   function target(s) {
-    return base() + "/apps/" + encodeURIComponent(s.game) + (s.tn ? "/?partie=" + s.room : "/?zufall=" + s.id);
+    return base() + "/apps/" + encodeURIComponent(s.game) + (s.tn ? "/?partie=" + s.room : (s.max ? "/?offen=" : "/?zufall=") + s.id);
   }
   function hide() {
     clearTimeout(hideT);
@@ -272,7 +274,8 @@
     css(); hide();
     var b = d.createElement("div");
     b.className = "live-ban"; b.setAttribute("role", "status");
-    b.innerHTML = (s.tn ? "<p><b>Dein Spiel ist bereit:</b> " + esc(tnText(s)) + "</p>" : "<p><b>" + esc(s.name) + "</b> sucht einen Gegner für <b>" + esc(s.title) + "</b>.</p>") +
+    b.innerHTML = (s.tn ? "<p><b>Dein Spiel ist bereit:</b> " + esc(tnText(s)) + "</p>" : s.max ? "<p><b>" + esc(s.name) + "</b> sucht Mitspieler für <b>" + esc(s.title) + "</b> (" + s.n + " von " + s.max + "). Vielleicht kennt ihr euch nicht, also schreib nichts Persönliches.</p>" :
+      "<p><b>" + esc(s.name) + "</b> sucht einen Gegner für <b>" + esc(s.title) + "</b>.</p>") +
       '<button type="button" class="live-go">' + (s.tn ? "Zur Partie" : "Mitspielen") + '</button><button type="button" class="live-off">Hinweise abschalten</button>' +
       '<button type="button" class="live-x" aria-label="Hinweis schließen">×</button>' +
       (sysState() === "off" ? '<button type="button" class="live-sys">Auch als Systembenachrichtigung</button>' : "") + '<i class="live-t"></i>';
