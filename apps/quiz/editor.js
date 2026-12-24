@@ -3,20 +3,20 @@
    Quiz und Fragen wie in api/_quiz.php (qz_clean). Der Server prüft beim Speichern; seine Meldung nennt die Frage, die dann aufklappt. */
 (function (w, d) {
   "use strict";
-  var ARTEN = [["wahl", "Auswahl (eine oder mehrere richtig)"], ["wf", "Wahr oder falsch"], ["zahl", "Schätzfrage (Zahl)"], ["umfrage", "Umfrage (nichts ist richtig)"]],
-    KURZ = { wahl: "Auswahl", wf: "Wahr/Falsch", zahl: "Schätzen", umfrage: "Umfrage" }, ZEITEN = [0, 10, 15, 20, 30, 45, 60, 90, 120], MAX = 50, ANTW = 6, ABC = "ABCDEF";
+  var ARTEN = [["wahl", "Auswahl (eine oder mehrere richtig)"], ["wf", "Wahr oder falsch"], ["zahl", "Schätzfrage (Zahl)"], ["umfrage", "Umfrage (nichts ist richtig)"], ["wolke", "Wortwolke (eigene Wörter)"]],
+    KURZ = { wahl: "Auswahl", wf: "Wahr/Falsch", zahl: "Schätzen", umfrage: "Umfrage", wolke: "Wortwolke" }, ZEITEN = [0, 10, 15, 20, 30, 45, 60, 90, 120], MAX = 50, ANTW = 6, ABC = "ABCDEF";
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function opt(v, cur, t) { return '<option value="' + v + '"' + (String(v) === String(cur) ? " selected" : "") + ">" + esc(t) + "</option>"; }
-  function neu(alt) { return { t: alt ? alt.t : "wahl", q: "", o: ["", "", "", ""], r: [], s: alt ? alt.s : 30, e: "", u: "", multi: false }; }
+  function neu(alt) { return { t: alt ? alt.t : "wahl", q: "", o: ["", "", "", ""], r: [], s: alt ? alt.s : 30, e: "", u: "", multi: false, k: alt ? alt.k : 3, live: alt ? alt.live : false }; }
   function voll(f) {     // gespeicherte Frage für die Felder ergänzen
     var o = (f.t === "wf" ? [] : f.o || []).slice(0), z = f.t === "zahl";
     while (o.length < 4) { o.push(""); }
-    return { t: f.t, q: f.q || "", o: o, r: z ? [] : (f.r || []).slice(0), z: z && f.r != null ? String(f.r).replace(".", ",") : "", s: f.s, e: f.e || "", u: f.u || "", multi: !!f.multi, img: f.img || "" };
+    return { t: f.t, q: f.q || "", o: o, r: z ? [] : (f.r || []).slice(0), z: z && f.r != null ? String(f.r).replace(".", ",") : "", s: f.s, e: f.e || "", u: f.u || "", multi: !!f.multi, k: f.k || 3, live: !!f.live, img: f.img || "" };
   }
   function schick(f) {
     var x = { t: f.t, q: f.q, s: +f.s, e: f.e };
     if (f.img) { x.img = f.img; }
-    if (f.t === "zahl") { x.r = f.z; x.u = f.u; } else if (f.t === "wf") { x.r = f.r; } else { x.o = f.o; if (f.t === "wahl") { x.r = f.r; } else { x.multi = f.multi; } }
+    if (f.t === "zahl") { x.r = f.z; x.u = f.u; } else if (f.t === "wf") { x.r = f.r; } else if (f.t === "wolke") { x.k = +f.k; x.live = f.live; } else { x.o = f.o; if (f.t === "wahl") { x.r = f.r; } else { x.multi = f.multi; x.live = f.live; } }
     return x;
   }
   function open(box, quiz, o) {
@@ -29,6 +29,7 @@
     function meld(t, gut) { var e = q("#eErr"); e.innerHTML = esc(t); e.className = gut ? "ok" : "err"; }
 
     function frageHtml(f, i) {
+      function live(t) { return '<label class="ck"><input type="checkbox" data-f="live"' + (f.live ? " checked" : "") + "> " + t + "</label>"; }
       var offen = i === auf, h = '<div class="card ed-f' + (offen ? " offen" : "") + '" data-k="' + i + '"><button type="button" class="ed-kopf" data-a="auf" aria-expanded="' + offen + '"><span class="ed-nr">' + (i + 1) + '</span><span class="ed-tx">' + (esc(f.q.replace(/\s+/g, " ")) || "<i>Neue Frage</i>") + '</span><small>' + KURZ[f.t] + "</small></button>", k;
       if (!offen) { return h + "</div>"; }
       h += '<div class="ed-in"><label for="eArt">Art der Frage</label><select id="eArt" data-f="t">';
@@ -39,13 +40,17 @@
         h += '<div class="ed-zwei"><div><label for="eZ">Richtige Zahl</label><input type="text" id="eZ" data-f="z" maxlength="20" inputmode="decimal" autocomplete="off" value="' + esc(f.z) + '"></div><div><label for="eU">Einheit (optional)</label><input type="text" id="eU" data-f="u" maxlength="20" autocomplete="off" placeholder="m, kg, Jahre" value="' + esc(f.u) + '"></div></div>';
       } else if (f.t === "wf") {
         h += '<div class="ed-wf" role="radiogroup" aria-label="Richtig ist"><label><input type="radio" name="eWf" data-r="0"' + (f.r[0] === 0 ? " checked" : "") + '> Wahr</label><label><input type="radio" name="eWf" data-r="1"' + (f.r[0] === 1 ? " checked" : "") + "> Falsch</label></div>";
+      } else if (f.t === "wolke") {
+        h += '<p class="ed-hin">Alle tippen eigene Wörter ein. Je öfter ein Wort kommt, desto größer steht es auf dem Bildschirm. Unpassende Wörter klickst du dort weg.</p><label for="eK">Antworten pro Person</label><select id="eK" data-f="k">';
+        for (k = 1; k <= 5; k++) { h += opt(k, f.k, k === 1 ? "1" : "Bis zu " + k); }
+        h += "</select>" + live("Die Wolke wächst live mit. Sonst erscheint sie erst nach dem Auflösen.");
       } else {
         h += '<p class="ed-hin">' + (f.t === "wahl" ? "Hake jede richtige Antwort an. Leere Felder fallen weg." : "Leere Felder fallen weg.") + "</p>";
         for (k = 0; k < f.o.length; k++) {
           h += '<div class="ed-o">' + (f.t === "wahl" ? '<input type="checkbox" data-r="' + k + '" aria-label="Antwort ' + ABC.charAt(k) + ' ist richtig"' + (f.r.indexOf(k) >= 0 ? " checked" : "") + ">" : "") + "<b>" + ABC.charAt(k) + '</b><input type="text" data-o="' + k + '" maxlength="120" autocomplete="off" aria-label="Antwort ' + ABC.charAt(k) + '" value="' + esc(f.o[k]) + '"></div>';
         }
         if (f.o.length < ANTW) { h += '<button type="button" class="btn text" data-a="mehr">Noch eine Antwort</button>'; }
-        if (f.t === "umfrage") { h += '<label class="ck"><input type="checkbox" data-f="multi"' + (f.multi ? " checked" : "") + "> Mehrere Antworten erlaubt</label>"; }
+        if (f.t === "umfrage") { h += '<label class="ck"><input type="checkbox" data-f="multi"' + (f.multi ? " checked" : "") + "> Mehrere Antworten erlaubt</label>" + live("Die Balken wachsen live mit. Sonst erscheinen sie erst nach dem Auflösen."); }
       }
       h += '<label for="eS">Zeit</label><select id="eS" data-f="s">';
       for (k = 0; k < ZEITEN.length; k++) { h += opt(ZEITEN[k], f.s, ZEITEN[k] ? ZEITEN[k] + " Sekunden" : "Ohne Limit"); }
@@ -55,7 +60,7 @@
     }
     function mal(fokus) {
       var h = '<h2>Quiz bearbeiten</h2><div class="card"><label for="eT">Titel</label><input type="text" id="eT" maxlength="80" autocomplete="off" value="' + esc(z.title) + '"><label for="eM">Art des Quiz</label><select id="eM">' +
-        opt("wettbewerb", z.mode, "Wettbewerb: mit Namen, Punkten und Rangliste") + opt("schulung", z.mode, "Schulung: ohne Namen, nur Verteilung der Antworten") + '</select><label class="ck"><input type="checkbox" id="eSolo"' + (z.solo ? " checked" : "") + '> Kann auch allein gespielt werden, jederzeit mit einem festen Code. Umfragen und Zeitlimits fallen dabei weg.</label></div>', i, e;
+        opt("wettbewerb", z.mode, "Wettbewerb: mit Namen, Punkten und Rangliste") + opt("schulung", z.mode, "Schulung: ohne Namen, nur Verteilung der Antworten") + '</select><label class="ck"><input type="checkbox" id="eSolo"' + (z.solo ? " checked" : "") + '> Kann auch allein gespielt werden, jederzeit mit einem festen Code. Umfragen, Wortwolken und Zeitlimits fallen dabei weg.</label></div>', i, e;
       for (i = 0; i < z.q.length; i++) { h += frageHtml(z.q[i], i); }
       h += '<button type="button" class="btn tonal big" id="eNeu"' + (z.q.length < MAX ? "" : " disabled") + '>Frage hinzufügen</button>' + (o.hin ? '<p class="muted">' + esc(o.hin) + "</p>" : "") + '<p class="err" id="eErr" role="alert"></p><div class="row"><button type="button" class="btn" id="eSave">Speichern</button><button type="button" class="btn text" id="eBack">Zurück</button></div>';
       box.innerHTML = h;
@@ -90,7 +95,7 @@
         i = f.r.indexOf(+r); if (t.checked && i < 0) { f.r.push(+r); } else if (!t.checked && i >= 0) { f.r.splice(i, 1); }
         return;
       }
-      if (a === "t") { if (f.t !== t.value) { f.t = t.value; f.r = []; mal("#eArt"); } return; }
+      if (a === "t") { if (f.t !== t.value) { f.t = t.value; f.r = []; f.live = f.t === "wolke"; mal("#eArt"); } return; }
       f[a] = t.type === "checkbox" ? t.checked : t.value;
       if (a === "q") { q(".offen .ed-tx").innerHTML = esc(f.q.replace(/\s+/g, " ")) || "<i>Neue Frage</i>"; }
     }
