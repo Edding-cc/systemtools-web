@@ -79,6 +79,7 @@ const ICONS = {
   subnetz: I('<rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/>'),
   zahlensysteme: I('<path d="M5 4h2v6M5 10h4M17 4a2 2 0 0 0-2 2v2a2 2 0 0 0 4 0V6a2 2 0 0 0-2-2zM7 14a2 2 0 0 0-2 2v2a2 2 0 0 0 4 0v-2a2 2 0 0 0-2-2zM15 14h2v6M15 20h4"/>'),
   ports: I('<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>'),
+  phishing: I('<circle cx="14" cy="4" r="1.8"/><path d="M14 6v9a4.5 4.5 0 0 1-9 0v-3l3 3"/><path d="M18 11h3M18 15h3"/>'),
   lernkarten: I('<path d="M12 2L2 7l10 5 10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>'),
   befehle: I('<path d="M4 17l6-6-6-6M12 19h8"/>'),
   buchstabieren: I('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/>'),
@@ -281,6 +282,7 @@ const TOOLS = [
   { id: "zahlensysteme", group: "Technik & Lernen", dir: "apps", icon: "zahlensysteme", title: "Zahlensysteme", desc: "Binär, Hex, Dezimal umrechnen und üben" },
   { id: "ports", group: "Technik & Lernen", dir: "apps", icon: "ports", title: "Ports", desc: "Bekannte TCP- und UDP-Ports nachschlagen" },
   { id: "lernkarten", group: "Technik & Lernen", dir: "apps", icon: "lernkarten", title: "Lernkarten Netzwerk", desc: "OSI-Modell, Protokolle, Adressen üben" },
+  { id: "phishing", group: "Technik & Lernen", dir: "apps", icon: "phishing", title: "Phishing-Trainer", desc: "Echte von gefälschten Mails unterscheiden, auch für Schulungen am Beamer" },
   { id: "befehle", group: "Technik & Lernen", dir: "apps", icon: "befehle", title: "Befehle", desc: "Spickzettel für Windows und Linux" },
   { id: "buchstabieren", group: "Technik & Lernen", dir: "apps", icon: "buchstabieren", title: "Buchstabieren & Morse", desc: "NATO-Alphabet, deutsche Tafel, Morsecode" }
 ];
