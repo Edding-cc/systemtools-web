@@ -71,7 +71,8 @@ html.bs-an,html.bs-an body{overflow:hidden}
 .bs-leute canvas{float:left;width:46px;height:52px;margin:0 8px 0 0}
 .bs-leute b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bs-leute small{display:block;font-size:13px;font-weight:400;color:#d2c7e2;overflow:hidden;text-overflow:ellipsis}
 .bs-feld .bs-leute .tot{background:#2a2138}.bs-leute .tot b{color:#b4a9c6}
-.bs-feld .bs-leute .wahl{border-color:#ffe08a}
+.bs-feld .bs-leute .wahl,.bs-feld .bs-leute button.wahl[data-i]{border-color:#ffe08a}
+.bs-feld .bs-leute button.wahl[data-i]{background:#574620}.bs-meine{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:9px;background:#ffe08a;color:#2b2140;font-size:13px;font-weight:700}
 .bs-leute .bl-dots{position:absolute;right:0;top:0}.bs-leute .p b{padding-right:30px}
 .bs-feld .bl-dots{background:none;color:inherit;min-height:36px;padding:0}
 .bs-feld .bl-show{background:none;color:inherit;font-weight:400;min-height:32px;padding:4px 0}
