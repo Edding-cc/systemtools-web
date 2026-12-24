@@ -576,6 +576,28 @@
     post(API, p, function (e, r) { if (e) { drawPick(e); return; } enter(r.room); });
   }
 
+  /* Sucht dort noch jemand? Im Zweifel ja, dann sucht man eben selbst */
+  function nochOffen(id, cb) {
+    var x = new XMLHttpRequest();
+    x.open("GET", "/api/da.php?s=1&_=" + (+new Date()), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) { return; }
+      var r = null, i, ja = false;
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      if (!r || !r.search) { cb(true); return; }
+      for (i = 0; i < r.search.length; i++) { if (r.search[i].id === id) { ja = true; } }
+      cb(ja);
+    };
+    x.send();
+  }
+  function drawVorbei() {
+    view = "vorbei";
+    box.innerHTML = '<div class="card mp-card"><h3>Diese Suche ist schon vorbei</h3><p>Jemand anderes war schneller, oder die Suche wurde beendet. Du kannst selbst einen Gegner suchen.</p>' +
+      '<div class="mp-sub"><button type="button" class="btn" id="mpAgain">Selbst suchen</button><button type="button" class="btn text" id="mpNo">Schließen</button></div></div>';
+    on("#mpAgain", function () { search(); });
+    on("#mpNo", function () { drawPick(); });
+  }
+
   function stateParams(since) { return zs ? { a: "wstate", room: room, since: since, chat: ch.id } : chatParams({ a: "state", room: room, since: since, bg: hiddenNow() ? 1 : 0, erf: hiddenNow() ? null : 1 }); }
   function poll() {
     clearTimeout(timer);
@@ -891,8 +913,10 @@
         drawPick(); o.start({ mode: "cpu", level: o.level }); ready(function () { enter(parseInt(part[1], 10)); });
       } else if (z && server && !saved) {
         // aus dem Hinweis „… sucht einen Gegner“: direkt dieser Suche beitreten
+        var zu = /[?&]push=1/.test(w.location.search);         // aus einer Benachrichtigung bei geschlossener Seite: die Suche kann längst vorbei sein
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
-        tab = "random"; drawPick(); startLocal("cpu"); ready(function () { search(parseInt(z[1], 10)); });
+        tab = "random"; drawPick(); startLocal("cpu");
+        ready(function () { var id = parseInt(z[1], 10); if (zu) { nochOffen(id, function (ja) { if (ja) { search(id); } else { drawVorbei(); } }); } else { search(id); } });
       } else if (m && server) {
         if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname); }
         tab = "friend"; drawPick(); startLocal("cpu"); needName(function () { join(m[1]); });
