@@ -21,6 +21,8 @@
   function err(m) { var e = q("#saErr"); if (e) { e.innerHTML = esc(m || ""); } }
   function setHtml(e, h, still) { if (e && e._h !== h) { e._h = h; if (!still) { e.innerHTML = h; } } }
   function hidden() { return !!(d.hidden || d.msHidden); }
+  /* nach oben bis zu diesem Element; die Kopfzeile bleibt stehen und braucht Platz */
+  function hoch(e) { var y = e.getBoundingClientRect().top - 70; if (y < 0) { w.scrollBy(0, y); } }
   function url(s) { if (w.history && w.history.replaceState) { w.history.replaceState(null, "", w.location.pathname + s); } }
   function und(a) { return a.length > 1 ? a.slice(0, -1).join(", ") + " und " + a[a.length - 1] : a[0] || ""; }
   function pkt(n) { return n + (n === 1 ? " Punkt" : " Punkte"); }
@@ -169,7 +171,7 @@
       if (host()) { h += "<h3>" + (v.spiele.length ? "Was kommt als Nächstes?" : "Womit fangt ihr an?") + '</h3><p class="sa-note">Tipp auf ein Spiel. Alle, die gerade hier sind, kommen von selbst mit.</p>'; }
       else {
         for (i in games) { if (Object.prototype.hasOwnProperty.call(games, i)) { w1 += '<option value="' + i + '"' + (m && m.w === i ? " selected" : "") + ">" + esc(games[i].titel) + "</option>"; } }
-        h += "<h3>Gleich geht es weiter</h3><p>" + esc(nameOf(v.host)) + ' sucht das nächste Spiel aus. Bleib auf dieser Seite, es öffnet sich von selbst.</p><label class="fld" for="saWunsch">Dein Wunsch</label><select id="saWunsch"><option value="">egal</option>' + w1 + "</select>";
+        h += "<h3>Gleich geht es " + (v.spiele.length ? "weiter" : "los") + "</h3><p>" + esc(nameOf(v.host)) + ' sucht das nächste Spiel aus. Bleib auf dieser Seite, es öffnet sich von selbst.</p><label class="fld" for="saWunsch">Dein Wunsch</label><select id="saWunsch"><option value="">egal</option>' + w1 + "</select>";
       }
     }
     if (v.nimm) { h += '<p class="sa-note sa-last">' + esc(nameOf(v.host)) + ' ist gerade nicht da.</p><button type="button" class="btn tonal" data-o="nimm">Gastgeber werden</button>'; }
@@ -263,7 +265,7 @@
     while (t && t !== this && !(t.getAttribute && (t.getAttribute("data-g") || t.getAttribute("data-w")))) { t = t.parentNode; }
     if (!t || t === this || t.disabled) { return; }
     g = t.getAttribute("data-g"); a = t.getAttribute("data-w"); err("");
-    if (g) { sel.g = g; if (g === "quiz") { sel.quizze = null; } wahl(); try { q("#saWahl").scrollIntoView(); } catch (x) {} }
+    if (g) { sel.g = g; if (g === "quiz") { sel.quizze = null; } wahl(); hoch(q("#saWahl")); }
     else if (a === "zurueck") { neuSel(); wahl(); }
     else if (a === "eintragen") { act({ a: "eigen", titel: sel.titel, x2: sel.x2 ? 1 : 0, pl: plaetze() }, function (f) { if (!f) { neuSel(); } }); }
     else if (a === "los") { starten(); }
@@ -363,6 +365,7 @@
         '<div class="sa-row"><button type="button" class="btn" id="saBild">Als Bild speichern</button><button type="button" class="btn tonal" id="saWeiter" style="display:none">Doch weiterspielen</button><button type="button" class="btn text" id="saHome">Zur Übersicht</button></div>';
       on("#saBild", bild); on("#saWeiter", function () { act({ a: "weiter" }); }); on("#saHome", function () { home(); });
       q("#saMem").onclick = klickMem;
+      hoch(box);
       if (v.spiele.length) { try { SND.play("sieg"); } catch (e) {} konfetti(); }
     }
     q("#saWeiter").style.display = host() ? "" : "none";

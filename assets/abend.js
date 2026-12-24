@@ -5,7 +5,8 @@
    Alle bleiben von selbst zusammen: Ist ein Spiel gewertet, erscheinen die Punkte, und nach einer kurzen Zeit geht es zum Zwischenstand
    oder gleich ins nächste Spiel. Auf anderen Seiten erscheint nur ein Hinweis, wenn ein Spiel losgeht.
 
-   localStorage    ab.id = Nummer des Abends, ab.zeit = zuletzt auf der Seite des Abends oder in einem seiner Spiele (nach 3 Stunden ist Ruhe)
+   localStorage    ab.id = Nummer des Abends, ab.zeit = zuletzt auf der Seite des Abends oder in einem seiner Spiele (nach 3 Stunden ist Ruhe),
+                   ab.name = eigener Nickname
    sessionStorage  ab.nr = Nummer des Spiels, das in diesem Tab offen ist
      AB.post(p, cb)   Anfrage an api/abend.php, cb(Fehler, Antwort, Status, Antwort bei Fehler)
      AB.go(v)         ins laufende Spiel des Abends wechseln (v = Stand vom Server)
@@ -37,8 +38,9 @@
   }
   function nr(n) { if (n === undefined) { return +(ss("ab.nr") || 0); } ss("ab.nr", n ? n : null); return n; }
   function go(v) {
-    var j = v.jetzt, u = j.url;
+    var j = v.jetzt, u = j.url, i;
     nr(j.nr); ls("ab.zeit", +new Date());
+    for (i = 0; i < v.members.length; i++) { if (v.members[i].id === v.me) { ls("ab.name", v.members[i].name); } }   // das Quiz kennt nur Namen
     ss("mp." + j.game + ".room", null);                                                                          // eine frühere Partie im selben Spiel nicht fortsetzen
     if (j.game === "quiz" && (ls("qz.host") || "").indexOf(u.split("=")[1] + " ") === 0) { u = "quiz/"; }         // wer moderiert, kommt über seinen eigenen Schlüssel hinein
     w.location.href = "../" + u;

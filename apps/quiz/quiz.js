@@ -209,7 +209,7 @@
     if (alt[0] === c && alt[1] && name === undefined) { rein(c, alt[1], false); return; }   // war schon drin (Seite neu geladen, QR-Code noch einmal gescannt)
     post({ a: "join", code: c, name: name }, function (e, r) {
       if (r && r.solo) { soloAuf(r); return; }
-      if (r && r.need === "name" && name === undefined && amAbend() && ls("lb.name")) { mitmachen(c, ls("lb.name")); return; }   // am Spieleabend unter dem Nickname, sonst zählen die Punkte nicht
+      if (r && r.need === "name" && name === undefined && amAbend() && ls("ab.name")) { mitmachen(c, ls("ab.name")); return; }   // am Spieleabend unter dem Nickname, sonst zählen die Punkte nicht
       if (r && r.need === "name") { fragName(c, r.title, name === undefined ? "" : e, name); return; }
       if (e) { home(e); return; }
       ls("qz.me", r.code + " " + r.key); rein(r.code, r.key, false);
