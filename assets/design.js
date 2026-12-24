@@ -326,9 +326,11 @@
             '<p class="ui-note">' + (sy === "blocked" ? "Benachrichtigungen sind für diese Seite im Browser blockiert. Erlauben kannst du sie in den Einstellungen des Browsers (Website-Einstellungen)." :
             "Zusätzlich eine Benachrichtigung des Systems, wenn die Seite gerade nicht bedient wird (anderer Tab, anderes Fenster). Funktioniert nur, solange eine Seite dieses Servers offen ist; auf dem iPhone nur, wenn die Seite zum Home-Bildschirm hinzugefügt ist.") + "</p>";
         }
+        h += '<div class="ui-push"></div>';   // Benachrichtigungen bei geschlossener Seite: füllt push.js, wenn es sie gibt
       }
     }
     el.innerHTML = h;
+    var pu = el.querySelector ? el.querySelector(".ui-push") : null;
     var btns = el.getElementsByTagName("button");
     for (i = 0; i < btns.length; i++) {
       btns[i].onclick = function () {
@@ -346,6 +348,7 @@
         if (v !== design) { set(v); }
       };
     }
+    if (pu && w.EddingPush) { w.EddingPush.mount(pu); }
   }
 
   /* Farbwahl für die Startseite: Akzentfarbe, Hell/Dunkel, OLED-Schwarz */

@@ -6,10 +6,10 @@
    Der Moderationscode steht nie in der Adresse, weil die auf dem Beamer zu sehen ist. */
 (function (w, d) {
   "use strict";
-  var API = "/api/quiz.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net", ABC = "ABCDEF";
+  var API = "/api/quiz.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net", ABC = "ABCDEF", OHNE = { umfrage: 1, wolke: 1 };   // ohne richtige Antwort
   var server = !!(w.UI && w.UI.onServer && w.XMLHttpRequest);
   var box = d.getElementById("qz"), beam = null, code = "", key = "", host = false, v = null, sig = "", timer = 0, uhr = 0, laeuft = false, fehl = 0,
-    tAuf = 0, tZu = 0, wahl = [], sendet = false, lastS = "", weg = 0, solo = null, ed = null, meldBox = d.createElement("div"), meldC = "";
+    tAuf = 0, tZu = 0, wahl = [], sendet = false, lastS = "", weg = 0, solo = null, ed = null, wegWort = "", wegZeit = 0, meldBox = d.createElement("div"), meldC = "";
   /* für live.js (fragt WW.busy, wie beim Werwolf): keine Hinweise auf Spielersuche, solange ein Quiz läuft oder bearbeitet wird */
   w.WW = { busy: function () { return !!(code || solo || ed); } };
 
@@ -57,7 +57,9 @@
     };
   }
   function colors(c) {
-    return ".qz .err{color:" + c.err + "}.qz .warte,.qz .pl{background:" + c.sf2 + "}.qz .warte.gut{background:#1e6b3a;color:#fff}.qz .warte.schlecht{background:#8c2f2a;color:#fff}.qz .balken i,.qz-beam .balken i{background:" + c.ac + "}" +
+    var f = c.dark ? ["#ff9b94", "#8ec1ff", "#ffcf6b", "#8fe3a8", "#d3b3ff", "#7fe0ee"] : ["#b3261e", "#1f5fbf", "#8a5a00", "#1e6b3a", "#6b3fa0", "#0b6470"], wf = "", i;
+    for (i = 0; i < 6; i++) { wf += ".qz-beam .wolke .w" + i + "{color:" + f[i] + "}"; }
+    return wf + ".qz .err{color:" + c.err + "}.qz .warte,.qz .pl{background:" + c.sf2 + "}.qz .warte.gut{background:#1e6b3a;color:#fff}.qz .warte.schlecht{background:#8c2f2a;color:#fff}.qz .balken i,.qz-beam .balken i{background:" + c.ac + "}" +
       ".qz input[type=text],.qz input[type=number],.qz select,.qz textarea{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}" +
       ".qz button.qz-aw.sel{box-shadow:0 0 0 3px " + c.tx + "}.qz-beam{background:" + c.bg + ";color:" + c.tx + "}.qz-beam .oben,.qz-beam .unten{background:" + c.sf2 + "}.qz-beam .cd{color:" + c.link + "}.qz-beam .erkl,.qz-beam .rg,.qz-beam .leute button{background:" + c.sf2 + "}" +
       ".qz-beam .leute .weg{background:" + c.err + ";color:" + (c.dark ? "#111" : "#fff") + "}.qz-beam .leute .fort{opacity:.45}.qz-beam button.k{background:" + c.ac + ";color:" + c.onac + "}.qz-beam button.k.leise{background:transparent;color:" + c.tx + ";box-shadow:inset 0 0 0 2px " + c.bd + "}";
@@ -169,7 +171,7 @@
   /* ---------- Allein spielen: der Server schickt das ganze Quiz, ausgewertet wird nur hier ---------- */
   function soloAuf(r) {
     schluss();
-    solo = { title: r.solo.title, q: r.solo.q.filter(function (f) { return f.t !== "umfrage"; }), i: 0, ok: 0 };
+    solo = { title: r.solo.title, q: r.solo.q.filter(function (f) { return !OHNE[f.t]; }), i: 0, ok: 0 };
     melden(r.fremd ? r.code : ""); soloFrage();
   }
   function soloFuss(text) { box.innerHTML += (text ? '<button type="button" class="btn big" id="sWeiter">' + text + "</button>" : "") + '<button type="button" class="btn text" id="sEnde">' + (solo.i < solo.q.length ? "Aufhören" : "Zur Startseite des Quiz") + "</button>"; on("sEnde", function () { home(); }); }
@@ -267,6 +269,7 @@
     lastS = r.s;
     if (s !== sig) { sig = s; if (host) { malBeam(); } else { malHandy(neu); } }
     ticken(); melden(r.fremd && !host ? code : "");
+    if (host && r.sum && r.s === "frage") { malLive(); }
     var e = $id("qHat"); if (e && r.s === "frage") { e.innerHTML = hatText(); }
     e = $id("qDa"); if (e) { e.innerHTML = r.da + " dabei"; }
   }
@@ -288,6 +291,10 @@
     var h = '<p class="frage">' + esc(f.q) + "</p>" + bild(f), i;
     if (f.t === "zahl") {
       h += '<label for="qZahl">Deine Schätzung' + (f.u ? " in " + esc(f.u) : "") + '</label><input type="text" inputmode="decimal" id="qZahl" autocomplete="off" maxlength="20"><button type="button" class="btn big" id="qSend">Abschicken</button>';
+    } else if (f.t === "wolke") {
+      h += '<p class="muted">' + (f.k > 1 ? "Bis zu " + f.k + " Antworten" : "Eine Antwort") + ", kurz und ohne Namen. Alle sehen sie auf dem Bildschirm.</p>";
+      for (i = 0; i < f.k; i++) { h += '<input type="text" class="qz-wort" maxlength="25" autocomplete="off" aria-label="Antwort ' + (i + 1) + '">'; }
+      h += '<button type="button" class="btn big" id="qSend">Abschicken</button>';
     } else {
       if (f.multi) { h += '<p class="muted">Mehrere Antworten möglich' + (f.t === "wahl" ? ", nur alle richtigen zusammen zählen" : "") + ".</p>"; }
       for (i = 0; i < f.o.length; i++) { h += '<button type="button" class="qz-aw qz-f' + i + '" data-i="' + i + '"' + (f.multi ? ' aria-pressed="false"' : "") + '><span class="nr">' + ABC.charAt(i) + '</span><span class="tx">' + esc(f.o[i]) + "</span></button>"; }
@@ -297,7 +304,7 @@
   }
   function loesHtml(f, m) {
     var h = "", x;
-    if (f.t === "umfrage") { h += '<div class="warte"><b>' + (m.v === null ? "Keine Antwort" : "Danke!") + "</b><span>" + (m.v === null ? "Diesmal warst du nicht dabei." : "Du: " + esc(meine(f, m.v))) + "</span></div>"; }
+    if (OHNE[f.t]) { h += '<div class="warte"><b>' + (m.v === null ? "Keine Antwort" : "Danke!") + "</b><span>" + (m.v === null ? "Diesmal warst du nicht dabei." : "Du: " + esc(meine(f, m.v))) + "</span></div>"; }
     else {
       x = m.txt || (m.v === null ? "Keine Antwort" : m.ok ? "Richtig!" : f.t === "zahl" ? "Daneben" : "Leider falsch");
       h += '<div class="warte ' + (m.v === null || (f.t === "zahl" && !m.ok) ? "" : m.ok ? "gut" : "schlecht") + '"><b>' + x + "</b>" + (m.v !== null ? "<span>Du: " + esc(meine(f, m.v)) + "</span>" : "") + (m.plus ? "<br><span>+" + tsd(m.plus) + " Punkte</span>" : "") + "</div>" +
@@ -337,10 +344,14 @@
     if (neu && w.navigator.vibrate && v.s === "frage" && !v.vor) { try { w.navigator.vibrate(80); } catch (e) {} }
   }
   function eingabe() {
-    on("qSend", function () { antworte($id("qZahl") ? $id("qZahl").value : wahl); });
+    var l = box.querySelectorAll(".qz-wort"), i;
+    function worte() { var x = [], k; for (k = 0; k < l.length; k++) { if (trim(l[k].value)) { x.push(trim(l[k].value)); } } antworte(x); }
+    on("qSend", function () { if (l.length) { worte(); } else { antworte($id("qZahl") ? $id("qZahl").value : wahl); } });
+    function taste(e, n) { e.onkeydown = function (ev) { ev = ev || w.event; if (ev.keyCode === 13) { if (ev.preventDefault) { ev.preventDefault(); } if (n) { n.focus(); } else { worte(); } } }; }
+    for (i = 0; i < l.length; i++) { taste(l[i], l[i + 1]); }
     enter("qZahl", function () { antworte($id("qZahl").value); });
   }
-  function meine(f, x) { if (f.t === "zahl") { return num(x) + (f.u ? " " + f.u : ""); } return x.map(function (i) { return f.o[i]; }).join(", "); }
+  function meine(f, x) { if (f.t === "wolke") { return x.join(", "); } if (f.t === "zahl") { return num(x) + (f.u ? " " + f.u : ""); } return x.map(function (i) { return f.o[i]; }).join(", "); }
   box.onclick = function (ev) {
     var t = (ev || w.event).target || w.event.srcElement, i, k, b;
     while (t && t !== box && !(t.getAttribute && t.getAttribute("data-i"))) { t = t.parentNode; }
@@ -352,7 +363,7 @@
   };
   function antworte(x, knopf) {
     if (sendet) { return; }
-    if (typeof x !== "string" && !x.length) { $id("qErr").innerHTML = "Wähle eine Antwort."; return; }
+    if (typeof x !== "string" && !x.length) { $id("qErr").innerHTML = v.f.t === "wolke" ? "Schreib mindestens ein Wort." : "Wähle eine Antwort."; return; }
     if (solo) { soloAntwort(x); return; }
     var l = box.querySelectorAll(".qz-aw"), i, no = v.no;
     sendet = true;
@@ -374,7 +385,7 @@
     if (w.qrcode) { cb(); return; }
     var s = d.createElement("script"); s.src = "../../assets/qrcode.js"; s.onload = cb; d.getElementsByTagName("head")[0].appendChild(s);
   }
-  function groesse() { if (beam) { beam.style.fontSize = Math.max(14, Math.min(w.innerWidth / 60, w.innerHeight / 34)) + "px"; } }
+  function groesse() { if (beam) { beam.style.fontSize = Math.max(14, Math.min(w.innerWidth / 60, w.innerHeight / 34)) + "px"; if ($id("qWolke") && v && v.sum && v.sum.wo) { wolke($id("qWolke"), v.sum.wo); } } }
   function beamAuf() {
     beam = d.createElement("div"); beam.className = "qz-beam"; beam.innerHTML = '<div class="mitte"><p>Verbinde …</p></div>';
     d.body.appendChild(beam); d.documentElement.className += " qz-an"; box.innerHTML = "";
@@ -385,7 +396,8 @@
       if ((k === 32 && !(t && t.tagName === "BUTTON")) || k === 39 || k === 34) { ev.preventDefault(); weiter(); }
     };
     beam.onclick = function (ev) {
-      var t = (ev || w.event).target, id = t.getAttribute && t.getAttribute("data-weg");
+      var t = (ev || w.event).target, id = t.getAttribute && t.getAttribute("data-weg"), wort = t.getAttribute && t.getAttribute("data-w");
+      if (wort !== null && v && v.sum && v.sum.wo) { wortWeg(wort); return; }
       if (!id) { return; }
       if (weg === +id) { weg = 0; send({ a: "kick", who: id }); return; }
       weg = +id; sig = ""; malBeam();
@@ -412,6 +424,48 @@
     }
     return h + "</div>";
   }
+  /* Wortwolke: Wörter bleiben an ihrem Platz in der Reihe, nur die Größe wächst. Die Schrift wird so klein, dass alles auf den Bildschirm passt. */
+  function wolke(e, wo) {
+    var max = 1, alt = {}, i, x, b, k, n = e.children, m = beam.querySelector(".mitte"), g = 1.7, viele = wo.length > 100;
+    if (viele) { x = wo.slice(0).sort(function (a, c) { return c[1] - a[1]; })[99][1]; k = 0; wo = wo.filter(function (y) { return y[1] >= x && k++ < 100; }); }
+    for (i = n.length - 1; i >= 0; i--) { b = n[i].getAttribute("data-wort"); if (b === null) { e.removeChild(n[i]); } else { alt["$" + b] = n[i]; } }
+    if (!wo.length) { e.innerHTML = '<p>' + (v.s === "frage" ? "Noch keine Antworten" : "Keine Antworten") + "</p>"; return; }
+    for (i = 0; i < wo.length; i++) { max = Math.max(max, wo[i][1]); }
+    for (i = 0; i < wo.length; i++) {
+      x = wo[i]; k = "$" + x[0].toLowerCase(); b = alt[k];
+      if (!b) { b = d.createElement("button"); b.type = "button"; b.setAttribute("data-wort", x[0].toLowerCase()); }
+      delete alt[k];
+      b.className = "w" + farbe(k); b.title = x[1] + "-mal, anklicken zum Entfernen"; b.setAttribute("data-w", x[0]);
+      if (b.textContent !== x[0]) { b.textContent = x[0]; }
+      b.style.fontSize = (max < 2 ? 1.4 : 1 + 1.8 * Math.sqrt((x[1] - 1) / (max - 1))) + "em";
+      if (e.children[i] !== b) { e.insertBefore(b, e.children[i] || null); }
+    }
+    for (k in alt) { if (Object.prototype.hasOwnProperty.call(alt, k)) { e.removeChild(alt[k]); } }
+    if (viele) { b = d.createElement("p"); b.innerHTML = "Die 100 häufigsten, alle stehen in der CSV-Datei."; e.appendChild(b); }
+    do { e.style.fontSize = g + "em"; g -= 0.1; } while (g > 0.5 && m.scrollHeight > m.clientHeight + 1);
+  }
+  function farbe(s) { var n = 0, i; for (i = 0; i < s.length; i++) { n = (n * 31 + s.charCodeAt(i)) % 9973; } return n % 6; }
+  /* Ergebnis während der Frage: Balken und Wolke an Ort und Stelle nachführen */
+  function malLive() {
+    var e = $id("qWolke"), i, p, a, b;
+    if (e) { wolke(e, v.sum.wo); return; }
+    a = beam.querySelectorAll(".fuell"); b = beam.querySelectorAll(".pz");
+    for (i = 0; i < a.length && i < v.sum.c.length; i++) { p = prozent(v.sum.c[i], v.sum.n); a[i].style.width = p + "%"; b[i].innerHTML = p + " %<small>" + v.sum.c[i] + "</small>"; }
+  }
+  function wortWeg(wort, zu) {
+    send({ a: "wort", n: v.n, w: wort, zu: zu ? 1 : null }, function (e) {
+      clearTimeout(wegZeit);
+      if (e || !v || !v.sum || !v.sum.wo) { return; }
+      if ($id("qWolke")) { wolke($id("qWolke"), v.sum.wo); }
+      wegWort = zu ? "" : wort; malWeg();
+      wegZeit = setTimeout(function () { wegWort = ""; malWeg(); }, 8000);
+    });
+  }
+  function malWeg() {
+    var e = $id("qWeg"); if (!e) { return; }
+    e.innerHTML = wegWort ? "· „" + esc(wegWort) + '“ entfernt <button type="button" class="k leise" id="qZu">Rückgängig</button>' : "";
+    on("qZu", function () { wortWeg(wegWort, true); });
+  }
   function rangHtml(l, plus) {
     var h = "", i, x;
     for (i = 0; i < l.length; i++) { x = l[i]; h += '<div class="rg' + (!plus && x.platz < 3 ? " p" + x.platz : "") + '"><span>' + x.platz + ".</span><b>" + esc(x.name) + "</b>" + (plus && x.plus ? "<small>+" + tsd(x.plus) + "</small>" : "") + "<span>" + tsd(x.pts) + "</span></div>"; }
@@ -419,7 +473,7 @@
   }
   function ergText(x) {
     if (!x.n) { return "keine Antwort"; }
-    if (x.t === "umfrage") { return x.n + (x.n === 1 ? " Antwort" : " Antworten"); }
+    if (OHNE[x.t]) { return x.n + (x.n === 1 ? " Antwort" : " Antworten"); }
     return prozent(x.ok, x.n) + " % richtig";
   }
   function mitte(l) { var m = Math.floor(l.length / 2); return l.length % 2 ? l[m] : (l[m - 1] + l[m]) / 2; }
@@ -437,7 +491,7 @@
       h = '<p class="frage' + (f.q.length > 120 ? " lang" : "") + '">' + esc(f.q) + "</p>" + bild(f);
       if (v.vor > 0) { h += '<p class="vor" id="qVor"></p>'; }
       else {
-        h += f.t === "zahl" ? '<p class="loes">Schätzt' + (f.u ? " in " + esc(f.u) : "") + "!</p>" : antwortenHtml(f) + (f.multi ? "<p>Mehrere Antworten möglich.</p>" : "");
+        h += f.t === "wolke" ? (f.live ? '<div class="wolke" id="qWolke"></div>' : '<p class="loes">Schreibt eure Antworten!</p>') : f.t === "umfrage" && f.live ? antwortenHtml(f, v.sum) + (f.multi ? "<p>Mehrere Antworten möglich.</p>" : "") : f.t === "zahl" ? '<p class="loes">Schätzt' + (f.u ? " in " + esc(f.u) : "") + "!</p>" : antwortenHtml(f) + (f.multi ? "<p>Mehrere Antworten möglich.</p>" : "");
       }
       knopf = "Auflösen"; info = '<span id="qHat">' + hatText() + "</span>";
     } else if (v.s === "loesung") {
@@ -445,9 +499,9 @@
       if (f.t === "zahl") {
         l = v.sum.w;
         h += '<p class="loes">' + esc(meine(f, f.r)) + "</p>" + (l.length ? '<p style="text-align:center;margin-bottom:.8em">Eure Schätzungen: ' + (l.length > 1 ? "von " + num(l[0]) + " bis " + num(l[l.length - 1]) + ", in der Mitte " + num(mitte(l)) : num(l[0])) + "</p>" : "");
-      } else { h += antwortenHtml(f, v.sum); }
+      } else { h += f.t === "wolke" ? '<div class="wolke" id="qWolke"></div>' : antwortenHtml(f, v.sum); }
       if (f.e) { h += '<p class="erkl">' + esc(f.e) + "</p>"; }
-      info = v.sum.n ? (f.t === "umfrage" ? "" : v.sum.ok + " von " + v.sum.n + " richtig") : "Niemand hat geantwortet";
+      info = v.sum.n ? (OHNE[f.t] ? v.sum.n + (v.sum.n === 1 ? " Antwort" : " Antworten") : v.sum.ok + " von " + v.sum.n + " richtig") : "Niemand hat geantwortet";
       if (v.n >= v.von - 1) { knopf = "Zum Ergebnis"; }
     } else if (v.s === "rang") { h = '<p class="frage">Zwischenstand</p>' + rangHtml(v.top, true); knopf = "Nächste Frage"; }
     else {
@@ -460,9 +514,10 @@
       info = "Beenden löscht Namen und Antworten.";
     }
     beam.innerHTML = '<div class="oben"><b class="ti">' + esc(v.title) + "</b>" + (v.n >= 0 && v.s !== "ende" ? "<span>Frage " + (v.n + 1) + " von " + v.von + "</span>" : "") + (v.s === "frage" && tZu ? '<span id="qZeit" style="font-weight:800;font-size:1.3em"></span>' : "") +
-      (v.s === "lobby" || v.s === "ende" ? "" : '<span class="cd">' + esc(code) + "</span>") + '<span id="qDa">' + v.da + ' dabei</span></div>' + (v.s === "frage" && tZu ? '<div class="balken"><i id="qBalken"></i></div>' : "") + '<div class="mitte"><div class="innen">' + h + '</div></div><div class="unten"><span class="info"><span id="qInfo">' + info + '</span> <span id="qNetz" role="status"></span></span>' +
+      (v.s === "lobby" || v.s === "ende" ? "" : '<span class="cd">' + esc(code) + "</span>") + '<span id="qDa">' + v.da + ' dabei</span></div>' + (v.s === "frage" && tZu ? '<div class="balken"><i id="qBalken"></i></div>' : "") + '<div class="mitte"><div class="innen">' + h + '</div></div><div class="unten"><span class="info"><span id="qInfo">' + info + '</span> <span id="qWeg" role="status"></span> <span id="qNetz" role="status"></span></span>' +
       '<button type="button" class="k leise" id="qVoll">Vollbild</button>' + (v.s === "ende" ? '<button type="button" class="k leise" id="qCsv">Ergebnis als CSV</button>' : "") + '<button type="button" class="k leise" id="qStop">Beenden</button>' +
       (v.s === "ende" ? "" : '<button type="button" class="k" id="qWeiter"' + ((v.s === "lobby" && !v.p.length) || (v.s === "frage" && v.vor > 0) ? " disabled" : "") + ">" + knopf + "</button>") + "</div>";
+    if ($id("qWolke")) { wolke($id("qWolke"), (v.sum && v.sum.wo) || []); malWeg(); } else { wegWort = ""; }
     on("qWeiter", weiter); on("qVoll", vollbild); on("qCsv", csv);
     if (v.s === "ende") { sicher("qStop", "Alles löschen?", function () { send({ a: "close" }, function (e) { if (!e) { ls("qz.host", null); if (d.fullscreenElement) { vollbild(); } home(); } }); }); }
     else if (v.s === "lobby") { sicher("qStop", "Wirklich beenden?", function () { send({ a: "close" }, function (e) { if (!e) { ls("qz.host", null); home(); } }); }); }
@@ -474,10 +529,11 @@
   }
   /* nur Summen, keine Namen; für Excel mit Semikolon und BOM */
   function csv() {
-    var z = [["Nr.", "Frage", "Antwort", "Richtig", "Stimmen", "Prozent"]], i, k, x, t, a, b, n = "quiz-ergebnis.csv";
+    var z = [["Nr.", "Frage", "Antwort", "Richtig", "Stimmen", "Prozent"]], i, k, l, x, t, a, b, n = "quiz-ergebnis.csv";
     for (i = 0; i < v.erg.length; i++) {
       x = v.erg[i];
       if (x.t === "zahl") { z.push([x.i + 1, x.q, num(x.r) + (x.u ? " " + x.u : ""), "ja", x.ok, prozent(x.ok, x.n)]); for (k = 0; k < x.w.length; k++) { z.push([x.i + 1, x.q, "Schätzung: " + num(x.w[k]), "", 1, ""]); } }
+      else if (x.t === "wolke") { l = x.wo.slice(0).sort(function (p, q) { return q[1] - p[1]; }); for (k = 0; k < l.length; k++) { z.push([x.i + 1, x.q, l[k][0], "", l[k][1], prozent(l[k][1], x.n)]); } }
       else { for (k = 0; k < x.o.length; k++) { z.push([x.i + 1, x.q, x.o[k], x.r ? (x.r.indexOf(k) >= 0 ? "ja" : "nein") : "", x.c[k], prozent(x.c[k], x.n)]); } }
     }
     t = "\ufeff" + z.map(function (r) { return r.map(function (c) { c = String(c).replace(/\s+/g, " "); if (/^[=+\-@]/.test(c) && !/^-?[\d,]+$/.test(c)) { c = "'" + c; } return '"' + c.replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
