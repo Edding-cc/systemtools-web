@@ -4,7 +4,6 @@
 
    Programme erledigen Aufgaben im Rechenzentrum, Trojaner bringen sie zum Absturz. Besprechung mit Abstimmung, Sabotagen, Kabelschächte.
    Bots füllen die Runde auf und springen ein, wenn jemand geht; gesteuert vom Server. Dann gibt es für Lebende nur fertige Sätze (Quick Chat).
-   Sind Fremde aus „Offene Runden“ dabei (offen.js), gibt es auch für Geister und nach dem Spiel keinen freien Text.
    Online über /api/bluescreen.php (dort steht auch die Beschreibung der Ansicht v), allein zum Üben über uebung.js. Beide beantworten dieselben Anfragen. */
 (function (w, d) {
   "use strict";
@@ -228,7 +227,6 @@
     }
     if (c.bots > n) { h += '<p class="muted">Beim Start ' + (c.bots - n === 1 ? "kommt 1 Bot" : "kommen " + (c.bots - n) + " Bots") + " dazu.</p>"; }
     if (w.OFFEN) { h += w.OFFEN.schalter(v, v.host, c.mode); }
-    if (v.offen || v.m.some(function (m) { return v.fremd && v.fremd.indexOf(m.pid) >= 0; })) { h += '<p class="muted">Sobald Fremde mitspielen, gibt es in der Besprechung nur fertige Sätze und sonst keinen Chat.</p>'; }
     h += '<h3>Deine Farbe</h3><div class="farben">';
     for (i = 0; i < B.FARBE.length; i++) { h += '<button type="button" id="bF' + i + '" data-f="' + i + '" aria-label="' + B.FARBE[i][0] + '" aria-pressed="' + (i === mein) + '" class="' + (i === mein ? "wahl" : "") + '"' + (weg.indexOf(i) >= 0 ? " disabled" : "") + ">" + kopf(i) + "</button>"; }
     h += "</div><h3>Einstellungen</h3>";
