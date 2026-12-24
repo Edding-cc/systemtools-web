@@ -70,7 +70,10 @@
   }
 
   function begin() {
-    on = true; asking = false; got = false; data = []; low = null; noLin = false;
+    var i, off = data.length ? now() - GAP - data[data.length - 1].t : 0;
+    on = true; asking = false; got = false; low = null; noLin = false;
+    // Nach der Pause weiterlaufen: der alte Verlauf endet immer eine kleine Lücke vor den neuen Werten
+    for (i = 0; i < data.length; i++) { data[i].t += off; }
     msg("Warte auf Werte …"); button();
     w.addEventListener("devicemotion", motion, false);
     clearTimeout(wait);
