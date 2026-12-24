@@ -466,6 +466,7 @@ function beep(times = 3) {
    Im Hintergrund (Tab verdeckt) bleibt alles stumm.
      SND.play("zug")          spielt einen Ton (Namen siehe SND_LIB), optional SND.play("wuerfel", {n: 2}); {delay: s} verzögert, {vol: 0–1} leiser
      SND.pen("fein")           Dauerton für den Zeichenblock: .move(px pro ms), .stop()
+     SND.loop("summen")       Dauerton (Namen siehe SND_LOOP) -> {stop} oder null
      SND.end(true|false|null)  Spielende: gewonnen / verloren / unentschieden
      SND.fx((ac, out, t) => …) eigener Klang;  SND.on() / SND.set({on, vol}) / SND.cfg()
    Spiele in SND_APPS bekommen in der Kopfzeile einen Lautsprecher-Knopf (gilt für alle Apps).
@@ -562,10 +563,56 @@ const SND_LIB = (() => {
     reihe: (ac, o, t) => notes(ac, o, t, [523, 659, 784, 1047, 1319], .05, .12, { type: "square", vol: .20 }),
     aus: (ac, o, t) => { notes(ac, o, t, [392, 330, 262], .16, .18, { type: "square", vol: .22, curve: "lin" }); tone(ac, o, t + .48, 196, .6, { type: "square", vol: .22, f2: 98 }); },
     bonus: (ac, o, t) => notes(ac, o, t, [784, 988, 1175, 1568], .045, .1, { type: "square", vol: .18 }),
-    zisch: (ac, o, t) => noise(ac, o, t, .22, { vol: .45, ft: "bandpass", ff: 1200, ff2: 5000, q: 1.5, att: .04 })
+    zisch: (ac, o, t) => noise(ac, o, t, .22, { vol: .45, ft: "bandpass", ff: 1200, ff2: 5000, q: 1.5, att: .04 }),
+    /* --- Bluescreen --- */
+    schritt1: (ac, o, t) => { noise(ac, o, t, .05, { vol: .22, ft: "lowpass", ff: 520, ff2: 180, q: .7, att: .004 }); tone(ac, o, t, 105, .055, { vol: .16, f2: 70 }); noise(ac, o, t + .012, .018, { vol: .05, ff: 2600, q: 1.5 }); },
+    schritt2: (ac, o, t) => { noise(ac, o, t, .05, { vol: .2, ft: "lowpass", ff: 640, ff2: 200, q: .7, att: .004 }); tone(ac, o, t, 122, .055, { vol: .14, f2: 80 }); noise(ac, o, t + .012, .018, { vol: .04, ff: 3100, q: 1.5 }); },
+    stecker: (ac, o, t) => { noise(ac, o, t, .05, { vol: .3, ff: 1900, ff2: 3200, q: 1.2, att: .02 }); noise(ac, o, t + .06, .025, { vol: .7, ff: 2100, q: 4 }); tone(ac, o, t + .06, 340, .07, { vol: .35, f2: 210 }); tone(ac, o, t + .1, 1568, .12, { vol: .1 }); },
+    falsch: (ac, o, t) => { tone(ac, o, t, 150, .11, { type: "square", vol: .16, curve: "lin" }); tone(ac, o, t + .13, 120, .16, { type: "square", vol: .16, curve: "lin" }); },
+    wischen: (ac, o, t) => noise(ac, o, t, .16, { vol: .3, ff: 1500 + Math.random() * 500, ff2: 3600, q: .9, att: .05 }),
+    luefteran: (ac, o, t) => { tone(ac, o, t, 60, 1.4, { type: "triangle", vol: .22, f2: 190, att: .5, curve: "lin" }); noise(ac, o, t, 1.5, { vol: .3, ft: "bandpass", ff: 260, ff2: 1300, q: .7, att: .7 }); },
+    platteraus: (ac, o, t) => { noise(ac, o, t, .18, { vol: .32, ff: 900, ff2: 2300, q: 1.6, att: .05 }); noise(ac, o, t + .17, .025, { vol: .5, ff: 1500, q: 3 }); },
+    platterein: (ac, o, t) => { noise(ac, o, t, .16, { vol: .32, ff: 2300, ff2: 900, q: 1.6, att: .04 }); clack(ac, o, t + .16, .75, .9); tone(ac, o, t + .3, 1175, .09, { vol: .16 }); tone(ac, o, t + .39, 1568, .14, { vol: .16 }); },
+    hebel: (ac, o, t) => { noise(ac, o, t, .02, { vol: .7, ff: 2800, q: 3 }); tone(ac, o, t, 240, .08, { vol: .4, f2: 130 }); noise(ac, o, t + .035, .03, { vol: .35, ff: 1200, q: 2 }); },
+    stroman: (ac, o, t) => { clack(ac, o, t, .6, 1.2); tone(ac, o, t + .06, 50, .9, { type: "sawtooth", vol: .16, f2: 100, att: .1 }); tone(ac, o, t + .06, 200, .9, { vol: .16, f2: 400, att: .25 }); },
+    kassette: (ac, o, t) => { clack(ac, o, t, .9, .6); noise(ac, o, t + .05, .03, { vol: .3, ff: 3400, q: 3 }); clack(ac, o, t + .1, 1.15, .4); },
+    tasse: (ac, o, t) => { tone(ac, o, t, 2350, .16, { vol: .16 }); tone(ac, o, t, 3720, .1, { vol: .08 }); tone(ac, o, t, 300, .06, { vol: .3, f2: 200 }); },
+    schalter: (ac, o, t) => { noise(ac, o, t, .016, { vol: .55, ff: 3400, q: 3 }); tone(ac, o, t, 420, .04, { vol: .3, f2: 260 }); },
+    generator: (ac, o, t) => { [0, .13, .26].forEach((d, i) => tone(ac, o, t + d, 62 + i * 9, .1, { type: "sawtooth", vol: .3 })); tone(ac, o, t + .4, 74, .9, { type: "sawtooth", vol: .24, f2: 98, att: .06, curve: "lin" }); noise(ac, o, t + .4, .9, { vol: .18, ft: "lowpass", ff: 500, att: .1 }); },
+    ventil: (ac, o, t) => { const k = .9 + Math.random() * .25; tone(ac, o, t, 620 * k, .14, { type: "triangle", vol: .11, f2: 880 * k, att: .04 }); noise(ac, o, t, .12, { vol: .14, ff: 1700 * k, q: 6, att: .04 }); },
+    wasser: (ac, o, t) => { noise(ac, o, t, 1.3, { vol: .34, ft: "bandpass", ff: 500, ff2: 1600, q: .6, att: .3 }); for (let i = 0; i < 6; i++) tone(ac, o, t + .15 + i * .14, 420 + Math.random() * 500, .07, { vol: .08, f2: 1100 + Math.random() * 400 }); },
+    rechneraus: (ac, o, t) => { noise(ac, o, t, .06, { vol: .6, ft: "highpass", ff: 1500 }); for (let i = 0; i < 6; i++) tone(ac, o, t + .05 + i * .055, [880, 233, 740, 185, 587, 147][i], .05, { type: "square", vol: .2, curve: "lin" }); tone(ac, o, t + .4, 330, 1.15, { type: "sawtooth", vol: .22, f2: 38 }); tone(ac, o, t + .4, 311, 1.15, { type: "square", vol: .1, f2: 35 }); tone(ac, o, t + 1.45, 58, .45, { vol: .5, f2: 34 }); },
+    alarm: (ac, o, t) => { [0, .34, .68].forEach(d => { tone(ac, o, t + d, 622, .16, { type: "square", vol: .19, curve: "lin" }); tone(ac, o, t + d, 932, .16, { type: "triangle", vol: .16, curve: "lin" }); tone(ac, o, t + d + .17, 466, .16, { type: "square", vol: .19, curve: "lin" }); tone(ac, o, t + d + .17, 698, .16, { type: "triangle", vol: .16, curve: "lin" }); }); },
+    hitze: (ac, o, t) => { tone(ac, o, t, 440, .2, { type: "square", vol: .13, f2: 520, curve: "lin", att: .02 }); tone(ac, o, t, 220, .22, { type: "triangle", vol: .22, curve: "lin", att: .02 }); },
+    lichtaus: (ac, o, t) => { clack(ac, o, t, .55, 1.1); tone(ac, o, t + .04, 240, .95, { type: "triangle", vol: .3, f2: 42 }); noise(ac, o, t + .04, .7, { vol: .14, ft: "lowpass", ff: 1200, ff2: 100 }); },
+    lichtan: (ac, o, t) => { clack(ac, o, t, .7, .9); [0, .07, .19].forEach(d => noise(ac, o, t + .08 + d, .03, { vol: .22, ff: 4200, q: 3 })); tone(ac, o, t + .3, 220, .4, { type: "triangle", vol: .18, f2: 440, att: .05 }); },
+    nachricht: (ac, o, t) => { tone(ac, o, t, 660, .06, { vol: .17 }); tone(ac, o, t + .055, 990, .11, { vol: .15 }); },
+    stimme: (ac, o, t) => { tone(ac, o, t, 200, .07, { vol: .34, f2: 120 }); noise(ac, o, t, .035, { vol: .3, ff: 900, q: 1.5 }); },
+    sekunde: (ac, o, t) => { noise(ac, o, t, .014, { vol: .4, ff: 2600, q: 6 }); tone(ac, o, t, 1250, .035, { vol: .2, f2: 900 }); },
+    letzte: (ac, o, t) => { noise(ac, o, t, .014, { vol: .45, ff: 3200, q: 6 }); tone(ac, o, t, 1660, .16, { vol: .22 }); },
+    kommt: (ac, o, t) => { tone(ac, o, t, 392, .1, { type: "triangle", vol: .24 }); tone(ac, o, t + .09, 587, .2, { type: "triangle", vol: .24 }); }
   };
   return L;
 })();
+// Dauertöne für SND.loop: (ac, out) => stop()
+const SND_LOOP = {
+  summen: (ac, out) => {
+    const g = ac.createGain(), teile = [], b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), d = b.getChannelData(0); let x = 0;
+    for (let i = 0; i < d.length; i++) { x = x * .97 + (Math.random() * 2 - 1) * .03; d[i] = x * 5; }
+    for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[d.length - 4000 + i] * (1 - k); }   // Anfang und Ende gehen ineinander über
+    const r = ac.createBufferSource(); r.buffer = b; r.loop = true; r.loopEnd = (d.length - 4000) / ac.sampleRate; const rg = ac.createGain(); rg.gain.value = .075; r.connect(rg); rg.connect(g); teile.push(r);
+    [[100, .02], [150.4, .012], [201, .007]].forEach(([f, v]) => { const s = ac.createOscillator(), sg = ac.createGain(); s.frequency.value = f; s.type = "triangle"; sg.gain.value = v; s.connect(sg); sg.connect(g); teile.push(s); });
+    g.gain.value = 0.0001; g.gain.linearRampToValueAtTime(1, ac.currentTime + 1.2); g.connect(out); teile.forEach(s => s.start());
+    return () => { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, .15); setTimeout(() => teile.forEach(s => { try { s.stop(); } catch (e) {} }), 900); };
+  },
+  // Kaffee läuft ein
+  kaffee: (ac, out) => {
+    const g = ac.createGain(), b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const r = ac.createBufferSource(), f = ac.createBiquadFilter(), s = ac.createOscillator(), sg = ac.createGain(); r.buffer = b; r.loop = true; f.type = "bandpass"; f.frequency.setValueAtTime(700, ac.currentTime); f.frequency.linearRampToValueAtTime(1700, ac.currentTime + 2); f.Q.value = 1.4;
+    s.type = "sawtooth"; s.frequency.value = 55; sg.gain.value = .07; r.connect(f); f.connect(g); s.connect(sg); sg.connect(g); g.gain.value = 0.0001; g.gain.linearRampToValueAtTime(.32, ac.currentTime + .08); g.connect(out); r.start(); s.start();
+    return () => { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(() => { try { r.stop(); s.stop(); } catch (e) {} }, 500); };
+  }
+};
 
 const SND = (() => {
   const VOL = [.3, .6, 1];
@@ -629,11 +676,13 @@ const SND = (() => {
     };
   }
   const set = c => { store.set("snd", Object.assign({}, store.get("snd", {}), c)); if (ac) { out.gain.value = VOL[cfg().vol]; if (cfg().on) ctx(); else ac.suspend().catch(() => {}); } };
+  // Dauerton (SND_LOOP); null, wenn gerade kein Ton möglich ist
+  function loop(name) { const f = SND_LOOP[name]; if (!f || !cfg().on || document.hidden) return null; const a = ctx(); if (!a) return null; try { return { stop: f(a, out) }; } catch { return null; } }
   // eigener Klang (z. B. Farbfolge): fn(ac, out, t)
   function fx(fn) { if (!cfg().on || document.hidden) return; const a = ctx(); if (!a) return; try { fn(a, out, a.currentTime + .01); } catch {} }
   // Spielende: w = true gewonnen, false verloren, null unentschieden
   const end = w => play(w == null ? "remis" : w ? "sieg" : "niederlage");
-  return { play, pen, fx, end, cfg, set, on: () => cfg().on, names: () => Object.keys(SND_LIB) };
+  return { play, pen, loop, fx, end, cfg, set, on: () => cfg().on, names: () => Object.keys(SND_LIB) };
 })();
 window.SND = SND;   // für ES5-Skripte, die w.SND prüfen (duell.js)
 
