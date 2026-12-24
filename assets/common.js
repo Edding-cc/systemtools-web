@@ -93,6 +93,7 @@ const ICONS = {
   quiz: I('<path d="M4 4h16v11h-9l-4 4v-4H4z"/><path d="M9.8 8a2.2 2.2 0 1 1 3.1 2q-.9.4-.9 1.1M12 13h.01"/>'),
   maumau: I('<rect x="3.5" y="7" width="9" height="13" rx="1.5" transform="rotate(-10 8 13.5)"/><path d="M12.5 5.200l6 1.100a1.5 1.5 0 0 1 1.2 1.700l-1.8 10a1.5 1.5 0 0 1-1.7 1.200l-1.7-.3"/><path d="M8.2 11l1.8 2.5-1.8 2.5-1.8-2.500z"/>'),
   montagsmaler: I('<path d="M20 4a2.1 2.1 0 0 0-3 0L7.5 13.5l3 3L20 7a2.1 2.1 0 0 0 0-3z"/><path d="M7.5 13.5C5 13.5 5.5 17 3 18.5c2 1.5 7.5 1.5 7.5-2"/><path d="M14 20h7M18 16.5h3"/>'),
+  drumherum: I('<path d="M4 5h16v10h-8l-4 4v-4H4z"/><path d="M8 8.5l3 3M11 8.5l-3 3M14 10h3"/>'),
   werwolf: I('<path d="M4 20l3-9 2 3 3-8 3 8 2-3 3 9z"/><path d="M10 15h.01M14 15h.01"/>'),
   ultimate: I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M5 5l2 2M7 5L5 7M18 17a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>'),
   mancala: I('<ellipse cx="12" cy="12" rx="10" ry="6"/><circle cx="8" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/>'),
@@ -197,6 +198,7 @@ const TOOLS = [
   { id: "bluescreen", group: "Spiele", dir: "apps", icon: "bluescreen", title: "Bluescreen", desc: "Finde den Trojaner, bevor er eure Rechner infiziert" },
   { id: "quiz", group: "Spiele", dir: "apps", icon: "quiz", title: "Live-Quiz", desc: "Eigene Fragen auf dem Beamer, alle antworten am Handy" },
   { id: "montagsmaler", group: "Spiele", dir: "apps", icon: "montagsmaler", title: "Montagsmaler", desc: "Einer zeichnet, alle raten um die Wette" },
+  { id: "drumherum", group: "Spiele", dir: "apps", icon: "drumherum", title: "Drumherum", desc: "Begriffe erklären in zwei Teams, ohne die verbotenen Wörter zu sagen" },
   { id: "werwolf", group: "Spiele", dir: "apps", icon: "werwolf", title: "Werwolf", desc: "Das Dorf gegen die Werwölfe – online, am Tisch oder als Spielleiter-Hilfe" },
   { id: "ultimate", group: "Spiele", dir: "apps", icon: "ultimate", title: "Ultimate Tic-Tac-Toe", desc: "Neun Felder in einem – gegen Gerät, Zufall oder Freund" },
   { id: "mancala", group: "Spiele", dir: "apps", icon: "mancala", title: "Mancala", desc: "Steine säen und fangen – gegen Gerät, Zufall oder Freund" },
@@ -632,7 +634,7 @@ const SND = (() => {
 window.SND = SND;   // für ES5-Skripte, die w.SND prüfen (duell.js)
 
 // Apps mit Tönen: Lautsprecher-Knopf in der Kopfzeile
-const SND_APPS = ["turnier", "bluescreen", "quiz", "montagsmaler", "stadtland", "maumau", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
+const SND_APPS = ["turnier", "bluescreen", "quiz", "montagsmaler", "drumherum", "stadtland", "maumau", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
   "kaesekaestchen", "weristes", "carrom", "stb", "fuenfwuerfel", "schiffe", "zeichnen", "farbfolge",
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
   "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",
