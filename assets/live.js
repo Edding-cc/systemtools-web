@@ -18,11 +18,15 @@
      Nach einem Seitenwechsel erscheint eine noch laufende Suche wieder (Wunsch vom 13.12.2026).
    - Turniere (23.12.2026): Wartet eine eigene Turnierpartie, kommt „Dein Spiel ist bereit“, auch während einer anderen Runde und alle
      30 s wieder, solange man fehlt (nach 3 Minuten darf der Gegner kampflos weiter). Die Turnierseite (window.TN) zeigt das selbst;
-     dort kommt nur die Systembenachrichtigung. */
+     dort kommt nur die Systembenachrichtigung.
+   - Steht ein Neustart an (23.12.2026, api/_wartung.php), zeigt jede Seite unten einen Hinweis mit Countdown, auch in einer Runde und
+     auch bei abgeschalteten Hinweisen. Schließen gilt bis zur letzten Minute.
+   - Element #sAn (ganz unten auf den Startseiten) bekommt „An seit 3 Tagen und 4 Stunden“. */
 (function (w, d) {
   "use strict";
   if (w.EddingLive) { return; }
-  var API = "/api/da.php", timer = 0, hideT = 0, ban = null, shown = {}, shownTn = {}, cssDone = false, SHOW = 8000;
+  var API = "/api/da.php", timer = 0, hideT = 0, ban = null, shown = {}, shownTn = {}, cssDone = false, SHOW = 8000,
+    wEl = null, wEnd = 0, wT = 0, wAb = 1e9;   // wAb: ab so vielen Restsekunden zeigen (geschlossen: 60, danach nie mehr)
 
   function ls(k, v) {
     try {
@@ -114,8 +118,8 @@
 
   function tick() {
     clearTimeout(timer);
-    var hid = hidden(), want = enabled() && (!hid || sysOn()) && !busy(), we = d.getElementById("sWatch");
-    get(API + "?s=" + (want ? 1 : 0) + (enabled() && (!hid || sysOn()) ? "&t=1" : "") + (we ? "&w=1" : "") + (hidden() ? "&v=0" : "") + "&_=" + (+new Date()), function (r) {
+    var hid = hidden(), want = enabled() && (!hid || sysOn()) && !busy(), we = d.getElementById("sWatch"), an = d.getElementById("sAn");
+    get(API + "?s=" + (want ? 1 : 0) + (enabled() && (!hid || sysOn()) ? "&t=1" : "") + (we ? "&w=1" : "") + (an ? "&u=1" : "") + (hidden() ? "&v=0" : "") + "&_=" + (+new Date()), function (r) {
       if (r) {
         var el = d.getElementById("sOnline");
         if (el && typeof r.online === "number") { el.textContent = String(Math.max(1, r.online)); }
@@ -124,6 +128,8 @@
           we.getElementsByTagName("b")[0].textContent = String(r.watch || 0);
           we.getElementsByTagName("button")[0].onclick = watch;
         }
+        if (an && r.an) { an.textContent = "An seit " + dauer(r.an); an.style.display = ""; }
+        wartung(typeof r.wartung === "number" ? r.wartung : -1);
         if (r.tn && r.tn.length && enabled() && pickTn(r.tn)) { r.search = null; }
         if (want && r.search && r.search.length && enabled() && !busy()) { pick(r.search); }
       }
@@ -163,6 +169,41 @@
     }
   }
 
+  /* ---------- Laufzeit und angekündigter Neustart ---------- */
+  function zahl(n, eins, viele) { return n + " " + (n === 1 ? eins : viele); }
+  function dauer(s) {
+    var t = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), a = [];
+    if (t) { a.push(zahl(t, "Tag", "Tagen")); }
+    if (h) { a.push(zahl(h, "Stunde", "Stunden")); }
+    if (!t && (m || !h)) { a.push(zahl(Math.max(1, m), "Minute", "Minuten")); }
+    return a.join(" und ");
+  }
+  /* rest = Sekunden bis zum Neustart, 0 = es geht los, -1 = es steht keiner an */
+  function wartung(rest) {
+    if (rest < 0) { wAb = 1e9; wWeg(); return; }
+    wEnd = +new Date() + rest * 1000;
+    if (!wT) { wT = setInterval(wZeig, 1000); }
+    wZeig();
+  }
+  function wWeg() { clearInterval(wT); wT = 0; wLeer(); }
+  function wLeer() { if (wEl && wEl.parentNode) { wEl.parentNode.removeChild(wEl); } wEl = null; }
+  function wZeig() {
+    var s = Math.max(0, Math.round((wEnd - new Date()) / 1000)), p, t;
+    if (s > wAb) { return; }
+    if (!wEl) {
+      css();
+      wEl = d.createElement("div");
+      wEl.className = "live-wart"; wEl.setAttribute("role", "timer");
+      wEl.innerHTML = '<p></p><button type="button" class="live-x" aria-label="Hinweis schließen">×</button>';
+      wEl.getElementsByTagName("button")[0].onclick = function () { wAb = wEnd - new Date() > 61000 ? 60 : -1; wLeer(); };
+      d.body.appendChild(wEl);
+    }
+    p = wEl.getElementsByTagName("p")[0];
+    t = s ? "<b>Neustart in " + (s >= 60 ? Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) + " Minuten" : zahl(s, "Sekunde", "Sekunden")) + "</b> für eine Wartung. Laufende Runden könnt ihr noch spielen, neue gehen erst danach wieder."
+      : "<b>Der Server startet jetzt neu</b>, für eine Wartung. In ein paar Minuten ist er wieder da.";
+    if (p.innerHTML !== t) { p.innerHTML = t; }
+  }
+
   /* ---------- Hinweis ---------- */
   function css() {
     if (cssDone) { return; }
@@ -179,6 +220,8 @@
       ".live-x{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;background:none;color:inherit;font-size:22px;line-height:34px;cursor:pointer;opacity:.75;padding:0}" +
       ".live-t{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#7cf0ff;-webkit-transition:width 8s linear;transition:width 8s linear}" +
       ".live-sys{display:block;border:0;background:none;color:inherit;opacity:.7;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px 0}" +
+      ".live-wart{position:fixed;left:0;right:0;bottom:0;z-index:10001;box-sizing:border-box;padding:10px 48px 10px 14px;background:#7a3b00;color:#fff;" +
+      "font-size:15px;line-height:1.35;text-align:center;box-shadow:0 -4px 16px rgba(0,0,0,.35)}.live-wart p{margin:0}.live-wart .live-x{top:3px}" +
       "html.d-metro .live-ban{border-radius:0}html.d-metro .live-go{border-radius:0}";
     var s = d.createElement("style"); s.id = "liveCss";
     if (s.styleSheet) { s.styleSheet.cssText = t; } else { s.appendChild(d.createTextNode(t)); }
