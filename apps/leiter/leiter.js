@@ -161,7 +161,7 @@
     else { phase = "roll"; turn = nextTurn(); }
     if (!quiet) { if (roundOver()) { finish(); return; } announce(); render(); auto(); pump(); }
   }
-  function finish() { if (mode === "online") { MP.end(winner); } announce(); render(); }
+  function finish() { if (mode === "online") { MP.end(winner, MP.rang(places)); } announce(); render(); }
   /* Gerät, Weitergeben und Computer-Plätze laufen automatisch */
   function auto() {
     clearTimeout(timer);
@@ -269,7 +269,7 @@
       if (mode === "local") { lc = { humans: c.humans || 2, fill: c.fill || "none" }; }
       if (mode === "online") { onl = { seats: c.seats || 2, bots: c.bots || [] }; }
       newGame();
-      if (mode === "online" && c.moves) { for (k = 0; k < c.moves.length; k++) { serverMove(c.moves[k].d, true); } told = places.length; heard = over || places.indexOf(myIdx()) >= 0; lastNote = ""; if (over) { MP.end(winner); } render(); auto(); }
+      if (mode === "online" && c.moves) { for (k = 0; k < c.moves.length; k++) { serverMove(c.moves[k].d, true); } told = places.length; heard = over || places.indexOf(myIdx()) >= 0; lastNote = ""; if (over) { MP.end(winner, MP.rang(places)); } render(); auto(); }
     },
     move: function (dd) { if (mode === "online") { serverMove(dd); } },
     state: function (r) {

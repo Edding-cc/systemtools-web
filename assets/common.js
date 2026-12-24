@@ -138,6 +138,7 @@ const ICONS = {
   symbole: I('<circle cx="8" cy="12" r="6"/><circle cx="16" cy="12" r="6"/><path d="M12 9l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 11.3l2-.3z"/>'),
   animaltower: I('<path d="M5 20h14"/><rect x="8" y="14" width="8" height="5" rx="2"/><rect x="6" y="9" width="10" height="4" rx="2"/><circle cx="12" cy="6" r="2.5"/>'),
   turnier: I('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H4v2a3 3 0 0 0 4 3M16 5h4v2a3 3 0 0 1-4 3M12 13v4M8 20h8M9.5 17h5v3h-5z"/>'),
+  spieleabend: I('<path d="M4 8l4 4 4-7 4 7 4-4-2 9H6z"/><path d="M6 20.5h12"/>'),
   tagesaufgabe: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M9 15l2.2 2.2L15.5 13"/>'),
   reversi: I('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>'),
   codeknacken: I('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>'),
@@ -191,6 +192,7 @@ const TOOLS = [
   { id: "tictactoe", group: "Spiele", dir: "apps", icon: "tictactoe", title: "Tic-Tac-Toe", desc: "Gegen Gerät, Zufall oder Freund – auch online" },
   { id: "vierreihe", group: "Spiele", dir: "apps", icon: "vierreihe", title: "4 Gewinnt", desc: "Steine einwerfen – gegen Gerät, Zufall oder Freund" },
   { id: "reversi", group: "Spiele", dir: "apps", icon: "reversi", title: "Reversi", desc: "Steine einschließen und umdrehen – gegen Gerät, Zufall oder Freund" },
+  { id: "spieleabend", group: "Spiele", dir: "apps", icon: "spieleabend", title: "Spieleabend", desc: "Einmal beitreten, viele Spiele, eine Gesamtwertung – online oder am Tisch" },
   { id: "turnier", group: "Spiele", dir: "apps", icon: "turnier", title: "Turnier", desc: "4 bis 8 Leute im K.-o.-System, mit Code – z. B. Schach oder 4 Gewinnt" },
   { id: "imposter", group: "Spiele", dir: "apps", icon: "imposter", title: "Imposter", desc: "Einer kennt das Wort nicht – online, am Tisch oder auf einem Gerät" },
   { id: "stadtland", group: "Spiele", dir: "apps", icon: "stadtland", title: "Stadt, Land, Fluss", desc: "Ein Buchstabe, viele Kategorien, auch Quatsch und eigene – online, am Tisch oder auf Papier" },
@@ -634,7 +636,7 @@ const SND = (() => {
 window.SND = SND;   // für ES5-Skripte, die w.SND prüfen (duell.js)
 
 // Apps mit Tönen: Lautsprecher-Knopf in der Kopfzeile
-const SND_APPS = ["turnier", "bluescreen", "quiz", "montagsmaler", "drumherum", "stadtland", "maumau", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
+const SND_APPS = ["spieleabend", "turnier", "bluescreen", "quiz", "montagsmaler", "drumherum", "stadtland", "maumau", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
   "kaesekaestchen", "weristes", "carrom", "stb", "fuenfwuerfel", "schiffe", "zeichnen", "farbfolge",
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
   "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",
@@ -748,6 +750,14 @@ function initFs() {
   if (m && window.ResizeObserver) { let q = 0; new ResizeObserver(() => { cancelAnimationFrame(q); q = requestAnimationFrame(centerFs); }).observe(m); }
 }
 if (document.body) initFs(); else addEventListener("DOMContentLoaded", initFs);
+
+/* ---------- Spieleabend ----------
+   Läuft in diesem Browser ein Spieleabend, führt abend.js von Spiel zu Spiel. */
+try {
+  if (window.UI && UI.onServer && localStorage.getItem("ab.id") && /\/apps\//.test(location.pathname)) {
+    const s = document.createElement("script"); s.src = ROOT + "assets/abend.js"; document.head.appendChild(s);
+  }
+} catch {}
 
 /* ---------- Favoriten ----------
    Apps und Tools lassen sich mit dem Stern als Favorit markieren (Schlüssel st.fav, nur in diesem Browser).

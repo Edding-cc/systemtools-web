@@ -207,7 +207,7 @@
     if (!over) { roundOver(); }                   // z. B. weil der letzte Mitspieler die Runde verlassen hat
     render(); announce();
     if (queue.length) { pump(); return; }
-    if (over) { if (mode === "online") { MP.end(seatOf(winner)); } return; }
+    if (over) { if (mode === "online") { MP.end(seatOf(winner), MP.rang(places.map(seatOf))); } return; }
     if (mode === "online") { onlineStep(); return; }
     if (handing() && (!isHuman(turn) || done(turn))) { cpuT = setTimeout(function () { if (handing()) { doGive(); step(); } }, 700); return; }   // Computer und wer fertig ist: von selbst weiter
     if (handing()) { return; }                    // Mensch: wartet auf „Würfel weitergeben“

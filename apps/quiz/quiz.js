@@ -201,6 +201,7 @@
       '<p class="muted">' + (z ? "Eine Schätzung zählt, wenn sie höchstens 10 % daneben liegt. " : "") + "Deine Antworten haben dieses Gerät nicht verlassen.</p>"; soloFuss("Noch einmal");
     on("sWeiter", function () { solo.i = solo.ok = 0; soloFrage(); });
   }
+  function amAbend() { try { return !!w.sessionStorage.getItem("ab.nr"); } catch (e) { return false; } }   // siehe assets/abend.js
   function mitmachen(c, name) {
     c = String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (c.length !== 6) { home("Der Code hat 6 Zeichen."); return; }
@@ -208,6 +209,7 @@
     if (alt[0] === c && alt[1] && name === undefined) { rein(c, alt[1], false); return; }   // war schon drin (Seite neu geladen, QR-Code noch einmal gescannt)
     post({ a: "join", code: c, name: name }, function (e, r) {
       if (r && r.solo) { soloAuf(r); return; }
+      if (r && r.need === "name" && name === undefined && amAbend() && ls("ab.name")) { mitmachen(c, ls("ab.name")); return; }   // am Spieleabend unter dem Nickname, sonst zählen die Punkte nicht
       if (r && r.need === "name") { fragName(c, r.title, name === undefined ? "" : e, name); return; }
       if (e) { home(e); return; }
       ls("qz.me", r.code + " " + r.key); rein(r.code, r.key, false);
