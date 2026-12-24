@@ -2,7 +2,7 @@
    Identische Kopie in systemtools-web und WP-web.apps. Braucht design.js (UI) und common.js ($, $$, nf).
 
    Die Seite liefert das Gerüst: #bwGo (Start/Pause), #bwMode (Knöpfe data-m="move|rot"), #bwGrav (Schalter: Checkbox oder
-   .tg-Knopf), #bwGravRow, #bwReset, #bwMsg (Hinweis) und #bwList (hier entstehen die vier Graphen).
+   .tg-Knopf), #bwGravRow, #bwReset, #bwMsg (Hinweis), #bwTip (nur bei „Bewegung“) und #bwList (hier entstehen die vier Graphen).
 
    Achsen gelten fürs Gerät, nicht für die Bildschirmdrehung: x = rechts, y = Oberkante, z = aus dem Bildschirm zu dir.
    Gemessen wird immer alles (ohne Schwerkraft, mit Schwerkraft, Drehung), damit Umschalten auch in der Pause geht.
@@ -125,7 +125,7 @@
     var g = $("#bwGrav"), b = $$("#bwMode button"), i;
     if (g.type === "checkbox") { g.checked = grav; } else { g.setAttribute("aria-pressed", grav ? "true" : "false"); }
     for (i = 0; i < b.length; i++) { b[i].setAttribute("aria-pressed", b[i].getAttribute("data-m") === mode ? "true" : "false"); }
-    $("#bwGravRow").style.display = mode === "rot" ? "none" : "";
+    $("#bwGravRow").style.display = $("#bwTip").style.display = mode === "rot" ? "none" : "";
     for (i = 0; i < 4; i++) {
       rows[i].b.innerHTML = AXES[mode][i][0];
       rows[i].c.setAttribute("aria-label", "Verlauf " + AXES[mode][i][0] + ", letzte 10 Sekunden");
