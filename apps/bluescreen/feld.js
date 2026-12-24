@@ -102,7 +102,7 @@ var FELD = (function (K, B) {
   function sy(y) { return Math.round((y - cam.y) * T + H / 2); }
   function ring(m, f) { var p = ruhig ? 1 : 1 + Math.sin(zeit * 3) * .08; c.strokeStyle = f; c.lineWidth = 3; c.save(); c.translate(sx(m.x), sy(m.y)); c.scale(1, .5); c.beginPath(); c.arc(0, 0, T * .52 * p, 0, Math.PI * 2); c.restore(); c.stroke(); }
   function malen() {
-    var i, m, liste = [], f, x0 = (W / 2) / T + 2, y0 = (H / 2) / T + 3, X, Y, ich = S.ich, tu = K.zu(), frei = ich.geist;
+    var schrift, i, m, liste = [], f, x0 = (W / 2) / T + 2, y0 = (H / 2) / T + 3, X, Y, ich = S.ich, tu = K.zu(), frei = ich.geist;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = "#171221"; c.fillRect(0, 0, W, H);
     c.drawImage(grund, sx(0), sy(0), grund.width * T / q, grund.height * T / q);
     for (i = 0; i < klappen.length; i++) { klappeMalen(klappen[i]); }
@@ -112,7 +112,7 @@ var FELD = (function (K, B) {
     for (i = 0; i < moebel.length; i++) { m = moebel[i]; if (m.x + m.w > cam.x - x0 && m.x < cam.x + x0 && m.y + m.h > cam.y - y0 && m.y < cam.y + y0) { liste.push({ y: m.fuss, m: m }); } }
     for (i = 0; i < tu.length; i++) { liste.push({ y: tu[i][1] + .9, tu: tu[i] }); }
     for (i = 0; i < S.leichen.length; i++) { m = S.leichen[i]; if (frei || K.sieht(ich.x, ich.y, m[1], m[2], sicht + .3)) { liste.push({ y: m[2] - .05, f: { x: m[1], y: m[2], tot: true, col: S.spieler[m[0]].col } }); } }
-    for (i = 0; i < F.length; i++) { f = F[i]; if (f && f.a > 0 && S.spieler[i] && (frei || K.sieht(ich.x, ich.y, f.x, f.y, sicht + .3))) { f.col = S.spieler[i].col; f.name = S.spieler[i].name; f.geist = S.spieler[i].tot; f.rot = S.spieler[i].tro && S.tro; liste.push({ y: f.y + .2, f: f }); } }
+    for (i = 0; i < F.length; i++) { f = F[i]; if (f && f.a > 0 && S.spieler[i] && (frei || K.sieht(ich.x, ich.y, f.x, f.y, sicht + .3))) { f.col = S.spieler[i].col; f.name = S.spieler[i].name; f.bot = S.spieler[i].bot === 1; f.geist = S.spieler[i].tot; f.rot = S.spieler[i].tro && S.tro; liste.push({ y: f.y + .2, f: f }); } }
     liste.push({ y: ich.y + .2, f: ich });
     liste.sort(function (a, b) { return a.y - b.y; });
     for (i = 0; i < liste.length; i++) {
@@ -123,8 +123,8 @@ var FELD = (function (K, B) {
       c.translate((f.x - cam.x) * T + W / 2, (f.y - cam.y) * T + H / 2 - (f.geist && !ruhig ? (Math.sin(zeit * 2.2 + f.col) * .06 + .1) * T : 0)); c.scale(T, T); B.figur(c, f, zeit); c.restore();
     }
     dunkel(frei);
-    c.textAlign = "center"; c.font = "600 " + Math.max(12, Math.round(T * .27)) + "px " + B.FONT; c.lineJoin = "round";
-    for (i = 0; i < liste.length; i++) { f = liste[i].f; if (!f || f.tot || !f.name || (f.a !== undefined && f.a < .5)) { continue; } X = (f.x - cam.x) * T + W / 2; Y = (f.y - cam.y) * T + H / 2 + T * .42; c.lineWidth = 4; c.strokeStyle = "rgba(20,12,34,.85)"; c.strokeText(f.name, X, Y); c.fillStyle = f.rot || (f === ich && S.tro) ? "#ff9a8c" : "#fff"; c.fillText(f.name, X, Y); }
+    c.textAlign = "center"; c.font = schrift = "600 " + Math.max(12, Math.round(T * .27)) + "px " + B.FONT; c.lineJoin = "round";
+    for (i = 0; i < liste.length; i++) { f = liste[i].f; if (!f || f.tot || !f.name || (f.a !== undefined && f.a < .5)) { continue; } X = (f.x - cam.x) * T + W / 2; Y = (f.y - cam.y) * T + H / 2 + T * .42; c.lineWidth = 4; c.strokeStyle = "rgba(20,12,34,.85)"; c.strokeText(f.name, X, Y); c.fillStyle = f.rot || (f === ich && S.tro) ? "#ff9a8c" : "#fff"; c.fillText(f.name, X, Y); if (f.bot) { c.font = "600 " + Math.max(10, Math.round(T * .2)) + "px " + B.FONT; c.strokeText("Bot", X, Y + T * .24); c.fillStyle = "#c4b9d6"; c.fillText("Bot", X, Y + T * .24); c.font = schrift; } }
     if (S.duct === null) { for (i = 0; i < S.plaetze.length; i++) { zeiger(S.plaetze[i], "#ffe08a"); } for (i = 0; i < S.alarm.length; i++) { zeiger(S.alarm[i], "#ff6a5c"); } }
     if (joy) { var g = 46, p; X = joy.x - joy.x0; Y = joy.y - joy.y0; p = Math.sqrt(X * X + Y * Y); p = p > g ? g / p : 1; m = cv.getBoundingClientRect(); c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 3; c.beginPath(); c.arc(joy.x0 - m.left, joy.y0 - m.top, g, 0, Math.PI * 2); c.stroke(); B.ell(c, "rgba(255,255,255,.55)", joy.x0 - m.left + X * p, joy.y0 - m.top + Y * p, 20, 20); }
   }
