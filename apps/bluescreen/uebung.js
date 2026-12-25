@@ -39,7 +39,7 @@ var UEBUNG = function (tro, name, farbe) {
     if (op === "absturz") {
       o = P[n - 1]; if (!o || o.tot || t < ich.cool - 300 || ich.duct !== null) { return "Du musst noch warten."; }
       for (j = 0; j < o.s.length && !nah([o.s[j][1], o.s[j][2]], 2.1); j++) {} if (j === o.s.length) { return "Knapp daneben."; }
-      o.tot = true; leichen.push([n, o.x, o.y]); ich.x = o.x; ich.y = o.y; ich.jn++; ich.cool = t + 8000; ver++;
+      o.tot = true; leichen.push([n, o.x, o.y, t]); ich.x = o.x; ich.y = o.y; ich.jn++; ich.cool = t + 8000; ver++;
       for (j = 0; j < P.length && P[j].tot; j++) {} if (j === P.length) { schluss("trojaner", "Alle Statisten sind abgestürzt. In einer echten Runde wehren sie sich."); }
     }
     if (op === "schacht") {

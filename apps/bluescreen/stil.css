@@ -45,6 +45,7 @@ html.bs-an,html.bs-an body{overflow:hidden}
 .bs-tu{position:absolute;right:16px;bottom:16px;text-align:right;font-size:0;white-space:nowrap}
 .bs-feld .bs-tu button{width:100px;height:100px;border-radius:50px;padding:6px;margin:0 0 0 12px;line-height:1.2;font-size:15px;vertical-align:bottom;white-space:normal;background:#ffe08a;box-shadow:0 5px 0 #b98d2c;-ms-touch-action:none;touch-action:none}
 .bs-feld .bs-tu button.rund2{background:#c9352e;color:#fff;box-shadow:0 5px 0 #7c1c18}
+.bs-feld .bs-tu button.engel{background:#8fdcff;color:#132a3a;box-shadow:0 5px 0 #3f87ab}
 .bs-feld .bs-tu button.alarm{background:#c9352e;color:#fff;box-shadow:0 5px 0 #7c1c18}
 .bs-feld .bs-tu button:disabled{background:#33293f;background:rgba(35,26,48,.75);color:#c4b9d6;box-shadow:none;opacity:1}
 .bs-schacht{position:absolute;left:12px;right:12px;bottom:134px;text-align:center}
@@ -92,6 +93,7 @@ html.bs-an,html.bs-an body{overflow:hidden}
 @media(max-height:480px){.bs-hinweis{bottom:12px;max-width:42%;font-size:14px;padding:8px 12px}.bs-schacht{bottom:12px;right:240px;left:120px}.bs-dunkel{padding:6px}.bs-fenster{padding:8px 14px}.bs-fenster h2{font-size:19px}.bs-fenster p{margin:0 0 6px;font-size:14px}.bs-alarm{top:12px}.bs-rolle .bs-innen{padding-top:0}#bsMini{max-width:calc((100vh - 130px)*1.143)}.im-schacht .bs-hinweis{bottom:auto;top:12px}.bs-liste ul{max-height:44vh}
   .bs-feld .bs-tu button{width:84px;height:84px;font-size:14px}}
 
+.bs-szene{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;background:#120c1e;cursor:pointer}
 .absturz{position:absolute;left:0;top:0;right:0;bottom:0;z-index:4;overflow:auto;padding:28px 24px 20px;color:#fff;background:#1c62b8}
 .absturz .inhalt{max-width:720px;margin:0 auto;padding-top:12vh}
 .absturz p,.absturz h2,.absturz pre{margin:0 0 16px}

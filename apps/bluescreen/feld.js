@@ -15,7 +15,8 @@ var FELD = (function (K, B) {
   var cv = null, c = null, W = 0, H = 0, dpr = 1, grenze = 2, T = 40, q = 0, grund = null, moebel = null, an = false, zeit = 0, sicht = SICHT, cam = { x: 23, y: 6 }, last = 0;
   var S = {}, F = [], klappen = [], off = null, langsam = 0, schnitt = 16;
   var ruhig = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function neu() { S = api.S = { ich: { x: 23, y: 7.5, dir: 0, geht: -1, col: 0, name: "", geist: false }, spieler: [], leichen: [], tro: false, dunkel: false, duct: null, frei: false, plaetze: [], alarm: [] }; F = []; klappen = []; off = null; sicht = SICHT; }
+  var fall = {}, bruch = [];                       // seit wann ein Rechner umkippt, zerspringende Schilde
+  function neu() { fall = {}; bruch = []; S = api.S = { ich: { x: 23, y: 7.5, dir: 0, geht: -1, col: 0, name: "", geist: false }, spieler: [], leichen: [], tro: false, dunkel: false, duct: null, schild: -1, ziel: -1, frei: false, plaetze: [], alarm: [] }; F = []; klappen = []; off = null; sicht = SICHT; }
 
   /* ---------- Größe ---------- */
   function groesse() {
@@ -102,17 +103,18 @@ var FELD = (function (K, B) {
   function sy(y) { return Math.round((y - cam.y) * T + H / 2); }
   function ring(m, f) { var p = ruhig ? 1 : 1 + Math.sin(zeit * 3) * .08; c.strokeStyle = f; c.lineWidth = 3; c.save(); c.translate(sx(m.x), sy(m.y)); c.scale(1, .5); c.beginPath(); c.arc(0, 0, T * .52 * p, 0, Math.PI * 2); c.restore(); c.stroke(); }
   function malen() {
-    var schrift, i, m, liste = [], f, x0 = (W / 2) / T + 2, y0 = (H / 2) / T + 3, X, Y, ich = S.ich, tu = K.zu(), frei = ich.geist;
+    var schrift, i, l, m, liste = [], f, x0 = (W / 2) / T + 2, y0 = (H / 2) / T + 3, X, Y, ich = S.ich, tu = K.zu(), frei = ich.geist;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = "#171221"; c.fillRect(0, 0, W, H);
     c.drawImage(grund, sx(0), sy(0), grund.width * T / q, grund.height * T / q);
     for (i = 0; i < klappen.length; i++) { klappeMalen(klappen[i]); }
     if (S.tro && !ich.geist) { for (i = 0; i < K.SCHACHT.length; i++) { ring({ x: K.SCHACHT[i][0], y: K.SCHACHT[i][1] }, "rgba(232,90,76,.8)"); } }
     for (i = 0; i < S.plaetze.length; i++) { ring(S.plaetze[i], "#ffe08a"); }
     for (i = 0; i < S.alarm.length; i++) { ring(S.alarm[i], "#ff6a5c"); }
+    if (S.ziel >= 0 && F[S.ziel]) { ring(F[S.ziel], "#8fdcff"); }
     for (i = 0; i < moebel.length; i++) { m = moebel[i]; if (m.x + m.w > cam.x - x0 && m.x < cam.x + x0 && m.y + m.h > cam.y - y0 && m.y < cam.y + y0) { liste.push({ y: m.fuss, m: m }); } }
     for (i = 0; i < tu.length; i++) { liste.push({ y: tu[i][1] + .9, tu: tu[i] }); }
-    for (i = 0; i < S.leichen.length; i++) { m = S.leichen[i]; if (frei || K.sieht(ich.x, ich.y, m[1], m[2], sicht + .3)) { liste.push({ y: m[2] - .05, f: { x: m[1], y: m[2], tot: true, col: S.spieler[m[0]].col } }); } }
-    for (i = 0; i < F.length; i++) { f = F[i]; if (f && f.a > 0 && S.spieler[i] && (frei || K.sieht(ich.x, ich.y, f.x, f.y, sicht + .3))) { f.col = S.spieler[i].col; f.name = S.spieler[i].name; f.bot = S.spieler[i].bot === 1; f.geist = S.spieler[i].tot; f.rot = S.spieler[i].tro && S.tro; liste.push({ y: f.y + .2, f: f }); } }
+    for (i = 0; i < S.leichen.length; i++) { m = S.leichen[i]; if (frei || K.sieht(ich.x, ich.y, m[1], m[2], sicht + .3)) { if (m[3] && !fall[m[0]] && !ruhig) { fall[m[0]] = zeit; } l = fall[m[0]] ? (zeit - fall[m[0]]) / .9 : 1; liste.push({ y: m[2] - .05, f: { x: m[1], y: m[2], tot: true, fall: Math.min(1, l), col: S.spieler[m[0]].col } }); } }
+    for (i = 0; i < F.length; i++) { f = F[i]; if (f && f.a > 0 && S.spieler[i] && (frei || K.sieht(ich.x, ich.y, f.x, f.y, sicht + .3))) { f.col = S.spieler[i].col; f.name = S.spieler[i].name; f.bot = S.spieler[i].bot === 1; f.geist = S.spieler[i].tot; f.nr = i; f.engel = !!S.spieler[i].engel; f.rot = S.spieler[i].tro && S.tro; liste.push({ y: f.y + .2, f: f }); } }
     liste.push({ y: ich.y + .2, f: ich });
     liste.sort(function (a, b) { return a.y - b.y; });
     for (i = 0; i < liste.length; i++) {
@@ -120,9 +122,10 @@ var FELD = (function (K, B) {
       c.save();
       if (liste[i].tu) { c.translate(sx(liste[i].tu[0]), sy(liste[i].tu[1])); c.scale(T, T); B.tuer(c); c.restore(); continue; }
       f = liste[i].f; f.zu = (zeit + f.col * 1.7) % 3.9 < .12; c.globalAlpha = (f.a === undefined ? 1 : f.a) * (f.geist || (f === ich && S.duct !== null) ? .45 : 1);
-      c.translate((f.x - cam.x) * T + W / 2, (f.y - cam.y) * T + H / 2 - (f.geist && !ruhig ? (Math.sin(zeit * 2.2 + f.col) * .06 + .1) * T : 0)); c.scale(T, T); B.figur(c, f, zeit); c.restore();
+      c.translate((f.x - cam.x) * T + W / 2, (f.y - cam.y) * T + H / 2 - (f.geist && !ruhig ? (Math.sin(zeit * 2.2 + f.col) * .06 + .1) * T : 0)); c.scale(T, T); B.figur(c, f, zeit); if (S.schild >= 0 && f.nr === S.schild) { c.globalAlpha = 1; B.schild(c, zeit, 0); } c.restore();
     }
     dunkel(frei);
+    for (i = bruch.length - 1; i >= 0; i--) { l = (zeit - bruch[i].t) / .8; if (l >= 1) { bruch.splice(i, 1); continue; } c.save(); c.translate(sx(bruch[i].x), sy(bruch[i].y)); c.scale(T, T); B.schild(c, zeit, Math.max(.01, l)); c.restore(); }
     c.textAlign = "center"; c.font = schrift = "600 " + Math.max(12, Math.round(T * .27)) + "px " + B.FONT; c.lineJoin = "round";
     for (i = 0; i < liste.length; i++) { f = liste[i].f; if (!f || f.tot || !f.name || (f.a !== undefined && f.a < .5)) { continue; } X = (f.x - cam.x) * T + W / 2; Y = (f.y - cam.y) * T + H / 2 + T * .42; c.lineWidth = 4; c.strokeStyle = "rgba(20,12,34,.85)"; c.strokeText(f.name, X, Y); c.fillStyle = f.rot || (f === ich && S.tro) ? "#ff9a8c" : "#fff"; c.fillText(f.name, X, Y); if (f.bot) { c.font = "600 " + Math.max(10, Math.round(T * .2)) + "px " + B.FONT; c.strokeText("Bot", X, Y + T * .24); c.fillStyle = "#c4b9d6"; c.fillText("Bot", X, Y + T * .24); c.font = schrift; } }
     if (S.duct === null) { for (i = 0; i < S.plaetze.length; i++) { zeiger(S.plaetze[i], "#ffe08a"); } for (i = 0; i < S.alarm.length; i++) { zeiger(S.alarm[i], "#ff6a5c"); } }
@@ -172,9 +175,9 @@ var FELD = (function (K, B) {
     var x = cv2.getContext("2d"), f = opt || {}, s = cv2.width / 1.36; x.clearRect(0, 0, cv2.width, cv2.height); x.save(); x.translate(cv2.width / 2 - (f.tot ? -s * .04 : 0), cv2.height * .93); x.scale(s, s); B.figur(x, { col: col, dir: 0, geht: -1, tot: f.tot }, .4); x.restore();
   }
   /* Nächste lebende Figur im Umkreis r, die ok(i) erfüllt, oder -1 */
-  function naechster(r, ok) {
+  function naechster(r, ok, frei) {
     var i, f, dx, dy, l, b = -1, o = S.ich;
-    for (i = 0; i < F.length; i++) { f = F[i]; if (!f || f.a < .5 || !ok(i)) { continue; } dx = f.x - o.x; dy = f.y - o.y; l = Math.sqrt(dx * dx + dy * dy); if (l < r && K.sieht(o.x, o.y, f.x, f.y, r)) { r = l; b = i; } }
+    for (i = 0; i < F.length; i++) { f = F[i]; if (!f || f.a < .5 || !ok(i)) { continue; } dx = f.x - o.x; dy = f.y - o.y; l = Math.sqrt(dx * dx + dy * dy); if (l < r && (frei || K.sieht(o.x, o.y, f.x, f.y, r))) { r = l; b = i; } }
     return b;
   }
   function held(cv2) {                              // Bild für die Startseite: Ausschnitt der Serverhalle mit ein paar Figuren
@@ -186,6 +189,7 @@ var FELD = (function (K, B) {
   }
   var api = {
     naechster: naechster, held: held, S: S, takt: null, neu: neu, uhr: uhr, bilder: bilder, setz: setz, plan: plan, kopf: kopf, los: los,
+    splittern: function (i) { if (F[i]) { bruch.push({ x: F[i].x, y: F[i].y, t: zeit }); } },
     klappe: function (k) { klappen.push({ k: k, t: 0 }); },
     start: function (el) {
       if (an) { return; } cv = el; c = cv.getContext("2d"); an = true; last = 0;
