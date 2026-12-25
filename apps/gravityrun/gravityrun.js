@@ -2,7 +2,8 @@
    Identische Kopie in systemtools-web und WP-web.apps. Braucht common.js, duell.js und arena.js.
 
    Zwei Läufer rennen einen senkrechten Schacht hinauf und kleben an den Wänden. Tippen in die eigene Hälfte dreht die
-   Schwerkraft des eigenen Läufers um: Er fliegt zur anderen Wand (auch mitten im Flug umkehrbar). Mehr kann man nicht tun.
+   Schwerkraft des eigenen Läufers um: Er fliegt zur anderen Wand. Umdrehen geht nur mit festem Halt
+   (Wand, Pfeiler oder Seite einer Kiste), nicht im Flug – sonst könnte man durch schnelles Tippen in der Mitte schweben.
    Lücken in den Wänden sind gefährlich: Dort fällt man hinaus. Kisten (und Pfeilerenden) halten einen nur auf – man fällt
    im Bild zurück, bis man die Schwerkraft umdreht, und holt danach wieder auf. Wer so weit zurückgedrängt wird, dass er
    aus dem Bild geschoben wird, verliert. Blau läuft etwas tiefer als Rot, damit sich beide nicht verdecken.
@@ -73,7 +74,8 @@
     var r = runners[s];
     if (!playing || !r || r.dead) { return; }
     if (s === 1 && Duell.cpu() && !r.byCpu) { return; }
-    r.g = -r.g; r.on = null; r.vx = r.g * W * 0.6; SND.play("sprung", { vol: r.byCpu ? .5 : 1 });
+    if (!r.on && !r.hold) { return; }                            // in der Luft: kein Wechsel
+    r.g = -r.g; r.on = null; r.hold = false; r.vx = r.g * W * 0.6; SND.play("sprung", { vol: r.byCpu ? .5 : 1 });
   }
   function worldY() { return scroll + (H - RY); }               // Weltposition von Blaus Stammplatz
   function home(s) { return scroll + H * (1 - HOME[s]); }         // Stammplatz eines Läufers in der Welt
@@ -82,6 +84,7 @@
     var nx = Math.max(x0, Math.min(r.x, x1)), ny = Math.max(y0, Math.min(r.wy, y1)), dx = r.x - nx, dy = r.wy - ny;
     if (dx * dx + dy * dy >= RR * RR) { return; }
     if (r.wy < y0 && r.x > x0 - RR * 0.4 && r.x < x1 + RR * 0.4) { r.wy = y0 - RR; r.blocked = 0.15; return; }   // von unten: aufgehalten
+    r.hold = (r.x < (x0 + x1) / 2) === (r.g > 0);               // liegt seitlich an: hat Halt
     if (r.x < (x0 + x1) / 2) { r.x = x0 - RR; if (r.vx > 0) { r.vx = 0; } } else { r.x = x1 + RR; if (r.vx < 0) { r.vx = 0; } }
   }
   function step(dt) {
@@ -114,6 +117,7 @@
         if (r.x < -RR * 2 || r.x > W + RR * 2) { r.dead = true; why[s] = "Durch die Lücke gefallen"; continue; }
       }
       // Kisten und Pfeilerenden sind fest: von unten halten sie auf, von der Seite stoppen sie den Flug
+      r.hold = false;
       for (k = 0; k < crates.length; k++) {
         var c = crates[k];
         if (c.y > r.wy + CS * 2 || c.y + CS < r.wy - CS * 2) { continue; }
@@ -197,7 +201,7 @@
   function runner(r, col) {
     var c = A.ctx, y = sy(r.wy);
     c.save(); c.translate(r.x, y);
-    c.rotate(r.on ? (r.g < 0 ? Math.PI / 2 : -Math.PI / 2) : r.spin);
+    c.rotate(r.on || r.hold ? (r.g < 0 ? Math.PI / 2 : -Math.PI / 2) : r.spin);
     c.fillStyle = r.dead ? "#666" : "#2b2f3a"; c.strokeStyle = "#111"; c.lineWidth = RR * 0.15;
     c.beginPath(); c.arc(0, 0, RR, 0, Math.PI * 2); c.fill(); c.stroke();
     c.fillStyle = col; c.fillRect(-RR * 1.05, -RR * 0.35, RR * 2.1, RR * 0.32);          // Stirnband
