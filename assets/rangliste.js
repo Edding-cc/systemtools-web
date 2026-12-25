@@ -142,6 +142,20 @@
       });
     }
     b.onclick = go;
+    /* Minus nach dem 4. Zeichen selbst setzen; beim Löschen nicht gleich wieder anhängen */
+    var vorher = 0;
+    inp.oninput = function () {
+      var v = inp.value, c = v.replace(/[^A-Za-z0-9]/g, "").slice(0, 8), pos = v.length, n;
+      try { pos = inp.selectionStart; } catch (x) { }
+      n = v.slice(0, pos).replace(/[^A-Za-z0-9]/g, "").length;   // Zeichen vor dem Cursor
+      if (c.length > 4 || (c.length === 4 && v.length > vorher)) { c = c.slice(0, 4) + "-" + c.slice(4); }
+      if (c !== v) {
+        if (n > 4 || (n === 4 && v.length > vorher)) { n++; }
+        inp.value = c;
+        try { inp.setSelectionRange(n, n); } catch (x2) { }
+      }
+      vorher = c.length;
+    };
     inp.onkeydown = function (e) { e = e || w.event; if (e.stopPropagation) { e.stopPropagation(); } if (e.keyCode === 13) { go(); } };
   }
 
