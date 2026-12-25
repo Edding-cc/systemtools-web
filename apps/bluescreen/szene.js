@@ -39,30 +39,29 @@ var SZENE = (function (B) {
   function funken(c, x, y, k, n, f) { var i, a, l; if (k <= 0 || k >= 1) { return; } c.lineCap = "round"; for (i = 0; i < n; i++) { a = i / n * 6.283 + B.rnd(i) * .6; l = .25 + raus(k) * (.5 + B.rnd(i + 3) * .5); B.strich(c, f || (i % 2 ? "#ffe08a" : "#fff"), .05 * (1 - k), [x + Math.cos(a) * l * .7, y + Math.sin(a) * l * .7, x + Math.cos(a) * l, y + Math.sin(a) * l]); } c.lineCap = "butt"; }
 
   function malen(c, W, H, t, o) {
-    var S = Math.min(W / 4.1, H / 2.9), k, i, x, y, a, treff = t >= TREFFER, art = o.art, kipp = von(t, FALL, FALL + .38), beben = treff ? Math.max(0, 1 - (t - TREFFER) * 2.2) : 0, tx, ox = .5, auf = raus(von(t, 0, .22)), blitz = treff ? 1 - von(t, TREFFER, TREFFER + .16) : 0, f;
+    var S = Math.min(W / 4.1, H / 2.9), k, i, x, y, a, treff = t >= TREFFER, art = o.art, kipp = von(t, FALL, FALL + .38), beben = treff ? Math.max(0, 1 - (t - TREFFER) * 2.2) : 0, tx, ox = .5, auf = raus(von(t, 0, .22)), kk, blitz = treff ? 1 - von(t, TREFFER, TREFFER + .16) : 0, f;
     if (kipp >= 1) { beben = Math.max(beben, .6 - (t - FALL - .38) * 3); }
     c.save(); c.fillStyle = "#120d1c"; c.fillRect(0, 0, W, H);
-    c.translate(W / 2 + Math.sin(t * 90) * beben * S * .05, H / 2 + Math.cos(t * 70) * beben * S * .05); c.scale(S, S); c.translate(.08, 0);
+    c.translate(W / 2 + Math.sin(t * 90) * beben * S * .05, H / 2 + Math.cos(t * 70) * beben * S * .05); c.scale(S, S); c.translate(.08 - .32 * weich(von(t, FALL + .1, FALL + .5)), 0);        // die Kamera geht beim Fallen mit
     /* Bühne: schräges Band, das aufgeht, dahinter Streifen */
     c.save(); c.rotate(-.07); c.beginPath(); c.rect(-9, -1.45 * auf, 18, 2.75 * auf); c.clip();
     B.box(c, treff ? "#8f1f2d" : "#3a2350", -9, -2, 18, 4);
     for (i = 0; i < 16; i++) { x = ((B.rnd(i) * 18 + t * (3 + B.rnd(i + 4) * 5) * (treff ? 1 : -.35)) % 18 + 18) % 18 - 9; B.box(c, treff ? "rgba(255,150,120,.16)" : "rgba(180,140,230,.12)", x, -1.4 + i * .17, 1.2 + B.rnd(i + 8) * 2, .05); }
     B.box(c, treff ? "#5c1220" : "#271638", -9, .86, 18, 2); c.restore();
-    y = .98; f = B.lage(kipp * kipp, 1).punkt(-.2, -.4);                                                            // Boden
+    y = .98; kk = treff ? Math.min(1, .3 * von(t, FALL - .22, FALL) + (t > FALL ? t - FALL : 0)) : 0; f = B.lage(kk, 1, .3).punkt(-.2, -.4);                                                            // Boden
     /* Stecker-Szene: Dose links an der Wand, Kabel zum Rücken des Opfers */
     tx = -3.2 + weich(von(t, .1, 1.02)) * (art === 1 ? 1.78 : 2.34);                    // Trojaner schleicht heran
     if (treff && art === 1) { tx -= raus(von(t, TREFFER, TREFFER + .3)) * .25; }
     if (auf === 1 && art === 1) {
       B.box(c, "#efe7d6", -.92, -.02, .3, .36, .06); B.box(c, "#59627a", -.83, .08, .04, .1); B.box(c, "#59627a", -.75, .08, .04, .1);
-      a = treff ? raus(von(t, TREFFER, TREFFER + .3)) : 0; c.lineCap = "round"; c.strokeStyle = "#1c1726"; c.lineWidth = .07; c.beginPath(); c.moveTo(ox + kipp * .3 + f[0] * 1.25, y + f[1] * 1.25); c.quadraticCurveTo(-.15, y + .1 + a * .1, treff ? tx + .74 : -.56, treff ? .02 : .14); c.stroke(); c.lineCap = "butt";
+      a = treff ? raus(von(t, TREFFER, TREFFER + .3)) : 0; c.lineCap = "round"; c.strokeStyle = "#1c1726"; c.lineWidth = .07; c.beginPath(); c.moveTo(ox + f[0] * 1.25, y + f[1] * 1.25); c.quadraticCurveTo(-.15, y + .1 + a * .1, treff ? tx + .74 : -.56, treff ? .02 : .14); c.stroke(); c.lineCap = "butt";
     }
     if (auf === 1) {
       /* Opfer: merkt nichts, erschrickt, kippt um */
       c.save(); c.translate(ox + (treff ? Math.sin(t * 60) * .03 * (1 - kipp) * von(t, TREFFER, TREFFER + .1) : 0), y);
-      if (kipp) { c.translate(.3 * kipp, 0); }
       if (treff && art === 2) { k = raus(von(t, TREFFER, TREFFER + .25)) * (1 - kipp); c.translate(-.16 * k, -.12 * k); c.rotate(-.14 * k); }
       c.scale(1.25, 1.25); f = { col: o.opfer, dir: treff ? 0 : 2, geht: -1, zu: !treff && t > .55 && t < .68 }; if (treff) { f.schirm = schirm(art, t); }
-      if (kipp) { B.kippt(c, f, kipp * kipp, t, 1); } else { B.figur(c, f, t); }
+      if (kk) { B.kippt(c, f, kk, t, 1, .3); } else { B.figur(c, f, t); }
       c.restore();
       /* Trojaner */
       k = treff && art !== 1 ? raus(von(t, TREFFER - .02, TREFFER + .1)) * (1 - von(t, TREFFER + .3, TREFFER + .6)) : 0;
@@ -73,8 +72,7 @@ var SZENE = (function (B) {
       if (art === 1) { if (treff) { c.save(); c.translate(tx + .62, .02); stecker(c); c.restore(); } hand(c, treff ? tx + .6 : x + .46 + a * .22, treff ? .02 : y - .55 - a * .28); }
       if (art === 2) { c.save(); c.translate(x + .66, y - .72 - a * .42); c.globalAlpha = a; c.scale(1.15, 1.15); c.rotate(.12 + (treff ? Math.sin(t * 40) * .05 * (1 - kipp) : 0)); magnet(c); c.globalAlpha = 1; c.restore(); if (a) { hand(c, x + .46, y - .66 - a * .36); }
         if (treff && t < FALL + .1) { for (i = 0; i < 3; i++) { k = (t * 3 + i / 3) % 1; c.strokeStyle = "rgba(160,225,255," + (1 - k) * .9 + ")"; c.lineWidth = .045; c.beginPath(); c.arc(x + .85, y - 1.14, .2 + k * .55, -.5, .75); c.stroke(); } } }
-      if (treff) { funken(c, art === 1 ? -.7 : ox - .42, art === 1 ? .12 : y - .78, von(t, TREFFER, TREFFER + .45), 14); funken(c, ox + .5, y - .3, von(t, FALL + .36, FALL + .8), 12, "#cfe0ff"); }
-      if (kipp >= 1) { k = von(t, FALL + .38, FALL + .8); c.globalAlpha = (1 - k) * .5; B.ell(c, "#e8dff2", ox - .5 - k * .4, y, .2 + k * .2, .12 + k * .06); B.ell(c, "#e8dff2", ox + 1.1 + k * .4, y, .2 + k * .2, .12 + k * .06); c.globalAlpha = 1; }
+      if (treff) { funken(c, art === 1 ? -.7 : ox - .42, art === 1 ? .12 : y - .78, von(t, TREFFER, TREFFER + .45), 14); funken(c, ox + .95, y - .35, von(t, FALL + .36, FALL + .8), 12, "#cfe0ff"); }
     }
     c.restore();
     if (blitz > 0) { c.fillStyle = "rgba(255,255,255," + blitz * .45 + ")"; c.fillRect(0, 0, W, H); }

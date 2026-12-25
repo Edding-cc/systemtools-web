@@ -15,6 +15,7 @@ var FELD = (function (K, B) {
   var cv = null, c = null, W = 0, H = 0, dpr = 1, grenze = 2, T = 40, q = 0, grund = null, moebel = null, an = false, zeit = 0, sicht = SICHT, cam = { x: 23, y: 6 }, last = 0;
   var S = {}, F = [], klappen = [], off = null, langsam = 0, schnitt = 16;
   var ruhig = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function platz(m, r) { return K.boden(m[1] + r * .7, m[2]) && K.boden(m[1] + r * 1.15, m[2]); }      // zu dieser Seite passt ein umgekippter Rechner hin
   var fall = {}, bruch = [];                       // seit wann ein Rechner umkippt, zerspringende Schilde
   function neu() { fall = {}; bruch = []; S = api.S = { ich: { x: 23, y: 7.5, dir: 0, geht: -1, col: 0, name: "", geist: false }, spieler: [], leichen: [], tro: false, dunkel: false, duct: null, schild: -1, ziel: -1, frei: false, plaetze: [], alarm: [] }; F = []; klappen = []; off = null; sicht = SICHT; }
 
@@ -113,7 +114,7 @@ var FELD = (function (K, B) {
     if (S.ziel >= 0 && F[S.ziel]) { ring(F[S.ziel], "#8fdcff"); }
     for (i = 0; i < moebel.length; i++) { m = moebel[i]; if (m.x + m.w > cam.x - x0 && m.x < cam.x + x0 && m.y + m.h > cam.y - y0 && m.y < cam.y + y0) { liste.push({ y: m.fuss, m: m }); } }
     for (i = 0; i < tu.length; i++) { liste.push({ y: tu[i][1] + .9, tu: tu[i] }); }
-    for (i = 0; i < S.leichen.length; i++) { m = S.leichen[i]; if (frei || K.sieht(ich.x, ich.y, m[1], m[2], sicht + .3)) { if (m[3] && !fall[m[0]] && !ruhig) { fall[m[0]] = zeit; } l = fall[m[0]] ? (zeit - fall[m[0]]) / .9 : 1; liste.push({ y: m[2] - .05, f: { x: m[1], y: m[2], tot: true, fall: Math.min(1, l), col: S.spieler[m[0]].col } }); } }
+    for (i = 0; i < S.leichen.length; i++) { m = S.leichen[i]; if (frei || K.sieht(ich.x, ich.y, m[1], m[2], sicht + .3)) { if (m[3] && !fall[m[0]] && !ruhig) { fall[m[0]] = zeit; } l = fall[m[0]] ? (zeit - fall[m[0]]) / 1.3 : 1; liste.push({ y: m[2] - .05, f: { x: m[1], y: m[2], tot: true, fall: Math.min(1, l), seite: platz(m, -1) || !platz(m, 1) ? -1 : 1, eng: !platz(m, -1) && !platz(m, 1), col: S.spieler[m[0]].col } }); } }
     for (i = 0; i < F.length; i++) { f = F[i]; if (f && f.a > 0 && S.spieler[i] && (frei || K.sieht(ich.x, ich.y, f.x, f.y, sicht + .3))) { f.col = S.spieler[i].col; f.name = S.spieler[i].name; f.bot = S.spieler[i].bot === 1; f.geist = S.spieler[i].tot; f.nr = i; f.engel = !!S.spieler[i].engel; f.rot = S.spieler[i].tro && S.tro; liste.push({ y: f.y + .2, f: f }); } }
     liste.push({ y: ich.y + .2, f: ich });
     liste.sort(function (a, b) { return a.y - b.y; });

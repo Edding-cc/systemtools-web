@@ -191,10 +191,10 @@ var BILD = (function (K) {
   /* ---------- Figur: kleiner Röhrenmonitor auf Beinen ----------
      f = {x, y, dir: 0 vorn 1 links 2 rechts 3 hinten, geht: Schrittphase oder -1, col: Nummer, zu: Blinzeln, tot, geist} */
   function figur(c, f, t) {
-    var col = f.schatten ? "#15101f" : FARBE[f.col][1], dk = f.schatten ? "#0b0812" : hell(col, -.34), lt = f.schatten ? "#1d162b" : hell(col, .32), g = f.geht >= 0, p = g ? f.geht : 0, sw = g ? Math.sin(p) : 0, hop = g ? Math.abs(Math.cos(p)) * .06 : f.liegt ? 0 : Math.sin(t * 2.4 + f.col) * .012, i, k, x;
+    var col = f.schatten ? "#15101f" : FARBE[f.col][1], dk = f.schatten ? "#0b0812" : hell(col, -.34), lt = f.schatten ? "#1d162b" : hell(col, .32), g = f.geht >= 0, p = g ? f.geht : 0, sw = g ? Math.sin(p) * (f.liegt ? f.zappel : 1) : 0, hop = f.liegt ? 0 : g ? Math.abs(Math.cos(p)) * .06 : Math.sin(t * 2.4 + f.col) * .012, i, k, x;
     if (f.tot) {                                                        // abgestürzt; fall 0..1: zuckt, kippt um, Funken
-      k = f.fall < 1 ? f.fall : 1; x = Math.min(1, Math.max(0, (k - .35) / .5)); p = f.fall < 1 && k < .35 ? 1 : 0;
-      c.save(); c.translate(p * Math.sin(k * 90) * .04, 0); kippt(c, { col: f.col, schirm: p ? flackern(k) : tot }, x * x, t, -1); c.restore();
+      k = f.fall < 1 ? f.fall : 1; p = k < .3 ? 1 : 0;
+      c.save(); c.translate(p * Math.sin(k * 110) * .05, 0); kippt(c, { col: f.col, schirm: p ? flackern(k) : tot }, k, t, f.seite || -1, f.fall === undefined ? 1 : f.eng ? .8 : .3); c.restore();
       if (k < 1) { for (i = 0; i < 9; i++) { x = i / 9 * 6.283; p = .5 + k * (.5 + rnd(i) * .4); c.globalAlpha = 1 - k; strich(c, i % 2 ? "#ffe08a" : "#fff", .05, [Math.cos(x) * p, -.65 + Math.sin(x) * p, Math.cos(x) * (p + .16), -.65 + Math.sin(x) * (p + .16)]); } c.globalAlpha = 1; }
       return;
     }
@@ -210,7 +210,7 @@ var BILD = (function (K) {
       x = f.dir === 1 ? 1 : -1; c.fillStyle = dk; c.beginPath(); c.moveTo(x * .2, by + .08); c.lineTo(x * .54, by + .2); c.lineTo(x * .54, by + .62); c.lineTo(x * .2, by + .74); c.closePath(); c.fill(); bx = f.dir === 1 ? -.43 : -.27; bw = .7;
     }
     box(c, dk, bx, by + .05, bw, bh - .02, .16); box(c, col, bx, by, bw, bh - .04, .16); box(c, lt, bx + .1, by + .035, bw - .2, .06, .03);
-    strich(c, "#2b2533", .035, [bx + bw * .5, by, bx + bw * .5 + .1, by - .2]); ell(c, "#f1d27a", bx + bw * .5 + .1, by - .22, .05, .05);
+    x = .1 + (f.antenne || 0); strich(c, "#2b2533", .035, [bx + bw * .5, by, bx + bw * .5 + x, by - .2]); ell(c, "#f1d27a", bx + bw * .5 + x, by - .22, .05, .05);
     if (f.dir === 3) {                                                  // Rückseite: Lüftungsschlitze
       box(c, dk, bx + .15, by + .15, bw - .3, .44, .08); for (k = 0; k < 4; k++) { box(c, col, bx + .22, by + .21 + k * .09, bw - .44, .035); }
     } else {
@@ -257,14 +257,29 @@ var BILD = (function (K) {
   /* Bildschirme für figur({schirm}): Störung und Absturzbild */
   function flackern(z) { return function (c, x, y, b, h) { var i, r = Math.floor(z * 30); for (i = 0; i < 6; i++) { box(c, ["#ff5a7a", "#5adfff", "#ffe08a", "#efe7d6", "#8cff9a"][Math.floor(rnd(i + r) * 5)], x + b * rnd(i * 3 + r) * .5, y + h * i / 6, b * .5, h / 7); } }; }
   function tot(c, x, y, b, h) { var i, z; box(c, "#2c62c9", x, y, b, h); for (i = -1; i <= 1; i += 2) { z = x + b / 2 + i * .13; strich(c, "#fff", .045, [z - .05, y + .12, z + .05, y + .22]); strich(c, "#fff", .045, [z + .05, y + .12, z - .05, y + .22]); } strich(c, "#fff", .04, [x + b / 2 - .08, y + .34, x + b / 2, y + .3, x + b / 2 + .08, y + .34]); }
-  /* Lage beim Umkippen: x = 0 steht, 1 liegt; r = 1 nach rechts, -1 nach links. Die Füße rutschen weg, der unterste Punkt bleibt immer am Boden,
-     die Mitte bleibt am Platz: So geht das Kippen ohne Sprung ins Liegen über. */
-  var ECKEN = [-.28, .02, .28, .02, -.43, -.26, .43, -.26, -.43, -1.06, .43, -1.06];
-  function lage(x, r) { var a = r * 1.42 * x, i, m = -9, s = Math.sin(a), k = Math.cos(a); for (i = 0; i < 12; i += 2) { m = Math.max(m, ECKEN[i] * s + ECKEN[i + 1] * k); } return { a: a, x: -r * .57 * x, y: .02 + .04 * x - m, punkt: function (u, v) { return [u * k - v * s - r * .57 * x, u * s + v * k + this.y]; } }; }
-  function kippt(c, f, x, t, r) {
-    var l = lage(x, r), i, a; ell(c, "rgba(14,6,26,.4)", 0, .02 + .02 * x, .4 + .22 * x, .15 + .05 * x);
-    c.save(); c.translate(l.x, l.y); c.rotate(l.a); f.liegt = true; f.dir = 0; f.geht = -1; figur(c, f, t); c.restore();
-    if (x > .5) { for (i = 0; i < 3; i++) { a = (t * .35 + i / 3) % 1; c.globalAlpha = (1 - a) * .4 * (x * 2 - 1); ell(c, "#cfc8da", -.1 + Math.sin(a * 5 + i) * .14, -.75 - a * .9, .08 + a * .13, .08 + a * .13); } c.globalAlpha = 1; }
+  /* Umkippen, k = 0..1: holt Schwung (bis .3), fällt immer schneller (Aufschlag bei .68), federt zweimal nach und bleibt liegen.
+     winkel(k) = Neigung in Fallrichtung. lage() = Kippen über die äußere Fußkante, ab KANTE über die Gehäuseecke, sodass die Füße abheben. r = 1 nach rechts, -1 nach links,
+     weg = so viele Felder rutschen die Füße dabei zurück. Jeder Wert von k ergibt eine Lage ohne Sprung, k = 1 ist die Liegeposition. */
+  var AUF = .68, LIEGT = 1.46, KANTE = 1.08;
+  function winkel(k) { return k <= .3 ? -.13 * Math.sin(k / .3 * Math.PI / 2) : k < AUF ? -.13 + (LIEGT + .13) * Math.pow((k - .3) / (AUF - .3), 2.2) : k < .86 ? LIEGT - .2 * Math.sin((k - AUF) / .18 * Math.PI) : k < 1 ? LIEGT - .07 * Math.sin((k - .86) / .14 * Math.PI) : LIEGT; }
+  function lage(k, r, weg) {
+    var a = winkel(k), s = Math.sin(a), q = Math.cos(a), px = a < 0 ? -.28 : .28, py = .02, wx = px, wy = py, x, y;
+    if (a > KANTE) { px = .43; py = -.26; wx = .28 + .15 * Math.cos(KANTE) + .28 * Math.sin(KANTE); wy = .02 + .15 * Math.sin(KANTE) - .28 * Math.cos(KANTE); }
+    x = r * (wx - px * q + py * s - weg * Math.max(0, a / LIEGT)); y = wy - px * s - py * q;
+    return { a: r * a, x: x, y: y, punkt: function (u, v) { return [x + u * q - v * r * s, y + u * r * s + v * q]; } };
+  }
+  function kippt(c, f, k, t, r, weg) {
+    var l = lage(k, r, weg), m = l.punkt(0, -.66), i, a, u = Math.max(0, Math.min(1, (k - .3) / (AUF - .3))), n = Math.max(0, (k - AUF) / (1 - AUF)), x = Math.max(0, l.a * r / LIEGT);
+    ell(c, "rgba(14,6,26,.4)", m[0] * x, .02 + .02 * x, .4 + .22 * x, .15 + .05 * x);
+    f.liegt = true; f.dir = 0; f.geht = k * 46; f.zappel = k >= 1 || k < .3 ? 0 : n ? (1 - n) * 1.5 : u * 1.5;              // Arme und Beine rudern, zucken nach
+    f.antenne = -r * u * (1 - n) * Math.cos(n * 16) * .2;                                                       // Antenne hinkt hinterher und peitscht beim Aufschlag durch
+    c.save(); c.translate(l.x, l.y); c.rotate(l.a); figur(c, f, t); c.restore();
+    if (n > 0 && n < 1) {                                               // Aufschlag: Staub, Schrauben und Tasten springen weg
+      c.globalAlpha = (1 - n) * .5; for (i = -1; i <= 1; i += 2) { ell(c, "#e8dff2", m[0] + i * (.5 + n * .45), .02, .12 + n * .2, .08 + n * .07); }
+      for (i = 0; i < 7; i++) { a = r * (i / 6 - .3) * (.7 + 1.5 * n); c.save(); c.globalAlpha = Math.min(1, (1 - n) * 2.5); c.translate(m[0] + r * .2 + a, -.08 - (1.3 + rnd(i + 7) * 1.5) * n + 3 * n * n * (.65 + rnd(i) * .35)); c.rotate(n * (6 + i * 3)); if (i % 2) { box(c, "#c9cfda", -.05, -.05, .1, .1, .05); box(c, "#59627a", -.035, -.01, .07, .02); } else { box(c, "#efe7d6", -.06, -.06, .12, .12, .03); } c.restore(); }
+      c.globalAlpha = 1;
+    }
+    if (n > 0) { for (i = 0; i < 3; i++) { a = (t * .35 + i / 3) % 1; c.globalAlpha = (1 - a) * .4 * n; ell(c, "#cfc8da", m[0] + Math.sin(a * 5 + i) * .14, -.75 - a * .9, .08 + a * .13, .08 + a * .13); } c.globalAlpha = 1; }
   }
   return { FARBE: FARBE, FONT: FONT, boden: boden, moebel: moebel, figur: figur, box: box, tuer: tuer, ell: ell, rr: rr, strich: strich, rnd: rnd, hell: hell, schild: schild, tot: tot, lage: lage, kippt: kippt };
 })(KARTE);
