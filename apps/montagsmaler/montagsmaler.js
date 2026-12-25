@@ -299,8 +299,8 @@
   var ende = 0, sekunde = -1;
   function update(r, n, o) {
     var i, alt = v, news = false;
-    if (r.chat) { for (i = 0; i < r.chat.length; i++) { if (r.chat[i].id > chatId) { chat.push(r.chat[i]); chatId = r.chat[i].id; news = true; } } }
-    if (r.knapp) { chat.push({ knapp: r.knapp }); news = true; ton("abprall"); }
+    if (r.chat) { for (i = 0; i < r.chat.length; i++) { if (r.chat[i].id > chatId) { if (r.chat[i].b === undefined) { r.chat[i].b = r.n || 0; } chat.push(r.chat[i]); chatId = r.chat[i].id; news = true; } } }
+    if (r.knapp) { chat.push({ knapp: r.knapp, b: r.n }); news = true; ton("abprall"); }
     if (alt && r.now < alt.now) { if (news) { chatZeigen(); } return; }             // ältere Antwort, die später kam
     if (alt && alt.status === "done" && r.status !== "done") { chat = []; galerie = null; }
     v = r; setz("mNetz", ""); fragen(r);
@@ -483,6 +483,7 @@
     if (!el) { return; }
     for (i = chat.length - 1; i >= Math.max(0, chat.length - 150); i--) {
       x = chat[i];
+      if (i < chat.length - 1 && x.b < chat[i + 1].b) { h += "<hr>"; }                      // nächstes Bild
       if (x.knapp) { h += '<div class="knapp">„' + esc(x.knapp) + "“ ist knapp dran!</div>"; continue; }
       if (x.sys) { h += '<div class="sys">' + esc(x.x) + "</div>"; continue; }
       b = blocked(x.pid);
