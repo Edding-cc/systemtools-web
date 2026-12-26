@@ -158,8 +158,8 @@ const draw = q => {
   const f = FILTERS.find(x => x.id === flt) || FILTERS[0];
   const hits = TOOLS.filter(t => (q ? (t.title + " " + t.desc).toLowerCase().includes(q) : areaOf(t.group) === area) && f.ok(t));
   const item = t => { const on = isFav(t.id); return `<a class="tool" href="${toolHref(t, "")}"><div class="ic">${ICONS[t.icon] || ICONS.info}</div><div><b>${trenn(esc(t.title))}</b><span>${t.desc}</span></div><i class="fav${on ? " on" : ""}" role="button" tabindex="0" data-fav="${t.id}" aria-pressed="${on}" aria-label="${on ? "Aus Favoriten entfernen" : "Als Favorit markieren"}">${STAR(on)}</i></a>`; };
-  // Favoriten aus allen Bereichen stehen oben (nicht bei einer Suche)
-  const favs = q ? [] : favList().map(id => TOOLS.find(t => t.id === id)).filter(t => t && f.ok(t)).sort(byTitle);
+  // Favoriten des gewählten Bereichs stehen oben (nicht bei einer Suche); gespeichert bleiben immer alle
+  const favs = q ? [] : favList().map(id => TOOLS.find(t => t.id === id)).filter(t => t && areaOf(t.group) === area && f.ok(t)).sort(byTitle);
   box.innerHTML = (favs.length ? `<section class="group"><h2>Favoriten</h2><div class="tools">${favs.map(item).join("")}</div></section>` : "") + GROUPS.map(g => {
     const items = hits.filter(t => t.group === g).sort(byTitle);
     if (!items.length) return "";
