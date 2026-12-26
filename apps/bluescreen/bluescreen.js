@@ -285,6 +285,7 @@
       '<canvas class="bs-szene" id="bsSzene" style="display:none"></canvas>' +
       '<div class="absturz" id="bsAbsturz" style="display:none"><div class="inhalt"></div><footer><b></b><button type="button" id="bsGeist">Als Geist weiter</button></footer></div>';
     d.body.appendChild(feld); d.documentElement.className += " bs-an";
+    F.sturz = function (i) { if (i !== v.me.i) { ton("rechneraus"); } };      // das Opfer hört es in seiner Szene
     F.neu(); F.takt = takt; offen = ""; tot = false; letztesLog = ""; tsig = ""; nah = null; ziel = -1; engelGesagt = false; bruchNr = 0; listeAuf = w.innerWidth > 600 && w.innerHeight > 480; jn = -1;
     on("bsListe", function () { listeAuf = !listeAuf; liste(); }); on("bsKarte", planAuf); on("bsMenu", menue); on("bsTu", benutzen); on("bsKill", toeten); on("bsFZu", zu); on("bsPZu", zu); on("bsGZu", zu); on("bsWeiter", zu);
     on("bsChatAuf", function () { neueNachrichten = 0; auf("bsGeistW"); chatZeigen(); feld.querySelector("#bsGeistW input").focus(); });
@@ -302,7 +303,7 @@
   }
   function feldZu() {
     if (!feld) { return; }
-    zu(); summt(false); szeneWeg(); clearTimeout(absturzT); clearTimeout(hinweisT); F.stop(); F.takt = null; tuer = ""; ABSTURZ.weg($id("bsAbsturz")); d.removeEventListener("keydown", tasten, false);
+    zu(); summt(false); szeneWeg(); clearTimeout(absturzT); clearTimeout(hinweisT); F.stop(); F.takt = F.sturz = null; tuer = ""; ABSTURZ.weg($id("bsAbsturz")); d.removeEventListener("keydown", tasten, false);
     d.body.removeChild(feld); feld = null; d.documentElement.className = d.documentElement.className.replace(/ ?\bbs-an\b/g, "");
   }
   function sagen(el) {
