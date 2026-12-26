@@ -94,6 +94,14 @@ html.bs-an,html.bs-an body{overflow:hidden}
   .bs-feld .bs-tu button{width:84px;height:84px;font-size:14px}}
 
 .bs-szene{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;background:#120c1e;cursor:pointer}
+.bs-ende{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;background:#000;overflow:hidden}.bs-ende canvas{display:block;width:100%;height:100%}
+.bs-endk{position:absolute;left:14px;right:14px;bottom:14px;height:48px;text-align:center;animation:bsein .5s 1.4s both}
+.bs-feld .bs-endk button,.bs-endk span{display:inline-block;height:48px;line-height:32px;padding:8px 16px;border-radius:12px;background:#2b2736;background:rgba(255,255,255,.14);color:#f6f1e6;font-weight:700;font-size:16px;vertical-align:top}
+.bs-endk i{font-style:normal;font-size:18px;margin-right:4px}.bs-feld .bs-endk #eRaus{position:absolute;left:0;bottom:0}.bs-feld .bs-endk #eNoch,.bs-endk span{position:absolute;right:0;bottom:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-endk span{font-weight:400;font-size:15px}.bs-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);margin:0}
+@keyframes bsein{from{opacity:0}to{opacity:1}}
+@media(max-width:560px){.bs-feld .bs-endk #eMehr{position:absolute;left:0;bottom:58px;width:100%}}
+@media(prefers-reduced-motion:reduce){.bs-endk{animation:none}}
 .absturz{position:absolute;left:0;top:0;right:0;bottom:0;z-index:4;overflow:auto;padding:28px 24px 20px;color:#fff;background:#1c62b8}
 .absturz .inhalt{max-width:720px;margin:0 auto;padding-top:12vh}
 .absturz p,.absturz h2,.absturz pre{margin:0 0 16px}

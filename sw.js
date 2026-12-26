@@ -91,6 +91,7 @@ const PRECACHE = [
   "apps/bluescreen/aufgaben.js",
   "apps/bluescreen/absturz.js",
   "apps/bluescreen/szene.js",
+  "apps/bluescreen/ende.js",
   "apps/bluescreen/feld.js",
   "apps/bluescreen/uebung.js",
   "apps/bluescreen/bluescreen.js",
