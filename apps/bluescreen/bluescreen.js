@@ -9,7 +9,7 @@
   "use strict";
   var API = "/api/bluescreen.php", LB = "/api/lb.php", PUBLIC = "https://edding.sytes.net", K = KARTE, B = BILD, F = FELD;
   var server = !!(w.UI && w.UI.onServer && w.XMLHttpRequest);
-  var szene = null, engelBis = 0, engelGesagt = false, bruchNr = 0;    // Todesszene, Schutzengel
+  var schluss = null, szene = null, engelBis = 0, engelGesagt = false, bruchNr = 0;    // Todesszene, Schutzengel
   var summ = null, gang = { x: 0, y: 0, l: 0, n: 0 }, countT = -1, blubT = 0;                    // Töne
   var box = d.getElementById("bs"), feld = null, code = "", key = "", ueb = null, uebTro = false, v = null, timer = 0, laeuft = false, chat = [], chatId = 0, neueNachrichten = 0, evId = 0, jn = 0, cfgTimer = 0, sig = "", tsig = "";
   /* für live.js (fragt WW.busy, wie beim Werwolf): keine Hinweise auf Spielersuche, solange man in einer Runde ist */
@@ -282,6 +282,7 @@
       '<div class="bs-dunkel" id="bsGeistW" style="display:none"><div class="bs-fenster" role="dialog" aria-labelledby="bsGT"><h2 id="bsGT">Chat der Geister</h2><p>Nur wer raus ist, liest hier mit.</p><div class="bs-chat" style="text-align:left"></div><div class="bs-sag"><input type="text" maxlength="300" autocomplete="off" aria-label="Nachricht an die Geister"><button type="button">Senden</button></div><button type="button" class="still" id="bsGZu" style="margin-top:10px">Schließen</button></div></div>' +
       '<div class="bs-voll" id="bsTreff" style="display:none"><div class="bs-innen"><div id="tKopf"></div><div id="tLeute" class="bs-leute"></div><div id="tKnopf" class="bs-reihe"></div><div id="tChat"><h3>Chat</h3><div class="bs-chat"></div><div class="bs-quick" id="tQuick" style="display:none"></div><div class="bs-sag"><input type="text" maxlength="300" autocomplete="off" aria-label="Nachricht"><button type="button">Senden</button></div></div></div></div>' +
       '<div class="bs-voll bs-rolle bs-mitte" id="bsRolle" style="display:none"></div>' +
+      '<div class="bs-ende" id="bsEnde" style="display:none"><canvas aria-hidden="true"></canvas><p class="bs-vorlesen" role="status" id="eText"></p><div class="bs-endk" id="eKnopf"></div></div>' +
       '<canvas class="bs-szene" id="bsSzene" style="display:none"></canvas>' +
       '<div class="absturz" id="bsAbsturz" style="display:none"><div class="inhalt"></div><footer><b></b><button type="button" id="bsGeist">Als Geist weiter</button></footer></div>';
     d.body.appendChild(feld); d.documentElement.className += " bs-an";
@@ -296,14 +297,14 @@
     $id("bsPlan").onclick = function (e) { var r = this.getBoundingClientRect(), q = K.raumBei((e.clientX - r.left) / r.width * K.W, (e.clientY - r.top) / r.height * K.H); if (q && v.me.tro) { act("sabotage", { art: "tuer", raum: q.id }); } };
     $id("bsSab").onclick = function (e) { var a = mitAttr(e, "data-s", this), r = mitAttr(e, "data-r", this); if (a) { act("sabotage", { art: a.getAttribute("data-s") }); zu(); } else if (r) { act("sabotage", { art: "tuer", raum: r.getAttribute("data-r") }); } };
     $id("bsSchacht").onclick = function (e) { var k = mitAttr(e, "data-k", this); if (k) { act("schacht", { k: k.getAttribute("data-k") }); ton("ratsche"); } };
-    $id("bsTreff").onclick = treffKlick;
+    $id("bsTreff").onclick = treffKlick; $id("eKnopf").onclick = endeKlick;
     var sag = feld.querySelectorAll(".bs-sag"), i; for (i = 0; i < sag.length; i++) { sagen(sag[i]); }
     d.addEventListener("keydown", tasten, false);
     F.start($id("bsCv"));
   }
   function feldZu() {
     if (!feld) { return; }
-    zu(); summt(false); szeneWeg(); clearTimeout(absturzT); clearTimeout(hinweisT); F.stop(); F.takt = F.sturz = null; tuer = ""; ABSTURZ.weg($id("bsAbsturz")); d.removeEventListener("keydown", tasten, false);
+    zu(); summt(false); szeneWeg(); endeWeg(); clearTimeout(absturzT); clearTimeout(hinweisT); F.stop(); F.takt = F.sturz = null; tuer = ""; ABSTURZ.weg($id("bsAbsturz")); d.removeEventListener("keydown", tasten, false);
     d.body.removeChild(feld); feld = null; d.documentElement.className = d.documentElement.className.replace(/ ?\bbs-an\b/g, "");
   }
   function sagen(el) {
@@ -372,13 +373,36 @@
     $id("bsTreff").style.display = p === "lauf" || p === "rolle" ? "none" : ""; $id("bsRolle").style.display = p === "rolle" ? "" : "none";
     if (p === "rede" || p === "urteil" || p === "ende" || (p === "wahl" && alt && alt.phase === "lauf")) { $id("bsTreff").scrollTop = 0; }
     if (p !== "lauf") { $id("bsHinweis").style.opacity = 0; }
+    if (p !== "ende") { endeWeg(); }
     if (!alt) { return; }
     if ((p === "rede" || p === "wahl") && alt.phase === "lauf") { ton("alarm"); brumm([120, 80, 120]); }
     else if (p === "wahl") { ton("reihe"); brumm(60); }
     else if (p === "urteil") { ton(v.treff && v.treff.raus !== null ? "platsch" : "remis"); }
     else if (p === "rolle") { ton("los"); }
-    else if (p === "ende") { if (w.SND) { w.SND.end(gewonnen()); } }
+    else if (p === "ende") { if (gewonnen() === null) { if (w.SND) { w.SND.end(null); } } else { endeAuf(); } }
   }
+  /* Gewonnen-/Verloren-Bildschirm: mein Team in einer Reihe, ich in der Mitte. Darunter liegt schon die Übersicht mit Rollen und Chat.
+     Nur wer das Ende miterlebt, sieht ihn; nach dem Neuladen und bei Abbruch kommt gleich die Übersicht. */
+  function ausgang() { return v.win === "abbruch" ? "Spiel abgebrochen" : v.win === "trojaner" ? (v.imps > 1 ? "Die Trojaner gewinnen" : "Der Trojaner gewinnt") : "Die Programme gewinnen"; }
+  function endeAuf() {
+    var el = $id("bsEnde"), sieg = gewonnen(), l = [], i, p, wort = sieg ? "Gewonnen" : "Verloren";
+    if (!w.ENDE) { if (w.SND) { w.SND.end(sieg); } return; }
+    clearTimeout(absturzT); absturzT = 0; szeneWeg(); ABSTURZ.weg($id("bsAbsturz"));
+    for (i = 0; i < v.p.length; i++) { p = v.p[i]; if (!!p.tro === !!v.me.tro) { l.push({ col: p.col, name: p.name, tro: !!p.tro, tot: p.tot, wie: p.wie, engel: p.engel, ich: i === v.me.i }); } }
+    $id("eText").innerHTML = wort + ". " + ausgang() + ". " + esc(v.grund);
+    $id("eKnopf").innerHTML = '<button type="button" id="eRaus"><i aria-hidden="true">✕</i> ' + (ueb ? "Zurück" : "Verlassen") + "</button>" + (v.host || ueb ? '<button type="button" id="eNoch"><i aria-hidden="true">↻</i> Noch einmal</button>' : '<span>Warten auf ' + esc(v.hostName) + "</span>") + (ueb ? "" : '<button type="button" id="eMehr">Rollen und Chat</button>');
+    el.style.display = "";
+    if (schluss) { schluss.halt(); }
+    schluss = w.ENDE.spielen(el.getElementsByTagName("canvas")[0], { sieg: sieg, titel: wort, satz: ausgang(), grund: v.grund, farbe: (w.UI && w.UI.accent) || "#1F3A5F", reihe: l,
+      ruhig: !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches), ton: function (n) { if (n === "sieg" || n === "niederlage") { if (w.SND) { w.SND.end(sieg); } } else { ton(n); } } });
+    $id(ueb || v.host ? "eNoch" : "eMehr").focus();
+  }
+  function endeWeg() { if (schluss) { schluss.halt(); schluss = null; } if ($id("bsEnde")) { $id("bsEnde").style.display = "none"; } }
+  function endeKlick(e) {
+    var t = e.target; while (t && t !== this && t.nodeName !== "BUTTON") { t = t.parentNode; } if (!t || t === this) { return; }
+    if (t.id === "eRaus") { verlassen(); } else if (t.id === "eNoch") { nochmal(); } else { endeWeg(); $id("bsTreff").scrollTop = 0; }
+  }
+  function nochmal() { if (ueb) { ueben(uebTro); } else { senden({ a: "again" }); } }
   function gewonnen() { return v.win === "abbruch" ? null : (v.win === "trojaner") === v.me.tro; }
   function platz(id) { var i; for (i = 0; i < K.AUFGABE.length; i++) { if (K.AUFGABE[i].id === id) { return K.AUFGABE[i]; } } return null; }
 
@@ -491,7 +515,7 @@
     if (!ganz && s === tsig) { if ($id("tUhr") && v.left !== null) { $id("tUhr").innerHTML = zeit(v.left); } return; }
     tsig = s;
     if (done) {
-      titel = v.win === "abbruch" ? "Spiel abgebrochen" : v.win === "trojaner" ? (v.imps > 1 ? "Die Trojaner gewinnen" : "Der Trojaner gewinnt") : "Die Programme gewinnen"; unter = v.grund;
+      titel = ausgang(); unter = v.grund;
     } else if (v.phase === "urteil") { titel = v.log[v.log.length - 1]; unter = "Gleich geht es weiter."; }
     else {
       titel = t.leiche !== null ? esc(v.p[t.leiche].name) + " ist abgestürzt" : "Notfall-Besprechung";
@@ -557,7 +581,7 @@
     else if (i) { ton("klick"); act("stimme", { k: i.getAttribute("data-i") }); }
     else if (t === "tNiemand") { ton("klick"); act("stimme", { k: -1 }); }
     else if (t === "tBereit") { act("bereit"); }
-    else if (t === "tNochmal") { if (ueb) { ueben(uebTro); } else { senden({ a: "again" }); } }
+    else if (t === "tNochmal") { nochmal(); }
     else if (t === "tRaus") { verlassen(); }
   }
   function chatZeigen(bleib) {
