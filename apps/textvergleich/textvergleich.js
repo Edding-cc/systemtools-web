@@ -1,4 +1,4 @@
-/* Text-Vergleich (ES5, in beiden Sammlungen gleich): zwei Codes oder Texte auf Unterschiede prüfen, dazu die SHA-256-Prüfsumme einer Datei.
+/* Text-Vergleich (ES5, in beiden Sammlungen gleich): zwei Codes oder Texte auf Unterschiede prüfen, dazu die Prüfsumme einer Datei (MD5, SHA-1, SHA-256, SHA-384, SHA-512).
    Streng (Wunsch von Meckes, 26.12.2026): Jede Abweichung zählt, nur Leerzeichen und Umbrüche ganz am Anfang und Ende nicht.
    Weichen nur Groß/Klein, Leerraum oder Trennzeichen ab, steht das dabei. Es wird nichts gesendet und nichts gespeichert. */
 (function () {
@@ -345,96 +345,199 @@
     aus.innerHTML = urteil(dt.length && !e.fremd ? "wn" : "err", "Nicht gleich: " + (viel ? mz(e.n, "Zeile", "Zeilen") + " verschieden" : mz(e.n, "Unterschied", "Unterschiede")), dt) + e.h;
   }
 
-  /* ---------- SHA-256 (FIPS 180-4), stückweise, damit auch große Dateien gehen ---------- */
-  var K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+  /* ---------- Prüfsummen (MD5: RFC 1321, SHA: FIPS 180-4), stückweise, damit auch große Dateien gehen ---------- */
+  var K = new Int32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
     0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
     0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
     0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
     0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
-    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
-  function Sha() {
-    var H = new Int32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]), W = new Int32Array(64), KK = new Int32Array(K);
-    function rechne(u, von, bis) {
-      var i, j, a, b, c, e, f, g, h, l, x, y, t1, t2;
-      for (i = von; i < bis; i += 64) {
-        for (j = 0; j < 16; j++) { x = i + j * 4; W[j] = u[x] << 24 | u[x + 1] << 16 | u[x + 2] << 8 | u[x + 3]; }
-        for (j = 16; j < 64; j++) {
-          x = W[j - 15]; y = W[j - 2];
-          W[j] = W[j - 16] + ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3) + W[j - 7] + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10) | 0;
-        }
-        a = H[0]; b = H[1]; c = H[2]; l = H[3]; e = H[4]; f = H[5]; g = H[6]; h = H[7];
-        for (j = 0; j < 64; j++) {
-          t1 = h + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + (e & f ^ ~e & g) + KK[j] + W[j] | 0;
-          t2 = ((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + (a & b ^ a & c ^ b & c) | 0;
-          h = g; g = f; f = e; e = l + t1 | 0; l = c; c = b; b = a; a = t1 + t2 | 0;
-        }
-        H[0] += a; H[1] += b; H[2] += c; H[3] += l; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    /* ab hier nur SHA-384 und SHA-512; deren Konstanten beginnen mit denen von SHA-256 */
+    0xca273ece, 0xd186b8c7, 0xeada7dd6, 0xf57d4f7f, 0x06f067aa, 0x0a637dc5, 0x113f9804, 0x1b710b35, 0x28db77f5, 0x32caab7b, 0x3c9ebe0a, 0x431d67c4,
+    0x4cc5d4be, 0x597f299c, 0x5fcb6fab, 0x6c44198c]);
+  var KL = new Int32Array([0xd728ae22, 0x23ef65cd, 0xec4d3b2f, 0x8189dbbc, 0xf348b538, 0xb605d019, 0xaf194f9b, 0xda6d8118, 0xa3030242, 0x45706fbe, 0x4ee4b28c, 0xd5ffb4e2,
+    0xf27b896f, 0x3b1696b1, 0x25c71235, 0xcf692694, 0x9ef14ad2, 0x384f25e3, 0x8b8cd5b5, 0x77ac9c65, 0x592b0275, 0x6ea6e483, 0xbd41fbd4, 0x831153b5,
+    0xee66dfab, 0x2db43210, 0x98fb213f, 0xbeef0ee4, 0x3da88fc2, 0x930aa725, 0xe003826f, 0x0a0e6e70, 0x46d22ffc, 0x5c26c926, 0x5ac42aed, 0x9d95b3df,
+    0x8baf63de, 0x3c77b2a8, 0x47edaee6, 0x1482353b, 0x4cf10364, 0xbc423001, 0xd0f89791, 0x0654be30, 0xd6ef5218, 0x5565a910, 0x5771202a, 0x32bbd1b8,
+    0xb8d2d0c8, 0x5141ab53, 0xdf8eeb99, 0xe19b48a8, 0xc5c95a63, 0xe3418acb, 0x7763e373, 0xd6b2b8a3, 0x5defb2fc, 0x43172f60, 0xa1f0ab72, 0x1a6439ec,
+    0x23631e28, 0xde82bde9, 0xb2c67915, 0xe372532b, 0xea26619c, 0x21c0c207, 0xcde0eb1e, 0xee6ed178, 0x72176fba, 0xa2c898a6, 0xbef90dae, 0x131c471b,
+    0x23047d84, 0x40c72493, 0x15c9bebc, 0x9c100d4c, 0xcb3e42b6, 0xfc657e2a, 0x3ad6faec, 0x4a475817]);
+  var KM = new Int32Array(64), SM = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  (function () { for (var i = 0; i < 64; i++) { KM[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296); } })();
+  var W = new Int32Array(80), WL = new Int32Array(80);
+
+  /* Je Verfahren: Startwerte, Blockgröße, Länge des Ergebnisses in 32-Bit-Worten und die Rechnung über ganze Blöcke */
+  function md5(H, u, von, bis) {
+    var i, j, a, b, c, e, f, g, x, r;
+    for (i = von; i < bis; i += 64) {
+      for (j = 0; j < 16; j++) { x = i + j * 4; W[j] = u[x] | u[x + 1] << 8 | u[x + 2] << 16 | u[x + 3] << 24; }
+      a = H[0]; b = H[1]; c = H[2]; e = H[3];
+      for (j = 0; j < 64; j++) {
+        if (j < 16) { f = b & c | ~b & e; g = j; } else if (j < 32) { f = e & b | ~e & c; g = 5 * j + 1 & 15; } else if (j < 48) { f = b ^ c ^ e; g = 3 * j + 5 & 15; } else { f = c ^ (b | ~e); g = 7 * j & 15; }
+        f = f + a + KM[j] + W[g] | 0; r = SM[(j >> 4) * 4 + (j & 3)];
+        a = e; e = c; c = b; b = b + (f << r | f >>> 32 - r) | 0;
       }
+      H[0] += a; H[1] += b; H[2] += c; H[3] += e;
     }
-    /* Alle Stücke außer dem letzten müssen ein Vielfaches von 64 Bytes lang sein */
-    this.dazu = function (u) { rechne(u, 0, u.length); };
+  }
+  function sha1(H, u, von, bis) {
+    var i, j, a, b, c, l, e, f, x;
+    for (i = von; i < bis; i += 64) {
+      for (j = 0; j < 16; j++) { x = i + j * 4; W[j] = u[x] << 24 | u[x + 1] << 16 | u[x + 2] << 8 | u[x + 3]; }
+      for (j = 16; j < 80; j++) { x = W[j - 3] ^ W[j - 8] ^ W[j - 14] ^ W[j - 16]; W[j] = x << 1 | x >>> 31; }
+      a = H[0]; b = H[1]; c = H[2]; l = H[3]; e = H[4];
+      for (j = 0; j < 80; j++) {
+        f = j < 20 ? (b & c | ~b & l) + 0x5a827999 : j < 40 ? (b ^ c ^ l) + 0x6ed9eba1 : j < 60 ? (b & c | b & l | c & l) - 0x70e44324 : (b ^ c ^ l) - 0x359d3e2a;
+        x = (a << 5 | a >>> 27) + f + e + W[j] | 0;
+        e = l; l = c; c = b << 30 | b >>> 2; b = a; a = x;
+      }
+      H[0] += a; H[1] += b; H[2] += c; H[3] += l; H[4] += e;
+    }
+  }
+  function sha256(H, u, von, bis) {
+    var i, j, a, b, c, e, f, g, h, l, x, y, t1, t2;
+    for (i = von; i < bis; i += 64) {
+      for (j = 0; j < 16; j++) { x = i + j * 4; W[j] = u[x] << 24 | u[x + 1] << 16 | u[x + 2] << 8 | u[x + 3]; }
+      for (j = 16; j < 64; j++) {
+        x = W[j - 15]; y = W[j - 2];
+        W[j] = W[j - 16] + ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3) + W[j - 7] + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10) | 0;
+      }
+      a = H[0]; b = H[1]; c = H[2]; l = H[3]; e = H[4]; f = H[5]; g = H[6]; h = H[7];
+      for (j = 0; j < 64; j++) {
+        t1 = h + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + (e & f ^ ~e & g) + K[j] + W[j] | 0;
+        t2 = ((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + (a & b ^ a & c ^ b & c) | 0;
+        h = g; g = f; f = e; e = l + t1 | 0; l = c; c = b; b = a; a = t1 + t2 | 0;
+      }
+      H[0] += a; H[1] += b; H[2] += c; H[3] += l; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+    }
+  }
+  /* 64-Bit-Zahlen als zwei Hälften: xh oben, xl unten; der Übertrag kommt aus der Summe der unteren Hälften */
+  function sha512(H, u, von, bis) {
+    var i, j, x, s, ah, al, bh, bl, ch, cl, dh, dl, eh, el, fh, fl, gh, gl, hh, hl, xh, xl, yh, yl, th, tl;
+    for (i = von; i < bis; i += 128) {
+      for (j = 0; j < 16; j++) {
+        x = i + j * 8;
+        W[j] = u[x] << 24 | u[x + 1] << 16 | u[x + 2] << 8 | u[x + 3]; WL[j] = u[x + 4] << 24 | u[x + 5] << 16 | u[x + 6] << 8 | u[x + 7];
+      }
+      for (j = 16; j < 80; j++) {
+        xh = W[j - 15]; xl = WL[j - 15]; yh = W[j - 2]; yl = WL[j - 2];
+        s = (((xl >>> 1 | xh << 31) ^ (xl >>> 8 | xh << 24) ^ (xl >>> 7 | xh << 25)) >>> 0) + (((yl >>> 19 | yh << 13) ^ (yh >>> 29 | yl << 3) ^ (yl >>> 6 | yh << 26)) >>> 0) + (WL[j - 7] >>> 0) + (WL[j - 16] >>> 0);
+        W[j] = ((xh >>> 1 | xl << 31) ^ (xh >>> 8 | xl << 24) ^ xh >>> 7) + ((yh >>> 19 | yl << 13) ^ (yl >>> 29 | yh << 3) ^ yh >>> 6) + W[j - 7] + W[j - 16] + (s / 4294967296 | 0) | 0;
+        WL[j] = s | 0;
+      }
+      ah = H[0]; al = H[1]; bh = H[2]; bl = H[3]; ch = H[4]; cl = H[5]; dh = H[6]; dl = H[7]; eh = H[8]; el = H[9]; fh = H[10]; fl = H[11]; gh = H[12]; gl = H[13]; hh = H[14]; hl = H[15];
+      for (j = 0; j < 80; j++) {
+        s = (hl >>> 0) + (((el >>> 14 | eh << 18) ^ (el >>> 18 | eh << 14) ^ (eh >>> 9 | el << 23)) >>> 0) + ((el & fl ^ ~el & gl) >>> 0) + (KL[j] >>> 0) + (WL[j] >>> 0);
+        th = hh + ((eh >>> 14 | el << 18) ^ (eh >>> 18 | el << 14) ^ (el >>> 9 | eh << 23)) + (eh & fh ^ ~eh & gh) + K[j] + W[j] + (s / 4294967296 | 0) | 0; tl = s | 0;
+        s = (((al >>> 28 | ah << 4) ^ (ah >>> 2 | al << 30) ^ (ah >>> 7 | al << 25)) >>> 0) + ((al & bl ^ al & cl ^ bl & cl) >>> 0);
+        yh = ((ah >>> 28 | al << 4) ^ (al >>> 2 | ah << 30) ^ (al >>> 7 | ah << 25)) + (ah & bh ^ ah & ch ^ bh & ch) + (s / 4294967296 | 0) | 0; yl = s | 0;
+        hh = gh; hl = gl; gh = fh; gl = fl; fh = eh; fl = el;
+        s = (dl >>> 0) + (tl >>> 0); eh = dh + th + (s / 4294967296 | 0) | 0; el = s | 0;
+        dh = ch; dl = cl; ch = bh; cl = bl; bh = ah; bl = al;
+        s = (tl >>> 0) + (yl >>> 0); ah = th + yh + (s / 4294967296 | 0) | 0; al = s | 0;
+      }
+      x = [ah, al, bh, bl, ch, cl, dh, dl, eh, el, fh, fl, gh, gl, hh, hl];
+      for (j = 0; j < 16; j += 2) { s = (H[j + 1] >>> 0) + (x[j + 1] >>> 0); H[j] += x[j] + (s / 4294967296 | 0); H[j + 1] = s | 0; }
+    }
+  }
+  var VERF = {
+    "MD5": { r: md5, h: [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476], blk: 64, w: 4, le: true, alt: true },
+    "SHA-1": { r: sha1, h: [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0], blk: 64, w: 5, alt: true },
+    "SHA-256": { r: sha256, h: [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], blk: 64, w: 8 },
+    "SHA-384": { r: sha512, h: [0xcbbb9d5d, 0xc1059ed8, 0x629a292a, 0x367cd507, 0x9159015a, 0x3070dd17, 0x152fecd8, 0xf70e5939, 0x67332667, 0xffc00b31, 0x8eb44a87, 0x68581511, 0xdb0c2e0d, 0x64f98fa7, 0x47b5481d, 0xbefa4fa4], blk: 128, w: 12 },
+    "SHA-512": { r: sha512, h: [0x6a09e667, 0xf3bcc908, 0xbb67ae85, 0x84caa73b, 0x3c6ef372, 0xfe94f82b, 0xa54ff53a, 0x5f1d36f1, 0x510e527f, 0xade682d1, 0x9b05688c, 0x2b3e6c1f, 0x1f83d9ab, 0xfb41bd6b, 0x5be0cd19, 0x137e2179], blk: 128, w: 16 }
+  };
+  var NAMEN = ["MD5", "SHA-1", "SHA-256", "SHA-384", "SHA-512"];
+  function nachLaenge(n) { for (var i = 0; i < NAMEN.length; i++) { if (VERF[NAMEN[i]].w * 8 === n) { return NAMEN[i]; } } return ""; }
+
+  function Summe(name) {
+    var v = VERF[name], H = new Int32Array(v.h);
+    /* Alle Stücke außer dem letzten müssen ein Vielfaches von 128 Bytes lang sein */
+    this.dazu = function (u) { v.r(H, u, 0, u.length); };
     this.ende = function (u, gesamt) {
-      var voll = u.length - u.length % 64, r = u.length - voll, x = new Uint8Array(r < 56 ? 64 : 128), hi = Math.floor(gesamt / 536870912), lo = gesamt * 8 % 4294967296, i, n = x.length, o = "";
-      rechne(u, 0, voll);
+      var voll = u.length - u.length % v.blk, r = u.length - voll, n = r < v.blk - v.blk / 8 ? v.blk : 2 * v.blk, x = new Uint8Array(n), hi = Math.floor(gesamt / 536870912), lo = gesamt * 8 % 4294967296, i, z, o = "";
+      v.r(H, u, 0, voll);
       for (i = 0; i < r; i++) { x[i] = u[voll + i]; }
       x[r] = 128;
-      for (i = 0; i < 4; i++) { x[n - 8 + i] = hi >>> (24 - 8 * i) & 255; x[n - 4 + i] = lo >>> (24 - 8 * i) & 255; }
-      rechne(x, 0, n);
-      for (i = 0; i < 8; i++) { o += ("0000000" + (H[i] >>> 0).toString(16)).slice(-8); }
+      for (i = 0; i < 4; i++) {
+        if (v.le) { x[n - 8 + i] = lo >>> 8 * i & 255; x[n - 4 + i] = hi >>> 8 * i & 255; }
+        else { x[n - 8 + i] = hi >>> 24 - 8 * i & 255; x[n - 4 + i] = lo >>> 24 - 8 * i & 255; }
+      }
+      v.r(H, x, 0, n);
+      for (i = 0; i < v.w; i++) {
+        z = H[i]; if (v.le) { z = z << 24 | (z & 65280) << 8 | z >>> 8 & 65280 | z >>> 24; }
+        o += ("0000000" + (z >>> 0).toString(16)).slice(-8);
+      }
       return o;
     };
   }
 
-  var datei = null, lauf = 0, STUECK = 4194304;
+  var verf = "SHA-256", datei = null, lauf = 0, STUECK = 4194304;
   function groesse(n) { return n < 1000 ? n + " Bytes" : n < 1e6 ? nf(n / 1e3, 1) + " kB" : n < 1e9 ? nf(n / 1e6, 1) + " MB" : nf(n / 1e9, 2) + " GB"; }
-  function lesen(f) {
-    var nr = ++lauf, s = new Sha(), pos = 0;
-    datei = { name: f.name, n: f.size, hash: "", fehler: "", weit: 0 };
+  function neueDatei(f) { datei = { f: f, name: f.name, n: f.size, hash: {}, fehler: "" }; rechnen(); }
+  /* Fortschritt nur bei Dateien aus mehreren Stücken sichtbar; jedes Verfahren wird je Datei nur einmal gerechnet */
+  function rechnen() {
+    var nr = ++lauf, name = verf, dat = datei, f = dat && dat.f, s, pos = 0;
+    if (!dat || dat.fehler || dat.hash[name]) { pruefen(); return; }
+    s = new Summe(name);
+    function weit() { $id("tvBal").style.width = (f.size ? pos / f.size * 100 : 0) + "%"; $id("tvProz").textContent = Math.floor(f.size ? pos / f.size * 100 : 0) + " %"; }
     function weiter() {
       var r = new FileReader(), bis = Math.min(pos + STUECK, f.size);
       r.onload = function () {
         var u;
-        if (nr !== lauf) { return; }                            // andere Datei gewählt oder abgebrochen
+        if (nr !== lauf) { return; }                            // andere Datei, anderes Verfahren oder abgebrochen
         u = new Uint8Array(r.result);
         if (u.length !== bis - pos) { r.onerror(); return; }
         pos = bis;
-        if (pos < f.size) { s.dazu(u); datei.weit = pos / f.size; $id("tvBal").style.width = datei.weit * 100 + "%"; $id("tvProz").textContent = Math.floor(datei.weit * 100) + " %"; weiter(); }
-        else { datei.hash = s.ende(u, f.size); pruefen(); }
+        if (pos < f.size) { s.dazu(u); weit(); weiter(); }
+        else { dat.hash[name] = s.ende(u, f.size); pruefen(); }
       };
-      r.onerror = function () { if (nr === lauf) { datei.fehler = "Die Datei ließ sich nicht lesen. Wähle sie bitte noch einmal aus."; pruefen(); } };
+      r.onerror = function () { if (nr === lauf) { dat.fehler = "Die Datei ließ sich nicht lesen. Wähle sie bitte noch einmal aus."; pruefen(); } };
       r.readAsArrayBuffer(f.slice(pos, bis));
     }
-    pruefen(); weiter();
+    weit(); pruefen(); weiter();
+  }
+  /* Alle Prüfsummen im eingefügten Text: {h, v: Verfahren nach der Länge} */
+  function gefunden(v) {
+    var re = /(^|[^0-9a-f])([0-9a-f]{32,128})(?![0-9a-f])/gi, m, o = [], g;
+    if (v.length > MAX) { return o; }
+    while ((m = re.exec(v))) { if (nachLaenge(m[2].length)) { o.push({ h: m[2].toLowerCase(), v: nachLaenge(m[2].length) }); } }
+    g = v.replace(/^(MD5|SHA-?\d+)\s*[:=]?/i, "").replace(/[\s:\-]/g, "").toLowerCase();
+    if (!o.length && /^[0-9a-f]+$/.test(g) && nachLaenge(g.length)) { o.push({ h: g, v: nachLaenge(g.length) }); }
+    return o;
+  }
+  /* Nach dem Einfügen: passt nichts zum gewählten Verfahren, das stärkste vorhandene nehmen */
+  function erkennen() {
+    var l = gefunden(rand($id("tvSoll").value)), i, best = -1;
+    for (i = 0; i < l.length; i++) { if (l[i].v === verf) { pruefen(); return; } best = Math.max(best, NAMEN.indexOf(l[i].v)); }
+    if (best >= 0) { verf = NAMEN[best]; rechnen(); } else { pruefen(); }
   }
   function pruefen() {
-    var v = rand($id("tvSoll").value), aus = $id("tvAus"), kopf = $id("tvDatei"), re = /(^|[^0-9a-f])([0-9a-f]{64})(?![0-9a-f])/gi, m, alle = [], glatt, e, l;
+    var v = rand($id("tvSoll").value), aus = $id("tvAus"), kopf = $id("tvDatei"), hash = datei && datei.hash[verf] || "", l = root.querySelectorAll("[data-v]"), i, alle, passend, e;
+    for (i = 0; i < l.length; i++) { l[i].setAttribute("aria-pressed", l[i].getAttribute("data-v") === verf ? "true" : "false"); }
+    $id("tvAlt").textContent = VERF[verf].alt ? verf + " gilt als unsicher: Beschädigte Downloads fallen damit auf, gezielte Fälschungen unter Umständen nicht. Gibt die Webseite auch SHA-256 an, nimm lieber das." : "";
     $id("tvLeerS").disabled = !$id("tvSoll").value;
-    $id("tvBalken").hidden = $id("tvStopF").hidden = !datei || !!datei.hash || !!datei.fehler;
-    if (!datei) { kopf.innerHTML = ""; } else {
-      kopf.innerHTML = "<b>" + esc(datei.name) + "</b> <span class=\"muted\">" + groesse(datei.n) + "</span>" +
-        (datei.hash ? '<div class="muted tv-k">SHA-256-Prüfsumme</div><div class="mono tv-ha">' + datei.hash + '</div><button type="button" class="btn tonal" id="tvKop">Kopieren</button>' : "");
-    }
+    $id("tvBalken").hidden = $id("tvStopF").hidden = !datei || !!hash || !!datei.fehler;
+    kopf.innerHTML = !datei ? "" : "<b>" + esc(datei.name) + "</b> <span class=\"muted\">" + groesse(datei.n) + "</span>" +
+      (hash ? '<div class="muted tv-k">' + verf + '-Prüfsumme</div><div class="mono tv-ha">' + hash + '</div><button type="button" class="btn tonal" id="tvKop">Kopieren</button>' : "");
     if (datei && datei.fehler) { aus.innerHTML = '<p class="err tv-leer">' + datei.fehler + "</p>"; return; }
-    if (!datei || !datei.hash || !v) {
-      aus.innerHTML = '<p class="muted tv-leer">' + (!datei ? "Wähle zuerst eine Datei aus." : !datei.hash ? "Die Prüfsumme wird berechnet …" : "Füge jetzt die Prüfsumme von der Webseite ein.") + "</p>"; return;
+    if (!datei || !hash || !v) {
+      aus.innerHTML = '<p class="muted tv-leer">' + (!datei ? "Wähle zuerst eine Datei aus." : !hash ? "Die Prüfsumme wird berechnet …" : "Füge jetzt die Prüfsumme von der Webseite ein.") + "</p>"; return;
     }
     if (v.length > MAX) { aus.innerHTML = '<p class="err tv-leer">Das ist zu lang für eine Prüfsumme.</p>'; return; }
-    while ((m = re.exec(v))) { alle.push(m[2].toLowerCase()); }
-    glatt = v.replace(/^SHA-?256\s*[:=]?/i, "").replace(/[\s:\-]/g, "").toLowerCase();
-    if (!alle.length && /^[0-9a-f]{64}$/.test(glatt)) { alle.push(glatt); }
-    if (alle.indexOf(datei.hash) >= 0) {
-      aus.innerHTML = urteil("ok", "Gleich", ["Die Datei passt zu " + (alle.length > 1 ? "einer der " + alle.length + " eingefügten Prüfsummen." : "dieser Prüfsumme.")]); return;
+    alle = gefunden(v);
+    passend = alle.filter(function (x) { return x.v === verf; }).map(function (x) { return x.h; });
+    if (passend.indexOf(hash) >= 0) {
+      aus.innerHTML = urteil("ok", "Gleich", ["Die Datei passt zu " + (passend.length > 1 ? "einer der " + passend.length + " eingefügten " + verf + "-Prüfsummen." : "dieser " + verf + "-Prüfsumme.")]); return;
     }
-    if (alle.length > 1) { aus.innerHTML = urteil("err", "Nicht gleich", ["Keine der " + alle.length + " eingefügten Prüfsummen passt zu dieser Datei."]); return; }
-    if (alle.length) {
-      e = einzeilig(alle[0], datei.hash);
-      aus.innerHTML = urteil("err", "Nicht gleich", ["Die Datei passt nicht zu dieser Prüfsumme. Vielleicht ist es eine andere Version, oder sie kam beschädigt an. Lade sie am besten noch einmal herunter."]) +
+    if (passend.length > 1) { aus.innerHTML = urteil("err", "Nicht gleich", ["Keine der " + passend.length + " eingefügten " + verf + "-Prüfsummen passt zu dieser Datei."]); return; }
+    if (passend.length) {
+      e = einzeilig(passend[0], hash);
+      aus.innerHTML = urteil("err", "Nicht gleich", ["Die Datei passt nicht zu dieser " + verf + "-Prüfsumme. Vielleicht ist es eine andere Version, oder sie kam beschädigt an. Lade sie am besten noch einmal herunter."]) +
         e.h.replace("Oben Text 1", "Oben die Prüfsumme von der Webseite").replace("unten Text 2", "unten die der Datei").replace(/<ul class="tv-li">.*$/, ""); return;
     }
-    l = /(?:^|[^0-9a-f])([0-9a-f]{128}|[0-9a-f]{96}|[0-9a-f]{56}|[0-9a-f]{40}|[0-9a-f]{32})(?![0-9a-f])/i.exec(v) || (/^[0-9a-f]{32,128}$/.test(glatt) ? [0, glatt] : null);
-    l = l && { 128: "SHA-512", 96: "SHA-384", 56: "SHA-224", 40: "SHA-1", 32: "MD5" }[l[1].length];
-    aus.innerHTML = '<div class="tv-u wn" role="status">Kein Vergleich möglich</div><p class="tv-s">' + (l ? "Der Länge nach ist das eine Prüfsumme nach " + l + ". Hier wird nur SHA-256 berechnet, such auf der Webseite bitte nach dieser." :
-      "Das ist keine vollständige SHA-256-Prüfsumme. Sie hat 64 Zeichen, nur Ziffern und die Buchstaben a bis f.") + "</p>";
+    aus.innerHTML = '<div class="tv-u wn" role="status">Kein Vergleich möglich</div><p class="tv-s">' + (alle.length ? "Der Länge nach ist das eine Prüfsumme nach " + alle[0].v + ". Wähle oben " + alle[0].v + " aus." :
+      "Das ist keine vollständige Prüfsumme. Nach " + verf + " hat sie " + VERF[verf].w * 8 + " Zeichen, nur Ziffern und die Buchstaben a bis f.") + "</p>";
   }
 
   /* ---------- Oberfläche ---------- */
@@ -449,7 +552,8 @@
     '<div class="card" id="tvText"><div class="tv-zwei">' + feld("tvA", "tvLeerA", "Text 1", "Zum Beispiel SHA256:…", 4) + feld("tvB", "tvLeerB", "Text 2", "Zum Vergleichen", 4) + "</div></div>" +
     '<div class="card" id="tvDat" hidden><label class="fld" for="tvWahl">Heruntergeladene Datei</label><input type="file" id="tvWahl">' +
       '<div id="tvDatei"></div><div id="tvBalken" class="tv-bal" hidden><i id="tvBal"></i></div><div id="tvStopF" hidden><span id="tvProz" class="muted">0 %</span> <button type="button" class="btn text" id="tvStop">Abbrechen</button></div>' +
-      feld("tvSoll", "tvLeerS", "Prüfsumme von der Webseite (SHA-256)", "64 Zeichen, zum Beispiel 9f86d081…", 3) + "</div>" +
+      feld("tvSoll", "tvLeerS", "Prüfsumme von der Webseite", "Das Verfahren wird an der Länge erkannt", 3) +
+      '<div class="fld tv-vf">Verfahren</div><div class="chips" role="group" aria-label="Verfahren">' + NAMEN.map(function (n) { return '<button type="button" data-v="' + n + '">' + n + "</button>"; }).join("") + '</div><p class="muted tv-k" id="tvAlt"></p></div>' +
     '<div class="card" id="tvAus"></div>' +
     '<p class="muted tv-k" id="tvHin"></p>';
 
@@ -462,14 +566,14 @@
     neu();
   }
   function neu() { if (art === "text") { vergleichen(); } else { pruefen(); } }
-  function setzen(id, s) { $id(id).value = s; neu(); }
+  function setzen(id, s) { $id(id).value = s; if (id === "tvSoll") { erkennen(); } else { neu(); } }
 
   root.addEventListener("input", function (e) {
     if (e.target.nodeName !== "TEXTAREA") { return; }
     clearTimeout(timer);
-    timer = setTimeout(neu, e.target.value.length > 5000 || IE ? 300 : 60);
+    timer = setTimeout(e.target.id === "tvSoll" ? erkennen : neu, e.target.value.length > 5000 || IE ? 300 : 60);
   }, false);
-  $id("tvWahl").addEventListener("change", function () { if (this.files && this.files[0]) { lesen(this.files[0]); } }, false);
+  $id("tvWahl").addEventListener("change", function () { if (this.files && this.files[0]) { neueDatei(this.files[0]); } }, false);
   root.addEventListener("click", function (e) {
     var b = e.target, x;
     while (b && b !== root && b.nodeName !== "BUTTON") { b = b.parentNode; }
@@ -481,8 +585,9 @@
       if (ieEin) { setzen(x, w.clipboardData.getData("Text") || ""); return; }
       w.navigator.clipboard.readText().then(function (s) { if (s) { setzen(x, s); } else { toast("In der Zwischenablage ist kein Text"); } }, function () { toast("Der Browser erlaubt das nicht, bitte von Hand einfügen"); $id(x).focus(); });
     }
+    else if (b.getAttribute("data-v")) { verf = b.getAttribute("data-v"); rechnen(); }
     else if (b.getAttribute("data-auf")) { b.nextSibling.hidden = false; b.parentNode.removeChild(b); }
-    else if (b.id === "tvKop") { copy(datei.hash); }
+    else if (b.id === "tvKop") { copy(datei.hash[verf]); }
     else if (b.id === "tvStop") { lauf++; datei = null; $id("tvWahl").value = ""; pruefen(); }
   }, false);
 
