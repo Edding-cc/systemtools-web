@@ -146,6 +146,7 @@
       text: function (r) {
         return r.improved ? "Für " + r.name + " eingetragen." : "Heute zählt schon deine erste Lösung (" + r.name + ": " + (isPark() ? zuege(r.best) + ", " + dur(r.tiebreak) : dur(r.best)) + ").";
       },
+      kurz: "Eingetragen",
       done: function () {
         s.sent = true;
         if (s === S) { save(); doneBox(); }

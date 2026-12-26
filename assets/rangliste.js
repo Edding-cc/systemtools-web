@@ -15,7 +15,7 @@
      LBC.submit("tetris", 12345, null, "Tetris", "")
      LBC.submit("memory.8", züge, sekunden, "Memory", "16 Karten")
    Sechster Wert (optional, Tagesaufgabe): {post: weitere Felder für den Server, text(r): Satz statt „Neuer Bestwert …“,
-     done(r): nach dem Eintragen, force: auch fragen, wenn „Nicht mehr fragen“ gewählt ist} */
+     kurz: zweite Zeile der Meldung, done(r): nach dem Eintragen, force: auch fragen, wenn „Nicht mehr fragen“ gewählt ist} */
 (function (w, d) {
   "use strict";
   var API = "/api/lb.php";
@@ -56,27 +56,78 @@
     return "";
   }
 
-  /* ---------- Fenster unten am Bildschirm ---------- */
+  /* ---------- Meldung in der Kopfzeile ----------
+     Der Platz steht neben dem Titel in der Kopfzeile und verdeckt so weder Spielfeld noch Knöpfe. Auf schmalen
+     Bildschirmen tritt er für die Zeit an die Stelle des Titels, im Vollbild und bei weggescrollter Kopfzeile
+     steht er oben am Rand. Farben: style.css bzw. common.js (WP-Version). */
+  var CHIP_CSS = "#lbChip{display:block;-webkit-box-sizing:border-box;box-sizing:border-box;max-width:320px;padding:4px 14px;border-radius:12px;overflow:hidden;" +
+    "text-decoration:none;text-align:center;line-height:1.25;white-space:nowrap}" +
+    "#lbChip b,#lbChip span{display:block;overflow:hidden;text-overflow:ellipsis}#lbChip b{font-size:16px}#lbChip span{font-size:12px}" +
+    "#lbChip.lb-mitte{position:absolute;left:50%;top:50%;-ms-transform:translate(-50%,-50%);-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%)}" +
+    "#lbChip.lb-titel{position:absolute;top:50%;-ms-transform:translateY(-50%);-webkit-transform:translateY(-50%);transform:translateY(-50%);padding:4px 2px}" +
+    "#lbChip.lb-rand{position:fixed;z-index:80;left:50%;top:6px;-ms-transform:translateX(-50%);-webkit-transform:translateX(-50%);transform:translateX(-50%);box-shadow:0 4px 16px rgba(0,0,0,.35)}";
+  var chip = null, chipTitle = null, chipTimer = 0;
+  function chipClose() {
+    clearTimeout(chipTimer);
+    if (chip && chip.parentNode) { chip.parentNode.removeChild(chip); }
+    if (chipTitle) { chipTitle.style.visibility = ""; }
+    chip = chipTitle = null;
+  }
+  function chipPlace() {
+    if (!chip) { return; }
+    var wrap = d.querySelector("header.top .wrap"), h1 = wrap && wrap.getElementsByTagName("h1")[0], hr, tr, mid, right, i, k, b;
+    if (chipTitle) { chipTitle.style.visibility = ""; chipTitle = null; }
+    chip.style.left = chip.style.width = "";
+    hr = wrap && wrap.getBoundingClientRect();
+    if (!h1 || !hr.height || hr.bottom < 50) { chip.className = "lb-rand"; d.body.appendChild(chip); return; }
+    wrap.parentNode.appendChild(chip);
+    chip.className = "lb-mitte";
+    /* Platz in der Mitte: rechts vom Titeltext und links vom ersten Knopf? */
+    tr = d.createRange(); tr.selectNodeContents(h1); tr = tr.getBoundingClientRect();
+    right = hr.right; k = wrap.children;
+    for (i = 0; i < k.length; i++) {
+      b = k[i].getBoundingClientRect();
+      if (b.width && b.left >= h1.getBoundingClientRect().right - 1 && b.left < right) { right = b.left; }
+    }
+    mid = chip.getBoundingClientRect();
+    if (mid.left > tr.right + 12 && mid.right < right - 8) { return; }
+    b = h1.getBoundingClientRect();
+    chip.className = "lb-titel";
+    chip.style.left = (b.left - wrap.parentNode.getBoundingClientRect().left) + "px";
+    chip.style.width = Math.max(104, Math.min(b.width, 220)) + "px";
+    chipTitle = h1; h1.style.visibility = "hidden";
+  }
+  /* oben: „Platz 3“, unten: kurzer Zusatz, lang: ganzer Satz für Vorleseprogramme und Mauszeiger */
+  function chipShow(oben, unten, lang, href, ms) {
+    ensureCss(); close(); chipClose();
+    chip = d.createElement("a"); chip.id = "lbChip"; chip.href = href;
+    chip.setAttribute("role", "status"); chip.setAttribute("aria-label", lang + " Rangliste ansehen"); chip.title = lang;
+    chip.innerHTML = "<b>" + esc(oben) + "</b><span>" + esc(unten) + "</span>";
+    chipPlace();
+    chipTimer = setTimeout(chipClose, ms);
+  }
+  w.addEventListener("resize", chipPlace, false);
+
+  /* ---------- Fenster unten am Bildschirm (nur noch für die Frage nach dem Nickname) ---------- */
   var BASE_CSS = "#lbPanel{position:fixed;left:12px;right:12px;bottom:12px;z-index:80;max-width:440px;margin:0 auto;padding:16px 16px 12px;" +
     "box-shadow:0 12px 40px rgba(0,0,0,.45)}#lbPanel h3{margin:0 24px 6px 0;font-size:17px}#lbPanel p{margin:0 0 10px;font-size:15px}" +
     "#lbPanel .lb-x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;cursor:pointer;font-size:22px;line-height:40px;color:inherit;padding:0}" +
     "#lbPanel .lb-err{font-size:14px;min-height:20px;margin:6px 0 0}#lbPanel .lb-row{margin-top:10px}#lbPanel .lb-row .btn{margin:0 8px 6px 0}" +
     "#lbPanel label.lb-ask{display:block;font-size:14px;margin-top:4px;cursor:pointer}#lbPanel label.lb-ask input{width:auto;margin-right:6px;vertical-align:middle}" +
     "#lbPanel .lb-rank{font-size:40px;font-weight:700;line-height:1.1}";
-  var panel = null, closeTimer = 0;
+  var panel = null;
   function ensureCss() {
     if (d.getElementById("lbcss")) { return; }
     var s = d.createElement("style"); s.id = "lbcss";
-    if (s.styleSheet) { s.styleSheet.cssText = BASE_CSS; } else { s.appendChild(d.createTextNode(BASE_CSS)); }
+    if (s.styleSheet) { s.styleSheet.cssText = BASE_CSS + CHIP_CSS; } else { s.appendChild(d.createTextNode(BASE_CSS + CHIP_CSS)); }
     d.getElementsByTagName("head")[0].appendChild(s);
   }
   function close() {
-    clearTimeout(closeTimer);
     if (panel && panel.parentNode) { panel.parentNode.removeChild(panel); }
     panel = null;
   }
   function open(html) {
-    ensureCss(); close();
+    ensureCss(); close(); chipClose();
     panel = d.createElement("div");
     panel.id = "lbPanel"; panel.className = "card lb-panel";
     panel.setAttribute("role", "dialog"); panel.setAttribute("aria-live", "polite");
@@ -91,12 +142,12 @@
     return "/ranglisten/" + (game ? "#" + encodeURIComponent(game) : "");
   }
 
+  /* Nur ein neuer Bestwert wird gemeldet; sonst schließt sich höchstens das Fenster mit der Nickname-Frage. */
   function showResult(r, game, variant, more) {
-    open("<h3>" + esc(game) + (variant ? " · " + esc(variant) : "") + "</h3>" +
-      '<p><span class="lb-rank">Platz ' + r.rank + "</span></p>" +
-      "<p>" + (more && more.text ? esc(more.text(r)) : r.improved ? "Neuer Bestwert für " + esc(r.name) + " eingetragen." : "Dein Bestwert (" + esc(r.name) + ") bleibt vorn.") + "</p>" +
-      '<div class="lb-row"><a class="btn tonal" href="' + rankLink(game) + '">Rangliste ansehen</a></div>');
-    closeTimer = setTimeout(close, 9000);
+    if (!r.improved) { close(); return; }
+    var satz = more && more.text ? more.text(r) : "Neuer Bestwert für " + r.name + " eingetragen.";
+    chipShow("Platz " + r.rank, (more && more.kurz) || "Neuer Bestwert",
+      game + (variant ? " · " + variant : "") + ": Platz " + r.rank + ". " + satz, rankLink(game), 9000);
   }
 
   /* erfolge.js liegt neben dieser Datei */
@@ -113,7 +164,7 @@
     post(p, function (err, r, status) {
       if (err) {
         if (status === 401) { ls("lb.token", null); ls("lb.name", null); ask(board, value, tiebreak, game, variant, more); return; }
-        open("<h3>Rangliste</h3><p>Ergebnis nicht eingetragen: " + esc(err) + "</p>"); closeTimer = setTimeout(close, 6000);
+        chipShow("Kein Eintrag", err, "Ergebnis nicht eingetragen: " + err + ".", rankLink(game), 6000);
         return;
       }
       if (r.token) { ls("lb.token", r.token); }
@@ -277,5 +328,5 @@
     fresh();
   }
 
-  w.LBC = { enabled: enabled, submit: submit, settings: settings, close: close };
+  w.LBC = { enabled: enabled, submit: submit, settings: settings, close: function () { close(); chipClose(); } };
 })(window, document);
