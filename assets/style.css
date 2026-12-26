@@ -157,6 +157,10 @@ html.d-metro .areas a.on{background:none;color:var(--text);opacity:1}
 .ui-std{color:var(--muted);font-weight:400;font-size:13px}
 .ui-note{font-size:14px;color:var(--muted);margin:10px 0 0}
 #lbPanel .btn{text-decoration:none;display:inline-block}
+#lbChip{background:var(--accent-soft);color:var(--text)}
+html.d-holo #lbChip{background:#2b2660;color:#ffe27a}
+html.d-holo #lbChip span{color:#e3e6ff}
+html.d-metro #lbChip{border-radius:0;background:var(--accent);color:var(--on-accent)}
 html.d-holo .ui-switch{padding:4px;gap:2px;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
 html.d-holo .ui-switch button{border-radius:999px;color:var(--text)}
 html.d-holo .ui-switch button[aria-pressed="true"]{background:var(--holo);color:var(--h-hi);box-shadow:0 0 16px -4px rgba(var(--h-hc-rgb),.7)}
