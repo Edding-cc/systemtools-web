@@ -76,9 +76,27 @@
     ".erf-l{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;margin:0 0 8px}.erf-l svg{width:52px;height:55px;margin-right:12px;-ms-flex-negative:0;flex-shrink:0}.erf-l div{min-width:0}.erf-l b{display:block;font-size:18px}" +
     ".erf button{font:inherit;font-size:15px;min-height:40px;padding:6px 16px;margin:0 6px 4px 0;border:0;border-radius:999px;background:#ffcf4a;color:#2a1c00;font-weight:600;cursor:pointer}.erf button+button{background:#343957;color:#f1f2ff}" +
     ".erf .erf-x{position:absolute;right:6px;top:6px;width:40px;height:40px;padding:0;margin:0;background:none;color:#f1f2ff;font-size:22px;font-weight:400}.erf .erf-e:empty{display:none}" +
-    "html.d-metro .erf,html.d-metro .erf button{border-radius:0}html.d-metro .erf{border-width:2px}";
-  var box = null, timer = 0;
-  function close() { clearTimeout(timer); if (box && box.parentNode) { box.parentNode.removeChild(box); } box = null; }
+    "html.d-metro .erf,html.d-metro .erf button{border-radius:0}html.d-metro .erf{border-width:2px}" +
+    /* Erscheinen: gleitet von oben herein, dann springen die Abzeichen auf. Verschwinden: gleitet nach oben hinaus (OUT ms).
+       Wer am Gerät „weniger Bewegung“ eingestellt hat, sieht nur ein Ein- und Ausblenden */
+    anim("erfin", "0%{opacity:0;~transform:translateY(-130%)}100%{opacity:1;~transform:translateY(0)}") +
+    anim("erfout", "0%{opacity:1;~transform:translateY(0)}100%{opacity:0;~transform:translateY(-130%)}") +
+    anim("erfpop", "0%{opacity:0;~transform:scale(.3)}60%{opacity:1;~transform:scale(1.18)}100%{opacity:1;~transform:scale(1)}") +
+    anim("erffade", "0%{opacity:0}100%{opacity:1}") + anim("erffadeout", "0%{opacity:1}100%{opacity:0}") +
+    pre(".erf{~animation:erfin .4s cubic-bezier(.2,.8,.2,1) both}.erf-l svg{~animation:erfpop .45s ease-out .3s both}" +
+    ".erf.erf-out{~animation:erfout .3s ease-in both;pointer-events:none}" +
+    "@media (prefers-reduced-motion:reduce){.erf{~animation:erffade .3s both}.erf-l svg{~animation:none}.erf.erf-out{~animation:erffadeout .3s both}}");
+  /* „~“ = Eigenschaft einmal mit und einmal ohne -webkit- (ältere Safari- und Android-Browser) */
+  function pre(t) { return t.replace(/~([^;}]*)/g, "-webkit-$1;$1"); }
+  function anim(name, t) { return "@-webkit-keyframes " + name + "{" + t.replace(/~/g, "-webkit-") + "}@keyframes " + name + "{" + t.replace(/~/g, "") + "}"; }
+  var box = null, timer = 0, OUT = 300;
+  function close() {
+    var b = box;
+    clearTimeout(timer); box = null;
+    if (!b) { return; }
+    b.className += " erf-out";
+    setTimeout(function () { if (b.parentNode) { b.parentNode.removeChild(b); } }, OUT);
+  }
   function show(e) {
     var i, h, l = e && e.neu;
     if (!l || !l.length) { return; }
