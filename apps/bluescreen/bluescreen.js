@@ -43,8 +43,9 @@
   }
   function anmelden(params, cb) { params.token = ls("lb.token") || ""; post(params.a === "create" || params.a === "join" || params.a === "enter" ? API : LB, params, cb); }
   function ton(n) { if (w.SND) { w.SND.play(n); } }
-  /* Summen der Server, solange man herumläuft */
+  /* Summen der Server: nur in Serverhalle und Kühlung, solange man herumläuft */
   function summt(an) { if (an && !summ && w.SND && w.SND.loop) { summ = w.SND.loop("summen"); } else if (!an && summ) { summ.stop(); summ = null; } }
+  function summen() { var o = F.S.ich, q = K.raumBei(o.x, o.y); summt(v.phase === "lauf" && v.status === "running" && !absturzT && !!q && (q.id === "server" || q.id === "kuehl")); }
   /* eigene Schritte: etwa alle 1,1 Felder einer, Geister schweben */
   function schritte(o, leise) {
     var l = Math.sqrt((o.x - gang.x) * (o.x - gang.x) + (o.y - gang.y) * (o.y - gang.y)); gang.x = o.x; gang.y = o.y;
@@ -197,7 +198,7 @@
     if (r.hinweis) { hinweis(r.hinweis, 5000); }
     if (r.chat) { chatZeigen(); }
     if (r.chat && alt && !neu) { for (i = 0; i < r.chat.length; i++) { if (r.chat[i].pid !== r.my) { if (+new Date() - blubT > 400) { blubT = +new Date(); ton("nachricht"); } break; } } }
-    summt(r.phase === "lauf" && r.status === "running" && !absturzT);
+    summen();
   }
 
   /* ---------- Lobby ---------- */
@@ -291,7 +292,7 @@
     on("bsListe", function () { listeAuf = !listeAuf; liste(); }); on("bsKarte", planAuf); on("bsMenu", menue); on("bsTu", benutzen); on("bsKill", toeten); on("bsFZu", zu); on("bsPZu", zu); on("bsGZu", zu); on("bsWeiter", zu);
     on("bsChatAuf", function () { neueNachrichten = 0; auf("bsGeistW"); chatZeigen(); feld.querySelector("#bsGeistW input").focus(); });
     on("bsGeist", geistWerden); on("bsSzene", absturzbild);
-    on("bsTon", function () { var an = !w.SND.on(); w.SND.set({ on: an }); if (an) { ton("klick"); } summt(false); summt(an && v.phase === "lauf"); tonText(); });
+    on("bsTon", function () { var an = !w.SND.on(); w.SND.set({ on: an }); if (an) { ton("klick"); } summt(false); summen(); tonText(); });
     on("bsRaus", function () { if (ueb || this.getAttribute("data-ja")) { verlassen(); return; } this.setAttribute("data-ja", 1); this.innerHTML = v.cfg.bots ? "Wirklich verlassen? Ein Bot spielt für dich weiter" : "Wirklich verlassen? Du bist dann raus"; this.className = "rot"; });
     on("bsEndeB", function () { if (this.getAttribute("data-ja")) { zu(); senden({ a: "ende" }); return; } this.setAttribute("data-ja", 1); this.innerHTML = "Wirklich für alle abbrechen?"; this.className = "rot"; });
     $id("bsPlan").onclick = function (e) { var r = this.getBoundingClientRect(), q = K.raumBei((e.clientX - r.left) / r.width * K.W, (e.clientY - r.top) / r.height * K.H); if (q && v.me.tro) { act("sabotage", { art: "tuer", raum: q.id }); } };
@@ -453,7 +454,7 @@
       l = Math.ceil((engelBis - (+new Date())) / 1000); ziel = l > 0 ? -1 : F.naechster(2.5, function (k) { return v.p[k] && !v.p[k].tot; }, true); S.ziel = ziel;
       t = v.schild ? "Schutz an" : "Schutz" + (l > 0 ? " " + l : ""); a = $id("bsKill"); if (a.innerHTML !== t) { a.innerHTML = t; } if (a.disabled !== (ziel < 0)) { a.disabled = ziel < 0; }
     }
-    a = me.duct !== null ? "Im Schacht" : (a = K.raumBei(o.x, o.y)) ? a.name : "Gang"; if ($id("bsOrt").innerHTML !== a) { $id("bsOrt").innerHTML = a; }
+    a = me.duct !== null ? "Im Schacht" : (a = K.raumBei(o.x, o.y)) ? a.name : "Gang"; if ($id("bsOrt").innerHTML !== a) { $id("bsOrt").innerHTML = a; summen(); }
   }
   function toeten() { if (ziel < 0 || absturzT) { return; } if (v.me.engel !== undefined) { ton("lichtan"); act("schutz", { k: ziel }); } else if (v.me.tro && !v.me.tot) { ton("zisch"); act("absturz", { k: ziel }); } }
   function benutzen() {
