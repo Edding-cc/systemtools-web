@@ -16,20 +16,18 @@
 <script src="../../assets/design.js"></script>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
-.ue-r{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
-.ue-r b{flex:1;text-align:center;font-size:17px}
-.ue-r .iconbtn{border:1px solid var(--border);background:var(--surface)}
-.ue-f{position:relative}
-.ue-f label{display:block;font-size:14px;color:var(--muted);margin:0 0 4px}
-.ue-f textarea{width:100%;min-height:170px;resize:vertical;font-size:17px;line-height:1.5}
-.ue-u{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-size:13px;color:var(--muted)}
-.ue-bal{height:8px;border-radius:4px;overflow:hidden;margin-top:12px;background:var(--surface-2)}
-.ue-bal i{display:block;height:100%;width:0;background:var(--accent)}
-.ue-lade p{margin:0 0 12px}
-.ue-fuss{font-size:13px;color:var(--muted);margin:16px 0 0}
-[hidden]{display:none!important}
-html.d-metro .ue-bal{background:var(--border)}
-@media (min-width:640px){.ue-zwei{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}}
+.ue-r{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;margin:0 0 4px}
+.ue-r>div{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;text-align:center;font-size:17px}
+.ue-r .iconbtn{margin:0 8px;-ms-flex:0 0 auto;flex:0 0 auto}
+#ueEin{display:block;resize:vertical;font-size:17px;line-height:1.5}
+.ue-u{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;-ms-flex-pack:justify;justify-content:space-between;min-height:44px;font-size:13px}
+#ueLos{width:100%}
+.ue-st{min-height:24px;margin:10px 0 0;font-size:14px}
+.ue-l{font-size:13px;margin:4px 0}
+#ueAus{white-space:pre-wrap;word-wrap:break-word;font-size:17px;line-height:1.5;margin:0 0 10px}
+.ue-fuss{font-size:13px;margin:16px 0 0}
+.ue-u span,.ue-l,.ue-fuss{color:var(--muted)}
+.ue-st.err,.ue-u .err{color:var(--err)}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>
@@ -43,31 +41,23 @@ html.d-metro .ue-bal{background:var(--border)}
   </div>
 </header>
 <main class="wrap" id="app">
-  <div class="ue-r">
-    <b id="ueVon">Deutsch</b>
-    <button class="iconbtn" id="ueTausch" aria-label="Richtung tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/></svg></button>
-    <b id="ueNach">Englisch</b>
-  </div>
-  <div class="card ue-lade" id="ueLade" hidden>
-    <p id="ueLadeText"></p>
-    <button class="btn" id="ueLaden"></button>
-    <div class="ue-bal" id="ueBal" hidden><i></i></div>
-  </div>
-  <div class="ue-zwei">
-    <div class="ue-f">
-      <label for="ueEin">Dein Text</label>
-      <textarea id="ueEin" maxlength="20000" placeholder="Text eingeben oder einfügen"></textarea>
-      <div class="ue-u"><span id="ueZahl"></span><button class="btn text" id="ueLeer" hidden>Leeren</button></div>
-    </div>
-    <div class="ue-f">
-      <label for="ueAus">Übersetzung</label>
-      <textarea id="ueAus" readonly></textarea>
-      <div class="ue-u"><span id="ueStand" role="status"></span><button class="btn text" id="ueKopie" hidden>Kopieren</button></div>
-    </div>
-  </div>
-  <p class="ue-fuss">Übersetzt wird auf deinem Gerät, dein Text wird nicht gesendet und nicht gespeichert. Automatische Übersetzungen können Fehler enthalten.</p>
-  <div class="ue-u" id="ueWegZeile" hidden><span>Sprachpakete auf diesem Gerät: <span id="ueWegGr"></span></span><button class="btn text" id="ueWeg">Löschen</button></div>
-  <p class="ue-fuss">Technik: Bergamot und Sprachmodelle von Mozilla (<a href="motor/LICENSE">MPL 2.0</a>, <a href="motor/LIESMICH.txt">Quellen</a>)</p>
+<div class="ue-r">
+  <div id="ueVon"></div>
+  <button class="iconbtn" id="ueTausch" aria-label="Richtung tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/></svg></button>
+  <div id="ueNach"></div>
+</div>
+<label class="fld" for="ueEin">Dein Text</label>
+<textarea id="ueEin" rows="7" placeholder="Text eingeben oder einfügen"></textarea>
+<div class="ue-u"><span id="ueZahl"></span><button class="btn text" id="ueLeer" style="display:none">Leeren</button></div>
+<button class="btn" id="ueLos" disabled>Übersetzen</button>
+<p class="ue-st" id="ueStand" role="status"></p>
+<div id="ueErg" style="display:none">
+  <div class="fld ue-l">Übersetzung</div>
+  <div class="card" id="ueAus"></div>
+  <button class="btn tonal" id="ueKopie">Kopieren</button>
+</div>
+<p class="muted ue-fuss">Übersetzt wird auf dem Server dieser Seite. Dein Text wird dort nicht gespeichert und nicht weitergegeben. Automatische Übersetzungen können Fehler enthalten.</p>
+<p class="muted ue-fuss">Sprachmodelle: <a href="https://github.com/mozilla/translations">Mozilla</a> (MPL 2.0) und <a href="https://huggingface.co/Helsinki-NLP">OPUS-MT</a> der Universität Helsinki (Apache 2.0)</p>
 </main>
 <script src="uebersetzer.js"></script>
 </body>

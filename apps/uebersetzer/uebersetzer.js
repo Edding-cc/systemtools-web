@@ -1,169 +1,99 @@
-/* Übersetzer: übersetzt im Browser mit dem Motor aus Firefox (Bergamot, WebAssembly) und den Sprachmodellen von Mozilla. Der Text verlässt das Gerät nicht.
-   Die Modelle (je Richtung rund 25 MB, mit gzip gepackt) kommen erst nach einem Tipp vom eigenen Server und bleiben danach im Cache des Browsers.
-   Es ist immer nur eine Richtung geladen: Jede belegt rund 350 MB Arbeitsspeicher. Der Motor gibt ihn nicht zurück, darum beendet ein Wechsel den Worker. */
-(() => {
+/* Übersetzer (ES5, in beiden Sammlungen gleich). Übersetzt auf dem eigenen Server (/api/uebersetzen, server/uebersetzer/dienst.py in der Werkstatt),
+   immer von oder nach Deutsch. Gesendet wird erst mit dem Knopf. Gemerkt wird im Browser nur die Sprache und die Richtung, nie der Text. */
+(function () {
   "use strict";
-  const QUELLE = "/uebersetzer-modelle/";
-  const LAGER = "uebersetzer-1";                 // Name im Cache-Speicher; bei neuen Modellen hochzählen
-  const NAME = { de: "Deutsch", en: "Englisch" };
-  // Dateien je Richtung: Modell, Wortliste, Vokabeln; gross = Bytes gepackt (für den Ladebalken)
-  const MODELLE = {
-    "de-en": { gross: 25444292, dateien: ["model.deen.intgemm.alphas.bin", "lex.50.50.deen.s2t.bin", "vocab.deen.spm"] },
-    "en-de": { gross: 25720702, dateien: ["model.ende.intgemm.alphas.bin", "lex.50.50.ende.s2t.bin", "vocab.ende.spm"] }
+  var w = window, d = document;
+  var ADRESSE = "/api/uebersetzen";
+  var MAX = 3000;                                 // Zeichen, wie ZEICHEN in dienst.py
+  var NAME = { en: "Englisch", fr: "Französisch", es: "Spanisch", it: "Italienisch", pl: "Polnisch", cs: "Tschechisch", da: "Dänisch", hu: "Ungarisch", uk: "Ukrainisch", ar: "Arabisch", no: "Norwegisch", fi: "Finnisch" };
+  var sprachen = ["en", "fr", "es", "it", "pl"];  // bis der Server sagt, welche er wirklich hat
+  var fremd = store.get("ue.sprache", "en"), ausDeutsch = store.get("ue.aus", true) !== false;
+  var lauf = 0, laeuft = null;                    // laeuft = Anfrage, die gerade unterwegs ist
+
+  function $id(i) { return d.getElementById(i); }
+  function laenge() { return $id("ueEin").value.replace(/\r\n/g, "\n").length; }
+  function zeig(el, an) { el.style.display = an ? "" : "none"; }
+  function meld(text, fehler) { var s = $id("ueStand"); s.textContent = text || ""; s.className = "ue-st" + (fehler ? " err" : ""); }
+
+  function kopf() {
+    var wahl = '<select id="ueWahl" aria-label="Sprache">' + sprachen.map(function (s) {
+      return '<option value="' + s + '"' + (s === fremd ? " selected" : "") + ">" + (NAME[s] || s) + "</option>";
+    }).join("") + "</select>";
+    $id("ueVon").innerHTML = ausDeutsch ? "<b>Deutsch</b>" : wahl;
+    $id("ueNach").innerHTML = ausDeutsch ? wahl : "<b>Deutsch</b>";
+    $id("ueWahl").onchange = function () { fremd = this.value; store.set("ue.sprache", fremd); abbrechen(); ergebnis(""); meld(""); kopf(); };
+    $id("ueEin").lang = ausDeutsch ? "de" : fremd;
+    $id("ueAus").lang = ausDeutsch ? fremd : "de";
+    $id("ueAus").dir = $id("ueAus").lang === "ar" ? "rtl" : "ltr";
+    $id("ueEin").dir = $id("ueEin").lang === "ar" ? "rtl" : "ltr";
+  }
+  function ergebnis(t) { $id("ueAus").textContent = t; zeig($id("ueErg"), !!t); }
+  function zahl() {
+    var n = laenge();
+    $id("ueZahl").textContent = nf(n, 0) + " von " + nf(MAX, 0) + " Zeichen";
+    $id("ueZahl").className = n > MAX ? "err" : "";
+    zeig($id("ueLeer"), n > 0);
+    $id("ueLos").disabled = !!laeuft || !n || n > MAX;
+  }
+  function abbrechen() {
+    lauf++;
+    if (laeuft) { var x = laeuft; laeuft = null; try { x.abort(); } catch (e) {} }
+    $id("ueLos").textContent = "Übersetzen";
+    zahl();
+  }
+
+  function frage(art, daten, fertig) {            // fertig(Antwort oder null, Status)
+    var x = new XMLHttpRequest();
+    x.open(art, ADRESSE, true);
+    if (daten) { x.setRequestHeader("Content-Type", "application/json"); }
+    x.timeout = 95000;
+    x.onload = function () { var r = null; try { r = JSON.parse(x.responseText); } catch (e) {} fertig(r, x.status); };
+    x.onerror = x.ontimeout = function () { fertig(null, 0); };
+    x.send(daten ? JSON.stringify(daten) : null);
+    return x;
+  }
+  function los() {
+    var text = $id("ueEin").value, ich;
+    if (laeuft || !text.replace(/\s/g, "")) { return; }
+    if (laenge() > MAX) { return; }
+    ich = ++lauf;
+    meld("Übersetzt …"); $id("ueLos").textContent = "Übersetzt …";
+    laeuft = frage("POST", { von: ausDeutsch ? "de" : fremd, nach: ausDeutsch ? fremd : "de", text: text }, function (r, status) {
+      if (ich !== lauf) { return; }
+      laeuft = null;
+      $id("ueLos").textContent = "Übersetzen";
+      if (status === 200 && r && typeof r.text === "string") { meld(""); ergebnis(r.text); }
+      else if (status === 429) { meld("Das waren viele Übersetzungen in kurzer Zeit. Warte bitte eine Minute.", true); }
+      else if (r && r.error) { meld(r.error, true); }
+      else if (!status) { meld("Keine Verbindung zum Server. Übersetzen geht nur mit Internet.", true); }
+      else { meld("Der Übersetzer ist gerade nicht erreichbar. Versuch es später noch einmal.", true); }
+      zahl();
+    });
+    zahl();
+  }
+
+  $id("ueLos").onclick = los;
+  $id("ueEin").oninput = zahl;
+  $id("ueEin").onkeydown = function (e) { if (e.keyCode === 13 && (e.ctrlKey || e.metaKey)) { e.preventDefault(); los(); } };
+  $id("ueTausch").onclick = function () {
+    var alt = $id("ueAus").textContent;
+    abbrechen();
+    ausDeutsch = !ausDeutsch; store.set("ue.aus", ausDeutsch);
+    if (alt) { $id("ueEin").value = alt; }
+    ergebnis(""); meld(""); kopf(); zahl();
   };
-  const el = id => document.getElementById(id);
-  const mb = b => nf(b / 1e6, 0) + " MB";
-  let von = store.get("ue.von", "de") === "en" ? "en" : "de";
-  let worker = null, motor = "", nr = 0, offen = {}, laedt = false, lauf = 0, timer = 0;
-  const nach = () => von === "de" ? "en" : "de";
-  const paar = () => von + "-" + nach();
+  $id("ueLeer").onclick = function () { abbrechen(); $id("ueEin").value = ""; ergebnis(""); meld(""); zahl(); $id("ueEin").focus(); };
+  $id("ueKopie").onclick = function () { copy($id("ueAus").textContent); };
 
-  /* ---------- Modelle: Netz oder Cache ---------- */
-  const adresse = (p, f) => QUELLE + p + "/" + f + ".gz";
-  const lager = async () => { try { return await caches.open(LAGER); } catch (e) { return null; } };   // fehlt z. B. in manchen privaten Fenstern
-  async function vorhanden(p) {
-    const c = await lager();
-    if (!c) return false;
-    return (await Promise.all(MODELLE[p].dateien.map(f => c.match(adresse(p, f))))).every(Boolean);
-  }
-  async function hole(p, f, fortschritt) {
-    const c = await lager(), url = adresse(p, f);
-    let r = c && await c.match(url);
-    if (!r) {
-      r = await fetch(url);
-      if (!r.ok) throw new Error("Sprachpaket nicht gefunden (" + r.status + ")");
-      const teile = [], leser = r.body.getReader();
-      for (let t; !(t = await leser.read()).done;) { teile.push(t.value); fortschritt(t.value.length); }
-      const blob = new Blob(teile);
-      if (c) await c.put(url, new Response(blob)).catch(() => {});   // voller Speicher: läuft trotzdem, nur ohne Merken
-      r = new Response(blob);
-    }
-    return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  }
-
-  /* ---------- Motor ---------- */
-  function ruf(name, ...args) {
-    return new Promise((ok, nein) => { offen[++nr] = { ok, nein }; worker.postMessage({ id: nr, name, args }); });
-  }
-  function beenden(grund) {
-    if (worker) worker.terminate();
-    worker = null; motor = "";
-    const alt = offen; offen = {};
-    Object.values(alt).forEach(o => o.nein(new Error(grund || "abgebrochen")));
-  }
-  async function starten(fortschritt) {
-    const p = paar();
-    if (motor === p) return;
-    beenden();
-    const puffer = [];
-    for (const f of MODELLE[p].dateien) puffer.push(await hole(p, f, fortschritt || (() => {})));
-    if (p !== paar()) throw new Error("abgebrochen");
-    worker = new Worker("motor/translator-worker.js");
-    worker.onmessage = e => {
-      const o = offen[e.data.id]; delete offen[e.data.id];
-      if (o) e.data.error ? o.nein(new Error(e.data.error.message)) : o.ok(e.data.result);
-    };
-    worker.onerror = e => beenden(e.message || "Der Übersetzer ist abgestürzt");
-    await ruf("initialize", {});
-    const [model, shortlist, vocab] = puffer;
-    await ruf("loadTranslationModel", { from: von, to: nach() }, { model, shortlist, vocabs: [vocab] });
-    motor = p;
-  }
-
-  /* ---------- Übersetzen: Zeile für Zeile, damit lange Texte nach und nach erscheinen und Umbrüche bleiben ---------- */
-  async function uebersetze() {
-    const ich = ++lauf, text = el("ueEin").value;
-    zeigeText();
-    if (!text.trim()) { el("ueAus").value = ""; el("ueStand").textContent = ""; knoepfe(); return; }
-    if (laedt || !el("ueLade").hidden) return;
-    try {
-      el("ueStand").textContent = "Übersetzt …";
-      await starten();
-      const zeilen = text.split("\n"), aus = [], v = von, n = nach();
-      for (const z of zeilen) {
-        const kern = z.trim();
-        if (!kern) { aus.push(""); continue; }
-        const r = await ruf("translate", { models: [{ from: v, to: n }], texts: [{ text: kern, html: false }] });
-        if (ich !== lauf) return;
-        aus.push(z.match(/^\s*/)[0] + r[0].target.text);
-        el("ueAus").value = aus.join("\n");
-      }
-      el("ueAus").value = aus.join("\n");
-      el("ueStand").textContent = "";
-    } catch (e) {
-      if (ich !== lauf) return;
-      beenden();
-      el("ueStand").textContent = "Das hat nicht geklappt: " + e.message;
-    }
-    knoepfe();
-  }
-  function knoepfe() { el("ueKopie").hidden = !el("ueAus").value; }
-  function zeigeText() {
-    const n = el("ueEin").value.length;
-    el("ueZahl").textContent = n ? nf(n, 0) + " von 20.000 Zeichen" : "";
-    el("ueLeer").hidden = !n;
-  }
-
-  /* ---------- Oberfläche ---------- */
-  async function richtung() {
-    const p = paar(), da = await vorhanden(p).catch(() => false);
-    if (p !== paar()) return;
-    el("ueVon").textContent = NAME[von]; el("ueNach").textContent = NAME[nach()];
-    el("ueEin").lang = von; el("ueAus").lang = nach();
-    el("ueLade").hidden = da || motor === p;
-    el("ueBal").hidden = true; el("ueLaden").hidden = false; el("ueLaden").disabled = false;
-    el("ueLadeText").textContent = "Für " + NAME[von] + " → " + NAME[nach()] + " braucht dein Gerät einmal ein Sprachpaket. Danach geht es auch ohne Internet.";
-    el("ueLaden").textContent = "Sprachpaket laden (" + mb(MODELLE[p].gross) + ")";
-    let summe = 0;
-    for (const q in MODELLE) if (await vorhanden(q).catch(() => false)) summe += MODELLE[q].gross;
-    el("ueWegZeile").hidden = !summe; el("ueWegGr").textContent = mb(summe);
-  }
-  el("ueLaden").onclick = async () => {
-    const p = paar(), balken = el("ueBal").firstElementChild;
-    let geladen = 0;
-    laedt = true; el("ueLaden").disabled = true; el("ueTausch").disabled = true; el("ueBal").hidden = false; balken.style.width = "0";
-    try {
-      await starten(n => {
-        geladen += n;
-        balken.style.width = Math.min(100, geladen / MODELLE[p].gross * 100) + "%";
-        el("ueLaden").textContent = mb(geladen) + " von " + mb(MODELLE[p].gross);
-      });
-      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-      laedt = false;
-      await richtung();
-      uebersetze();
-    } catch (e) {
-      laedt = false; beenden();
-      await richtung();
-      el("ueLade").hidden = false;               // auch wenn die Dateien schon da sind und erst der Motor scheitert
-      el("ueLadeText").textContent = "Das Laden hat nicht geklappt: " + e.message + ". Was schon fertig war, bleibt erhalten.";
-    }
-    el("ueTausch").disabled = false;
-  };
-  el("ueTausch").onclick = async () => {
-    const alt = el("ueAus").value;
-    lauf++; beenden();
-    von = nach(); store.set("ue.von", von);
-    if (alt) el("ueEin").value = alt;
-    el("ueAus").value = ""; el("ueStand").textContent = "";
-    await richtung();
-    uebersetze();
-  };
-  el("ueEin").oninput = () => { zeigeText(); clearTimeout(timer); timer = setTimeout(uebersetze, 500); };
-  el("ueLeer").onclick = () => { el("ueEin").value = ""; uebersetze(); el("ueEin").focus(); };
-  el("ueKopie").onclick = async () => {
-    try { await navigator.clipboard.writeText(el("ueAus").value); toast("Kopiert"); }
-    catch (e) { el("ueAus").select(); toast("Bitte von Hand kopieren"); }
-  };
-  el("ueWeg").onclick = async () => { lauf++; beenden(); await caches.delete(LAGER); el("ueAus").value = ""; knoepfe(); await richtung(); toast("Sprachpakete gelöscht"); };
-
-  // WebAssembly mit SIMD (kleinstes Testmodul) und Entpacken im Browser: Chrome ab 91, Firefox ab 113, Safari ab 16.4
-  const SIMD = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
-  let geht = false;
-  try { geht = typeof DecompressionStream === "function" && WebAssembly.validate(SIMD); } catch (e) {}
-  if (geht) { richtung(); zeigeText(); }
-  else {
-    el("ueLade").hidden = false; el("ueLaden").hidden = true; el("ueEin").disabled = true;
-    el("ueLadeText").textContent = "Dein Browser ist dafür zu alt. Der Übersetzer läuft in aktuellen Versionen von Chrome, Edge, Firefox und Safari.";
-  }
+  if (sprachen.indexOf(fremd) < 0) { fremd = "en"; }
+  kopf(); zahl(); ergebnis("");
+  frage("GET", null, function (r, status) {
+    if (status === 200 && r && r.sprachen && r.sprachen.length) {
+      // Englisch zuerst, der Rest nach Namen
+      sprachen = r.sprachen.slice().sort(function (a, b) { return a === "en" ? -1 : b === "en" ? 1 : (NAME[a] || a) < (NAME[b] || b) ? -1 : 1; });
+      if (sprachen.indexOf(fremd) < 0) { fremd = sprachen[0]; }
+      if (r.zeichen) { MAX = r.zeichen; }
+      if (!laeuft) { kopf(); zahl(); }
+    } else if (!laeuft) { meld(status ? "Der Übersetzer ist gerade nicht erreichbar." : "Keine Verbindung zum Server. Übersetzen geht nur mit Internet.", true); }
+  });
 })();
