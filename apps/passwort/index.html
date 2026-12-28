@@ -51,6 +51,15 @@ input[type=tel],input[type=password],input[type=search]{background:var(--surface
 .meter{height:8px;border-radius:4px;margin:8px 0 4px;overflow:hidden;background:var(--surface-2)}
 .meter i{display:block;height:100%;width:0;border-radius:4px;background:var(--accent);transition:width .2s}
 #pOut .list-item{align-items:center}
+.pw.blk{word-break:normal;overflow-wrap:anywhere}
+.brow{display:flex;align-items:center;gap:10px;padding:4px 0}
+.brow .nm{flex:none;width:98px;line-height:1.25}
+.brow .nm b{display:block;font-family:var(--mono)}
+.brow .nm small{color:var(--muted);font-size:12px}
+.brow input[type=range]{flex:1;min-width:0}
+.brow .n{flex:none;width:1ch;font-variant-numeric:tabular-nums}
+.brow .switch{padding:8px 0}
+.brow.off .nm,.brow.off .n,.brow.off input[type=range]{opacity:.45}
 .nope{margin:6px 0 0;padding-left:18px}
 </style>
 <script>var ROOT="../../";</script>
@@ -68,14 +77,16 @@ input[type=tel],input[type=password],input[type=search]{background:var(--surface
 <div class="seg" id="pMode" role="group" style="margin-bottom:12px"><button data-m="chars">Passwort</button><button data-m="pin">PIN</button><button data-m="check">Prüfen</button></div>
 <div id="pGen">
 <div class="card">
-<label class="fld" for="pLen">Länge: <b id="pLenV"></b> Zeichen</label><input type="range" id="pLen" min="4" max="64">
+<label class="switch" id="pBlkSw"><span>In Blöcken: <span class="mono" style="white-space:nowrap">abcd-1234-EFGH-!@#$</span></span><input type="checkbox" id="pBlk"></label>
+<div id="pBlocks" hidden></div>
+<div id="pLenBox"><label class="fld" for="pLen">Länge: <b id="pLenV"></b> Zeichen</label><input type="range" id="pLen" min="4" max="64"></div>
 <div id="pSets">
 <label class="switch"><span>Großbuchstaben A–Z</span><input type="checkbox" data-k="up"></label>
 <label class="switch"><span>Kleinbuchstaben a–z</span><input type="checkbox" data-k="lo"></label>
 <label class="switch"><span>Ziffern 0–9</span><input type="checkbox" data-k="di"></label>
 <label class="switch"><span>Sonderzeichen !#$%…</span><input type="checkbox" data-k="sy"></label>
-<label class="switch"><span>Verwechselbare Zeichen meiden (I l 1 O 0 …)</span><input type="checkbox" data-k="amb"></label>
 </div>
+<label class="switch" id="pAmbSw"><span>Verwechselbare Zeichen meiden (I l 1 O 0 …)</span><input type="checkbox" id="pAmb"></label>
 <div class="meter"><i id="pBar"></i></div><div class="muted" style="font-size:13px" id="pEnt"></div>
 </div>
 <div class="ctl c2"><button id="pGo" class="ac">Erzeugen</button><button id="pCp" class="tonal">Erstes kopieren</button></div>
@@ -122,14 +133,39 @@ function onPress(el, fn, repeat) {
 }
 const SETS = { up: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", lo: "abcdefghijklmnopqrstuvwxyz", di: "0123456789", sy: "!#$%&*+-=?@^_~.,:;()[]{}<>/" };
 const AMB = /[Il1O0o|`'"]/g;
-const cfg = Object.assign({ len: 16, up: true, lo: true, di: true, sy: true, amb: false, mode: "chars", pinLen: 6 }, store.get("pw", {}));
+const cfg = Object.assign({ len: 16, up: true, lo: true, di: true, sy: true, amb: false, mode: "chars", pinLen: 6, blk: false, bOn: {}, bLen: {} }, store.get("pw", {}));
+
+/* Blockschema abcd-1234-EFGH-!@#$: Reihenfolge fest, je Block an/aus und 3 bis 6 Zeichen, mindestens zwei Blöcke an */
+const BLOCKS = [["lo", "Kleinbuchstaben", "abcdef"], ["di", "Ziffern", "123456"], ["up", "Großbuchstaben", "EFGHIJ"], ["sy", "Sonderzeichen", "!@#$%&"]];
+const BMIN = 3, BMAX = 6;
+{
+  const on = {}, ln = {};
+  for (const [k] of BLOCKS) {
+    on[k] = (cfg.bOn || {})[k] !== false;
+    ln[k] = Math.min(BMAX, Math.max(BMIN, Math.round((cfg.bLen || {})[k]) || 4));
+  }
+  if (BLOCKS.filter(b => on[b[0]]).length < 2) for (const [k] of BLOCKS) on[k] = true;
+  cfg.bOn = on; cfg.bLen = ln;
+}
+const blocks = () => cfg.mode !== "pin" && cfg.blk;
+const active = () => BLOCKS.map(b => b[0]).filter(k => cfg.bOn[k]);
+/* Zeichen eines Blocks; der Bindestrich trennt die Blöcke und kommt deshalb nicht als Sonderzeichen vor */
+function blockSet(k) {
+  const s = SETS[k].replace("-", "");
+  return cfg.amb ? s.replace(AMB, "") : s;
+}
+$("#pBlocks").innerHTML = BLOCKS.map(([k, name]) =>
+  `<div class="brow" data-b="${k}"><div class="nm"><b></b><small>${name}</small></div>` +
+  `<input type="range" min="${BMIN}" max="${BMAX}" step="1" aria-label="${name}: Anzahl Zeichen"><span class="n"></span>` +
+  `<label class="switch"><input type="checkbox" aria-label="Block ${name}"></label></div>`).join("") +
+  `<p class="muted" style="font-size:13px;margin:4px 0 8px">${BMIN} bis ${BMAX} Zeichen je Block, mindestens zwei Blöcke bleiben an.</p>`;
 
 function pools() {
   if (cfg.mode === "pin") return ["0123456789"];
   return Object.keys(SETS).filter(k => cfg[k]).map(k => cfg.amb ? SETS[k].replace(AMB, "") : SETS[k]);
 }
 const len = () => cfg.mode === "pin" ? cfg.pinLen : cfg.len;
-const entropy = () => { const all = pools().join(""); return all ? len() * Math.log2(all.length) : 0; };
+const entropy = () => { if (blocks()) return active().reduce((sum, k) => sum + cfg.bLen[k] * Math.log2(blockSet(k).length), 0); const all = pools().join(""); return all ? len() * Math.log2(all.length) : 0; };
 const rating = bits => bits < 40 ? ["schwach", "err"] : bits < 60 ? ["mittel", "mu"] : bits < 80 ? ["stark", "ok"] : ["sehr stark", "ok"];
 function bar(el, bits) {
   const [label, c] = rating(bits);
@@ -138,36 +174,59 @@ function bar(el, bits) {
   return label;
 }
 const reEsc = s => s.replace(/[\]\\^\-\[]/g, "\\$&");
+const pick = (set, n) => { let out = ""; for (let i = 0; i < n; i++) out += set[rnd(set.length)]; return out; };
 function gen() {
+  if (blocks()) return active().map(k => pick(blockSet(k), cfg.bLen[k])).join("-");
   const p = pools(), all = p.join(""), n = len();
   if (!all) return "";
   let out, ok, tries = 0;
   do {
-    out = ""; for (let i = 0; i < n; i++) out += all[rnd(all.length)];
+    out = pick(all, n);
     ok = n < p.length || p.every(set => new RegExp("[" + reEsc(set) + "]").test(out));
   } while (!ok && ++tries < 200);
   return out;
 }
 function run() {
-  if (!pools().join("")) { $("#pOut").innerHTML = '<p class="err" style="margin:0">Mindestens eine Zeichenart wählen.</p>'; return; }
+  if (!blocks() && !pools().join("")) { $("#pOut").innerHTML = '<p class="err" style="margin:0">Mindestens eine Zeichenart wählen.</p>'; return; }
   $("#pOut").innerHTML = Array.from({ length: 5 }, gen).map(pw =>
-    `<div class="list-item"><div class="grow pw">${esc(pw)}</div><button class="btn tonal" data-pw="${esc(pw)}">Kopieren</button></div>`).join("");
+    `<div class="list-item"><div class="grow pw${blocks() ? " blk" : ""}">${esc(pw)}</div><button class="btn tonal" data-pw="${esc(pw)}">Kopieren</button></div>`).join("");
 }
 function ui() {
   const bits = entropy(), r = $("#pLen");
   r.min = 4; r.max = cfg.mode === "pin" ? 12 : 64;
   r.value = len(); $("#pLenV").textContent = len();
-  $("#pSets").hidden = cfg.mode === "pin";
+  const pin = cfg.mode === "pin", blk = blocks();
+  $("#pBlkSw").hidden = $("#pAmbSw").hidden = pin;
+  $("#pBlocks").hidden = !blk; $("#pLenBox").hidden = blk; $("#pSets").hidden = pin || blk;
+  $("#pBlk").checked = cfg.blk; $("#pAmb").checked = cfg.amb;
+  for (const [k, , ex] of BLOCKS) {
+    const row = $(`#pBlocks [data-b="${k}"]`), n = cfg.bLen[k], rg = $("input[type=range]", row);
+    row.classList.toggle("off", !cfg.bOn[k]);
+    $("b", row).textContent = ex.slice(0, n); $(".n", row).textContent = n;
+    rg.value = n; rg.disabled = !cfg.bOn[k]; $("input[type=checkbox]", row).checked = cfg.bOn[k];
+  }
   $$("#pSets input").forEach(i => i.checked = !!cfg[i.dataset.k]);
   $("#pEnt").textContent = `ca. ${Math.round(bits)} Bit Entropie – ${bar($("#pBar"), bits)}${cfg.mode === "pin" ? " (PINs schützen nur mit Fehlversuchssperre)" : ""}`;
 }
-const save = () => { const { len, up, lo, di, sy, amb, mode, pinLen } = cfg; store.set("pw", { len, up, lo, di, sy, amb, mode, pinLen }); };
+const save = () => { const { len, up, lo, di, sy, amb, mode, pinLen, blk, bOn, bLen } = cfg; store.set("pw", { len, up, lo, di, sy, amb, mode, pinLen, blk, bOn, bLen }); };
 $("#pLen").oninput = e => {
   if (cfg.mode === "pin") cfg.pinLen = +e.target.value; else cfg.len = +e.target.value;
   save(); ui();
 };
 $("#pLen").onchange = run;
 $("#pSets").onchange = e => { const k = e.target.dataset.k; if (k) { cfg[k] = e.target.checked; save(); ui(); run(); } };
+$("#pAmb").onchange = e => { cfg.amb = e.target.checked; save(); ui(); run(); };
+$("#pBlk").onchange = e => { cfg.blk = e.target.checked; save(); ui(); run(); };
+const blockKey = e => e.target.closest("[data-b]").dataset.b;
+$("#pBlocks").oninput = e => { if (e.target.type === "range") { cfg.bLen[blockKey(e)] = +e.target.value; save(); ui(); } };
+$("#pBlocks").onchange = e => {
+  if (e.target.type === "checkbox") {
+    const k = blockKey(e);
+    if (!e.target.checked && active().length <= 2) { e.target.checked = true; toast("Mindestens zwei Blöcke müssen an bleiben"); return; }
+    cfg.bOn[k] = e.target.checked; save(); ui();
+  }
+  run();
+};
 onPress($("#pGo"), run);
 $("#pCp").onclick = () => { const b = $("#pOut [data-pw]"); if (b) copy(b.dataset.pw); };
 $("#pOut").onclick = e => { const b = e.target.closest("[data-pw]"); if (b) copy(b.dataset.pw); };
