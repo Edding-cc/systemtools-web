@@ -46,6 +46,7 @@
   <button class="iconbtn" id="ueTausch" aria-label="Richtung tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/></svg></button>
   <div id="ueNach"></div>
 </div>
+<div id="ueUmweg" style="display:none"><p class="muted ue-fuss" id="ueHinweis"></p><button class="btn text" id="ueBasis"></button></div>
 <label class="fld" for="ueEin">Dein Text</label>
 <textarea id="ueEin" rows="7" placeholder="Text eingeben oder einfügen"></textarea>
 <div class="ue-u"><span id="ueZahl"></span><button class="btn text" id="ueLeer" style="display:none">Leeren</button></div>
@@ -57,7 +58,7 @@
   <button class="btn tonal" id="ueKopie">Kopieren</button>
 </div>
 <p class="muted ue-fuss">Übersetzt wird auf dem Server dieser Seite. Dein Text wird dort nicht gespeichert und nicht weitergegeben. Automatische Übersetzungen können Fehler enthalten.</p>
-<p class="muted ue-fuss">Sprachmodelle: <a href="https://github.com/mozilla/translations">Mozilla</a> (MPL 2.0) und <a href="https://huggingface.co/Helsinki-NLP">OPUS-MT</a> der Universität Helsinki (Apache 2.0)</p>
+<p class="muted ue-fuss">Sprachmodelle: <a href="https://github.com/mozilla/translations">Mozilla</a> (MPL 2.0) und <a href="https://huggingface.co/Helsinki-NLP">OPUS-MT</a> der Universität Helsinki (Apache 2.0, teils CC BY 4.0)</p>
 </main>
 <script src="uebersetzer.js"></script>
 </body>
