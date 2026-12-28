@@ -16,7 +16,7 @@ var KARTE = (function () {
   ];
   var GANG = [[12, 4, 5, 2], [29, 4, 5, 2], [4, 9, 2, 3], [22, 9, 2, 3], [40, 9, 2, 3], [10, 15, 5, 2], [31, 15, 5, 2],
               [7, 20, 2, 3], [16, 21, 2, 2], [28, 21, 2, 2], [37, 20, 2, 3], [19, 26, 8, 2]];
-  /* Möbel: t Art, x/y/w/h Grundfläche (dort stößt man an), z Höhe */
+  /* Möbel: t Art, x/y/w/h Grundfläche (dort stößt man an), z Höhe. Vor Türen bleiben 1,5 Felder frei, das prüft mk_karte.js */
   var MOEBEL = [
     { t: "kuehler", x: 1.6, y: 1, w: 3, h: 1, z: 1.5 }, { t: "kuehler", x: 7.6, y: 1, w: 3, h: 1, z: 1.5 },
     { t: "tank", x: 1.3, y: 6.6, w: 1.7, h: 1.2, z: 1.3 }, { t: "tank", x: 10, y: 6.8, w: 1.7, h: 1.2, z: 1.3 },
@@ -24,15 +24,15 @@ var KARTE = (function () {
     { t: "tisch", x: 21.2, y: 4.3, w: 3.6, h: 1.5, z: .5 }, { t: "pflanze", x: 17.3, y: 7.6, w: .8, h: .7, z: 1.1 }, { t: "pflanze", x: 27.9, y: 7.6, w: .8, h: .7, z: 1.1 },
     { t: "patch", x: 34.8, y: 1, w: 3.4, h: .9, z: 1.7 }, { t: "patch", x: 40.6, y: 1, w: 3.4, h: .9, z: 1.7 },
     { t: "trommel", x: 34.4, y: 7.1, w: 1.4, h: 1, z: .7 }, { t: "trommel", x: 43, y: 5.2, w: 1.4, h: 1, z: .7 }, { t: "pult", x: 37.6, y: 5.2, w: 2.6, h: .9, z: .6 },
-    { t: "akku", x: 1.5, y: 12, w: 1.3, h: .9, z: 1.6 }, { t: "akku", x: 3, y: 12, w: 1.3, h: .9, z: 1.6 }, { t: "akku", x: 6.8, y: 12, w: 1.3, h: .9, z: 1.6 }, { t: "akku", x: 8.3, y: 12, w: 1.3, h: .9, z: 1.6 },
+    { t: "akku", x: 1.2, y: 12, w: 1.3, h: .9, z: 1.6 }, { t: "akku", x: 2.6, y: 12, w: 1.3, h: .9, z: 1.6 }, { t: "akku", x: 7.1, y: 12, w: 1.3, h: .9, z: 1.6 }, { t: "akku", x: 8.55, y: 12, w: 1.3, h: .9, z: 1.6 },
     { t: "generator", x: 2, y: 16.4, w: 3.2, h: 1.5, z: 1.1 },
     { t: "rack", x: 17, y: 14, w: 4, h: .8, z: 1.6 }, { t: "rack", x: 25, y: 14, w: 4, h: .8, z: 1.6 },
     { t: "rack", x: 17, y: 18, w: 4, h: .8, z: 1.6 }, { t: "rack", x: 25, y: 18, w: 4, h: .8, z: 1.6 },
-    { t: "regal", x: 36.5, y: 12, w: 3, h: .8, z: 1.6 }, { t: "regal", x: 41.5, y: 12, w: 3, h: .8, z: 1.6 },
-    { t: "regal", x: 41.2, y: 17.2, w: 3, h: .8, z: 1.6 }, { t: "pult", x: 36.4, y: 18.2, w: 2.2, h: .9, z: .6, nur: 1 },
-    { t: "kisten", x: 6.6, y: 23.2, w: 2, h: 1, z: 1.2 }, { t: "kisten", x: 12.2, y: 23.2, w: 2, h: 1, z: 1.2 }, { t: "kiste", x: 9.2, y: 28.2, w: 1.1, h: .9, z: .8 },
-    { t: "kisten", x: 14.4, y: 28.4, w: 2, h: 1, z: 1.2 }, { t: "kiste", x: 6.4, y: 29.2, w: 1.1, h: .9, z: .8 }, { t: "trommel", x: 17.2, y: 23.6, w: 1.4, h: 1, z: .7, nur: 1 },
-    { t: "zeile", x: 31, y: 23, w: 5, h: .9, z: .9 }, { t: "kuehlschrank", x: 38.2, y: 23.05, w: 1.3, h: .9, z: 1.7, nur: 1 },
+    { t: "regal", x: 36.1, y: 12, w: 3, h: .8, z: 1.6 }, { t: "regal", x: 42, y: 12, w: 3, h: .8, z: 1.6 },
+    { t: "regal", x: 42, y: 17.2, w: 3, h: .8, z: 1.6 }, { t: "pult", x: 39.6, y: 17.15, w: 2.2, h: .9, z: .6 },
+    { t: "kisten", x: 6.2, y: 26.2, w: 2, h: 1, z: 1.2 }, { t: "kisten", x: 12.2, y: 23.2, w: 2, h: 1, z: 1.2 }, { t: "kiste", x: 9.2, y: 28.2, w: 1.1, h: .9, z: .8 },
+    { t: "kisten", x: 14.4, y: 28.4, w: 2, h: 1, z: 1.2 }, { t: "kiste", x: 6.4, y: 29.2, w: 1.1, h: .9, z: .8 }, { t: "trommel", x: 14.5, y: 23.3, w: 1.4, h: 1, z: .7 },
+    { t: "zeile", x: 30.6, y: 23, w: 5, h: .9, z: .9 }, { t: "kuehlschrank", x: 35.65, y: 23.05, w: 1.3, h: .9, z: 1.7 },
     { t: "rund", x: 31.2, y: 27, w: 1.9, h: 1.1, z: .5 }, { t: "rund", x: 35.4, y: 28.4, w: 1.9, h: 1.1, z: .5 }, { t: "pflanze", x: 27.4, y: 29.8, w: .8, h: .7, z: 1.1 }
   ];
   /* Kabelschächte, nur für Trojaner. Zwei getrennte Netze: links Kühlung – Strom – Lager, rechts Netzwerk – Archiv – Serverhalle */
@@ -45,7 +45,7 @@ var KARTE = (function () {
     { id: "platte",    name: "Festplatte tauschen", raum: "Serverhalle", x: 27,   y: 15.2 },
     { id: "sicherung", name: "Sicherung umlegen",  raum: "Strom",       x: 5.6,  y: 12.5 },
     { id: "band",      name: "Bänder sortieren",   raum: "Archiv",      x: 43,   y: 13.2 },
-    { id: "kaffee",    name: "Kaffee kochen",      raum: "Teeküche",    x: 32,   y: 24.3 }
+    { id: "kaffee",    name: "Kaffee kochen",      raum: "Teeküche",    x: 31.6, y: 24.3 }
   ];
   var KNOPF = { x: 23, y: 5.05 };
 

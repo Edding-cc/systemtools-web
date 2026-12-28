@@ -88,7 +88,7 @@ var BILD = (function (K) {
     var k; box(c, "rgba(14,6,26,.4)", 0, .9, 1, .2); box(c, "#8f98ad", 0, -.62, 1.01, 1.56); box(c, "#c3cad8", 0, -.62, 1.01, .34); box(c, "#6f788e", .485, -.28, .04, 1.22); box(c, "#2c2620", 0, .22, 1.01, .22);
     for (k = 0; k < 4; k++) { c.fillStyle = "#e2b53a"; c.beginPath(); c.moveTo(k * .25, .44); c.lineTo(k * .25 + .12, .44); c.lineTo(k * .25 + .22, .22); c.lineTo(k * .25 + .1, .22); c.closePath(); c.fill(); } box(c, "#ff5a4c", .42, -.16, .17, .1, .03);
   }
-  function wandschmuck(c) {
+  function wandschmuck(c) {                          // nur auf Wände, nie in den Durchgang einer Tür
     var k, i;
     box(c, "#17202b", 20.6, .1, 4.8, .78, .08); box(c, "#214b5c", 20.7, .18, 2.2, .62, .05); box(c, "#214b5c", 23.1, .18, 2.2, .62, .05);   // Leitstand-Schirme
     strich(c, "#7fe0c8", .05, [20.8, .6, 21.2, .5, 21.5, .62, 21.9, .32, 22.3, .5, 22.8, .3]);
@@ -97,14 +97,15 @@ var BILD = (function (K) {
     for (k = 0; k < 2; k++) { strich(c, k ? "#c7d9dc" : "#8fb0b6", .13, [1, .25 + k * .26, 12, .25 + k * .26]); }                             // Rohre Kühlung
     for (k = 0; k < 4; k++) { box(c, "#5f7f86", 2 + k * 2.9, .12, .14, .56); }
     c.lineCap = "butt";
-    c.fillStyle = "#e2b53a"; c.beginPath(); c.moveTo(5.55, 11.12); c.lineTo(6, 11.85); c.lineTo(5.1, 11.85); c.closePath(); c.fill();          // Hochspannung
-    c.fillStyle = "#2c2620"; c.beginPath(); c.moveTo(5.62, 11.32); c.lineTo(5.38, 11.63); c.lineTo(5.55, 11.63); c.lineTo(5.48, 11.8); c.lineTo(5.74, 11.53); c.lineTo(5.57, 11.53); c.closePath(); c.fill();
-    box(c, "#f1ead9", 28.1, 22.12, 1.7, .76, .06); box(c, "#1d2c4e", 28.18, 22.2, 1.54, .6); ell(c, "#f4e6b8", 29.3, 22.42, .15, .15); box(c, "#f1ead9", 28.92, 22.2, .05, .6);   // Fenster Teeküche
-    for (k = 0; k < 6; k++) { box(c, "#f4e6b8", 28.25 + rnd(k + 9) * 1.4, 22.26 + rnd(k + 3) * .4, .035, .035); }
-    ell(c, "#efe7d6", 37.2, 22.45, .3, .3); strich(c, "#33263a", .05, [37.2, 22.45, 37.2, 22.25]); strich(c, "#33263a", .05, [37.2, 22.45, 37.34, 22.52]);                          // Uhr
+    c.save(); c.translate(1, 0); c.fillStyle = "#e2b53a"; c.beginPath(); c.moveTo(5.55, 11.12); c.lineTo(6, 11.85); c.lineTo(5.1, 11.85); c.closePath(); c.fill();          // Hochspannung
+    c.fillStyle = "#2c2620"; c.beginPath(); c.moveTo(5.62, 11.32); c.lineTo(5.38, 11.63); c.lineTo(5.55, 11.63); c.lineTo(5.48, 11.8); c.lineTo(5.74, 11.53); c.lineTo(5.57, 11.53); c.closePath(); c.fill(); c.restore();
+    box(c, "#f1ead9", 27.1, 22.12, .84, .76, .06); box(c, "#1d2c4e", 27.18, 22.2, .68, .6); ell(c, "#f4e6b8", 27.6, 22.42, .14, .14);   // Fenster Teeküche
+    for (k = 0; k < 5; k++) { box(c, "#f4e6b8", 27.24 + rnd(k + 9) * .54, 22.26 + rnd(k + 3) * .4, .035, .035); }
+    ell(c, "#efe7d6", 39.5, 22.45, .3, .3); strich(c, "#33263a", .05, [39.5, 22.45, 39.5, 22.25]); strich(c, "#33263a", .05, [39.5, 22.45, 39.64, 22.52]);                          // Uhr
     for (i = 0; i < 3; i++) { box(c, ["#e8c26a", "#79b7a6", "#d97b6a"][i], 9.4 + i * .8, 22.2 + (i % 2) * .08, .6, .55); box(c, "rgba(0,0,0,.25)", 9.5 + i * .8, 22.36 + (i % 2) * .08, .4, .05); box(c, "rgba(0,0,0,.25)", 9.5 + i * .8, 22.5 + (i % 2) * .08, .3, .05); }
     for (i = 0; i < 4; i++) { box(c, "#33506b", 16.2 + i * 4, 11.2, 1.7, .5, .06); for (k = 0; k < 6; k++) { box(c, "#1f3348", 16.35 + i * 4 + k * .24, 11.28, .12, .34); } }            // Lüftungsgitter
-    box(c, "#f1ead9", 40, 11.15, 1.1, .7, .04); box(c, "#7a4957", 40.12, 11.28, .86, .07); box(c, "#b9a68f", 40.12, 11.44, .7, .05); box(c, "#b9a68f", 40.12, 11.58, .8, .05);
+    c.save(); c.translate(39.14, 11.2); c.scale(.72, .8);                // Aushang Archiv
+    box(c, "#f1ead9", 0, 0, 1.1, .7, .04); box(c, "#7a4957", .12, .13, .86, .07); box(c, "#b9a68f", .12, .29, .7, .05); box(c, "#b9a68f", .12, .43, .8, .05); c.restore();
   }
 
   /* ---------- Möbel ---------- */
