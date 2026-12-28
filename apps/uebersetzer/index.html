@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Übersetzer · edding sytes</title>
+<meta name="description" content="edding sytes – Werkzeuge und Spiele, direkt im Browser.">
+<meta name="theme-color" content="#1F3A5F">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="edding sytes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237cf7ff'/%3E%3Cstop offset='.55' stop-color='%23ff7ad9'/%3E%3Cstop offset='1' stop-color='%23ffe27a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='12' fill='%23120f2b'/%3E%3Cpath d='M13 25h20.5a10.5 10.5 0 1 0-3.4 8' fill='none' stroke='url(%23g)' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='37' cy='37' r='3' fill='%237cf7ff'/%3E%3C/svg%3E">
+<script src="../../assets/design.js"></script>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.ue-r{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;margin:0 0 4px}
+.ue-r>div{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;text-align:center;font-size:17px}
+.ue-r .iconbtn{margin:0 8px;-ms-flex:0 0 auto;flex:0 0 auto}
+#ueEin{display:block;resize:vertical;font-size:17px;line-height:1.5}
+.ue-u{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;-ms-flex-pack:justify;justify-content:space-between;min-height:44px;font-size:13px}
+#ueLos{width:100%}
+.ue-st{min-height:24px;margin:10px 0 0;font-size:14px}
+.ue-l{font-size:13px;margin:4px 0}
+#ueAus{white-space:pre-wrap;word-wrap:break-word;font-size:17px;line-height:1.5;margin:0 0 10px}
+.ue-fuss{font-size:13px;margin:16px 0 0}
+.ue-u span,.ue-l,.ue-fuss{color:var(--muted)}
+.ue-st.err,.ue-u .err{color:var(--err)}
+</style>
+<script>var ROOT="../../";</script>
+<script src="../../assets/common.js"></script>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="iconbtn" href="../../" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 id="title">Übersetzer</h1>
+    <a class="iconbtn" href="../../einstellungen/" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
+</header>
+<main class="wrap" id="app">
+<div class="ue-r">
+  <div id="ueVon"></div>
+  <button class="iconbtn" id="ueTausch" aria-label="Richtung tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/></svg></button>
+  <div id="ueNach"></div>
+</div>
+<div id="ueUmweg" style="display:none"><p class="muted ue-fuss" id="ueHinweis"></p><button class="btn text" id="ueBasis"></button></div>
+<label class="fld" for="ueEin">Dein Text</label>
+<textarea id="ueEin" rows="7" placeholder="Text eingeben oder einfügen"></textarea>
+<div class="ue-u"><span id="ueZahl"></span><button class="btn text" id="ueLeer" style="display:none">Leeren</button></div>
+<button class="btn" id="ueLos" disabled>Übersetzen</button>
+<p class="ue-st" id="ueStand" role="status"></p>
+<div id="ueErg" style="display:none">
+  <div class="fld ue-l">Übersetzung</div>
+  <div class="card" id="ueAus"></div>
+  <button class="btn tonal" id="ueKopie">Kopieren</button>
+</div>
+<p class="muted ue-fuss">Übersetzt wird auf dem Server dieser Seite. Dein Text wird dort nicht gespeichert und nicht weitergegeben. Automatische Übersetzungen können Fehler enthalten.</p>
+<p class="muted ue-fuss">Sprachmodelle: <a href="https://github.com/mozilla/translations">Mozilla</a> (MPL 2.0) und <a href="https://huggingface.co/Helsinki-NLP">OPUS-MT</a> der Universität Helsinki (Apache 2.0, teils CC BY 4.0)</p>
+</main>
+<script src="uebersetzer.js"></script>
+</body>
+</html>
