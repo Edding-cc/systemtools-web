@@ -86,6 +86,7 @@ input[type=tel],input[type=password],input[type=search]{background:var(--surface
 <label class="switch"><span>Ziffern 0–9</span><input type="checkbox" data-k="di"></label>
 <label class="switch"><span>Sonderzeichen !#$%…</span><input type="checkbox" data-k="sy"></label>
 </div>
+<label class="switch" id="pSimSw" hidden><span>Nur einfache Sonderzeichen <span class="mono" style="white-space:nowrap">!@#$%&amp;*+=?</span></span><input type="checkbox" id="pSim"></label>
 <label class="switch" id="pAmbSw"><span>Verwechselbare Zeichen meiden (I l 1 O 0 …)</span><input type="checkbox" id="pAmb"></label>
 <div class="meter"><i id="pBar"></i></div><div class="muted" style="font-size:13px" id="pEnt"></div>
 </div>
@@ -133,11 +134,12 @@ function onPress(el, fn, repeat) {
 }
 const SETS = { up: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", lo: "abcdefghijklmnopqrstuvwxyz", di: "0123456789", sy: "!#$%&*+-=?@^_~.,:;()[]{}<>/" };
 const AMB = /[Il1O0o|`'"]/g;
-const cfg = Object.assign({ len: 16, up: true, lo: true, di: true, sy: true, amb: false, mode: "chars", pinLen: 6, blk: false, bOn: {}, bLen: {} }, store.get("pw", {}));
+const cfg = Object.assign({ len: 16, up: true, lo: true, di: true, sy: true, amb: false, mode: "chars", pinLen: 6, blk: false, sim: false, bOn: {}, bLen: {} }, store.get("pw", {}));
 
 /* Blockschema abcd-1234-EFGH-!@#$: Reihenfolge fest, je Block an/aus und 3 bis 6 Zeichen, mindestens zwei Blöcke an */
 const BLOCKS = [["lo", "Kleinbuchstaben", "abcdef"], ["di", "Ziffern", "123456"], ["up", "Großbuchstaben", "EFGHIJ"], ["sy", "Sonderzeichen", "!@#$%&"]];
 const BMIN = 3, BMAX = 6;
+const SIMPLE = "!@#$%&*+=?";   /* „Nur einfache Sonderzeichen“, falls eine Seite die übrigen ablehnt */
 {
   const on = {}, ln = {};
   for (const [k] of BLOCKS) {
@@ -151,7 +153,7 @@ const blocks = () => cfg.mode !== "pin" && cfg.blk;
 const active = () => BLOCKS.map(b => b[0]).filter(k => cfg.bOn[k]);
 /* Zeichen eines Blocks; der Bindestrich trennt die Blöcke und kommt deshalb nicht als Sonderzeichen vor */
 function blockSet(k) {
-  const s = SETS[k].replace("-", "");
+  const s = k === "sy" && cfg.sim ? SIMPLE : SETS[k].replace("-", "");
   return cfg.amb ? s.replace(AMB, "") : s;
 }
 $("#pBlocks").innerHTML = BLOCKS.map(([k, name]) =>
@@ -198,6 +200,7 @@ function ui() {
   const pin = cfg.mode === "pin", blk = blocks();
   $("#pBlkSw").hidden = $("#pAmbSw").hidden = pin;
   $("#pBlocks").hidden = !blk; $("#pLenBox").hidden = blk; $("#pSets").hidden = pin || blk;
+  $("#pSimSw").hidden = !(blk && cfg.bOn.sy); $("#pSim").checked = cfg.sim;
   $("#pBlk").checked = cfg.blk; $("#pAmb").checked = cfg.amb;
   for (const [k, , ex] of BLOCKS) {
     const row = $(`#pBlocks [data-b="${k}"]`), n = cfg.bLen[k], rg = $("input[type=range]", row);
@@ -208,7 +211,7 @@ function ui() {
   $$("#pSets input").forEach(i => i.checked = !!cfg[i.dataset.k]);
   $("#pEnt").textContent = `ca. ${Math.round(bits)} Bit Entropie – ${bar($("#pBar"), bits)}${cfg.mode === "pin" ? " (PINs schützen nur mit Fehlversuchssperre)" : ""}`;
 }
-const save = () => { const { len, up, lo, di, sy, amb, mode, pinLen, blk, bOn, bLen } = cfg; store.set("pw", { len, up, lo, di, sy, amb, mode, pinLen, blk, bOn, bLen }); };
+const save = () => { const { len, up, lo, di, sy, amb, mode, pinLen, blk, sim, bOn, bLen } = cfg; store.set("pw", { len, up, lo, di, sy, amb, mode, pinLen, blk, sim, bOn, bLen }); };
 $("#pLen").oninput = e => {
   if (cfg.mode === "pin") cfg.pinLen = +e.target.value; else cfg.len = +e.target.value;
   save(); ui();
@@ -216,6 +219,7 @@ $("#pLen").oninput = e => {
 $("#pLen").onchange = run;
 $("#pSets").onchange = e => { const k = e.target.dataset.k; if (k) { cfg[k] = e.target.checked; save(); ui(); run(); } };
 $("#pAmb").onchange = e => { cfg.amb = e.target.checked; save(); ui(); run(); };
+$("#pSim").onchange = e => { cfg.sim = e.target.checked; save(); ui(); run(); };
 $("#pBlk").onchange = e => { cfg.blk = e.target.checked; save(); ui(); run(); };
 const blockKey = e => e.target.closest("[data-b]").dataset.b;
 $("#pBlocks").oninput = e => { if (e.target.type === "range") { cfg.bLen[blockKey(e)] = +e.target.value; save(); ui(); } };
