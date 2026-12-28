@@ -1,0 +1,4 @@
+Übersetzungs-Motor "Bergamot", unverändert aus dem npm-Paket @browsermt/bergamot-translator 0.4.9 (Ordner worker/).
+Lizenz: Mozilla Public License 2.0, Text in LICENSE. Quellcode: https://github.com/browsermt/bergamot-translator
+Sprachmodelle: Mozilla (Firefox Translations), Mozilla Public License 2.0. Quellcode und Liste: https://github.com/mozilla/translations
+Die Modelle liegen nicht in diesem Repo, siehe MODELLE in ../uebersetzer.js.
