@@ -93,7 +93,7 @@
   }
 
   /* ---------- Eigene Quizze (brauchen den Nickname der Ranglisten) ---------- */
-  var HIN = "Der Betreiber dieser Seite kann alle Quizze lesen und löschen. Schreib nichts Vertrauliches und keine Daten anderer Personen hinein.";
+  var HIN = "Der Betreiber dieser Seite kann alle Quizze lesen, sperren und löschen. Schreib nichts Vertrauliches und keine Daten anderer Personen hinein.";
   function mein(p, cb) {
     p.token = ls("lb.token");
     post(p, function (e, r) { if (r && r.need === "nick") { nick(function () { mein(p, cb); }); return; } cb(e, r); });
@@ -113,6 +113,13 @@
     function got(e, r) { if (e) { $id("qErr").innerHTML = esc(e); return; } ls("lb.token", r.token); ls("lb.name", r.name); next(); }
   }
   function datum(t) { var x = new Date(t * 1000); return x.getDate() + "." + (x.getMonth() + 1) + "." + x.getFullYear(); }
+  /* vom Betreiber gesperrt: nur noch bearbeiten und löschen, freigeben kann nur er */
+  function gesperrt(s) {
+    return "Der Betreiber dieser Seite hat dieses Quiz gesperrt. Niemand kann es spielen, du kannst es aber bearbeiten. " +
+      (s.neu ? "Deine Änderung ist gespeichert, der Betreiber sieht sie sich an." : "Nach dem Speichern sieht er deine Änderung und kann das Quiz wieder freigeben.") +
+      " Ohne Freigabe wird es am " + datum(s.bis) + " gelöscht, jede Änderung verlängert die Frist.";
+  }
+  function nachricht(s) { return s.at ? "<p><b>Nachricht des Betreibers vom " + datum(s.at) + ':</b></p><p class="nachr">' + esc(s.text) + "</p>" : ""; }
   function eigene(msg) {
     schluss();
     mein({ a: "meine" }, function (e, r) {
@@ -120,30 +127,31 @@
       var h = "<h2>Meine Quizze</h2>" + (msg ? '<p role="status"><b>' + esc(msg) + "</b></p>" : ""), i, x;
       for (i = 0; i < r.l.length; i++) {
         x = r.l[i];
-        h += '<div class="card mq"><h3 style="margin-top:0">' + esc(x.title) + '</h3><p class="muted">' + x.n + (x.n === 1 ? " Frage" : " Fragen") + " · " + (x.mode === "schulung" ? "Schulung" : "Wettbewerb") + " · bleibt bis " + datum(x.bis) + "</p>" +
-          "<p>Moderationscode <b>" + esc(x.mod.slice(0, 4) + "-" + x.mod.slice(4)) + "</b>" + (x.solo ? "<br>Code zum Alleinspielen <b>" + esc(x.solo) + "</b>" : "") + "</p>" +
-          '<div class="row"><button type="button" class="btn" data-st="' + x.id + '">Starten</button><button type="button" class="btn tonal" data-be="' + x.id + '">Bearbeiten</button><button type="button" class="btn text" id="qWeg' + x.id + '">Löschen</button></div></div>';
+        h += '<div class="card mq"><h3 style="margin-top:0">' + esc(x.title) + '</h3><p class="muted">' + x.n + (x.n === 1 ? " Frage" : " Fragen") + " · " + (x.mode === "schulung" ? "Schulung" : "Wettbewerb") + (x.sperre ? " · <b>Gesperrt</b>" : " · bleibt bis " + datum(x.bis)) + "</p>" +
+          (x.sperre ? nachricht(x.sperre) + '<p class="muted">' + gesperrt(x.sperre) + "</p>" : "<p>Moderationscode <b>" + esc(x.mod.slice(0, 4) + "-" + x.mod.slice(4)) + "</b>" + (x.solo ? "<br>Code zum Alleinspielen <b>" + esc(x.solo) + "</b>" : "") + "</p>") +
+          '<div class="row">' + (x.sperre ? "" : '<button type="button" class="btn" data-st="' + x.id + '">Starten</button>') + '<button type="button" class="btn tonal" data-be="' + x.id + '">Bearbeiten</button><button type="button" class="btn text" id="qWeg' + x.id + '">Löschen</button></div></div>';
       }
       box.innerHTML = h + (r.l.length ? "" : "<p>Du hast noch kein Quiz.</p>") + '<p class="err" id="qErr" role="alert"></p>' +
         (r.l.length < r.max ? '<button type="button" class="btn big' + (r.l.length ? " tonal" : "") + '" id="qNeu">Neues Quiz</button>' : '<p class="muted">Mehr als ' + r.max + " Quizze gehen nicht, lösche erst eins.</p>") +
         '<p class="muted">Mit dem Moderationscode startest du ein Quiz auch an einem anderen Gerät, gib ihn deshalb nicht den Mitspielern. Ein Quiz wird gelöscht, wenn es sechs Monate niemand benutzt oder wenn dein Nickname gelöscht wird. ' + HIN + "</p>" +
         '<button type="button" class="btn text" id="qBack">Zurück</button>';
       on("qBack", function () { home(); }); on("qNeu", function () { bearbeiten(0, {}); });
-      for (i = 0; i < r.l.length; i++) { loeschKnopf(r.l[i]); }
+      var sp = {};
+      for (i = 0; i < r.l.length; i++) { loeschKnopf(r.l[i]); sp[r.l[i].id] = r.l[i].sperre; }
       [].forEach.call(box.querySelectorAll("[data-st],[data-be]"), function (b) {
         var id = b.getAttribute("data-st") || b.getAttribute("data-be");
         b.onclick = function () {
           if (b.getAttribute("data-st")) { starten({ id: id, token: ls("lb.token") }, "qErr"); return; }
-          mein({ a: "lies", id: id }, function (e2, q) { if (e2) { $id("qErr").innerHTML = esc(e2); } else { bearbeiten(+id, q); } });
+          mein({ a: "lies", id: id }, function (e2, q) { if (e2) { $id("qErr").innerHTML = esc(e2); } else { bearbeiten(+id, q, sp[id]); } });
         };
       });
     });
   }
   function loeschKnopf(x) { sicher("qWeg" + x.id, "Wirklich löschen?", function () { mein({ a: "loesche", id: x.id }, function (e) { eigene(e || "„" + x.title + "“ ist gelöscht."); }); }); }
-  function bearbeiten(id, q) {
+  function bearbeiten(id, q, sperre) {
     var klick = box.onclick;
     ed = w.QZED.open(box, q, {
-      hin: HIN,
+      hin: HIN, oben: sperre ? nachricht(sperre) + '<p class="muted">' + gesperrt(sperre) + "</p>" : "",
       save: function (z, cb) {
         post({ a: "sichern", token: ls("lb.token"), id: id, q: JSON.stringify(z) }, function (e, r) { if (!e) { id = r.id; } cb(e); });
       },

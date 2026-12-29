@@ -8,6 +8,7 @@
 .qz .card{padding:14px;margin:0 0 12px}.qz .muted{opacity:.8;font-size:14px}
 .qz .err{min-height:18px;font-size:14px}.qz .err:empty{display:none}
 .qz input[type=text],.qz input[type=number],.qz select,.qz textarea{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 10px;font:inherit;font-size:16px}
+.qz .nachr{white-space:pre-line;word-wrap:break-word;overflow-wrap:anywhere;padding-left:10px;border-left:3px solid currentColor}
 .qz .codein{max-width:170px;text-transform:uppercase;letter-spacing:.12em}
 .qz .kopf{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;margin:10px 0 6px;font-size:15px}
 .qz .kopf b{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
