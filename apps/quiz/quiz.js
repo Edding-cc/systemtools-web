@@ -59,7 +59,7 @@
   function colors(c) {
     var f = c.dark ? ["#ff9b94", "#8ec1ff", "#ffcf6b", "#8fe3a8", "#d3b3ff", "#7fe0ee"] : ["#b3261e", "#1f5fbf", "#8a5a00", "#1e6b3a", "#6b3fa0", "#0b6470"], wf = "", i;
     for (i = 0; i < 6; i++) { wf += ".qz-beam .wolke .w" + i + "{color:" + f[i] + "}"; }
-    return wf + ".qz .err{color:" + c.err + "}.qz .warte,.qz .pl{background:" + c.sf2 + "}.qz .warte.gut{background:#1e6b3a;color:#fff}.qz .warte.schlecht{background:#8c2f2a;color:#fff}.qz .balken i,.qz-beam .balken i{background:" + c.ac + "}" +
+    return wf + ".qz .err{color:" + c.err + "}.qz .warte,.qz .pl{background:" + c.sf2 + "}.qz .warte.gut{background:#1e6b3a;color:#fff}.qz .warte.teils{background:#7a5200;color:#fff}.qz .warte.schlecht{background:#8c2f2a;color:#fff}.qz .balken i,.qz-beam .balken i{background:" + c.ac + "}" +
       ".qz input[type=text],.qz input[type=number],.qz select,.qz textarea{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}" +
       ".qz button.qz-aw.sel{box-shadow:0 0 0 3px " + c.tx + "}.qz-beam{background:" + c.bg + ";color:" + c.tx + "}.qz-beam .oben,.qz-beam .unten{background:" + c.sf2 + "}.qz-beam .cd{color:" + c.link + "}.qz-beam .erkl,.qz-beam .rg,.qz-beam .leute button{background:" + c.sf2 + "}" +
       ".qz-beam .leute .weg{background:" + c.err + ";color:" + (c.dark ? "#111" : "#fff") + "}.qz-beam .leute .fort{opacity:.45}.qz-beam button.k{background:" + c.ac + ";color:" + c.onac + "}.qz-beam button.k.leise{background:transparent;color:" + c.tx + ";box-shadow:inset 0 0 0 2px " + c.bd + "}";
@@ -171,7 +171,7 @@
   /* ---------- Allein spielen: der Server schickt das ganze Quiz, ausgewertet wird nur hier ---------- */
   function soloAuf(r) {
     schluss();
-    solo = { title: r.solo.title, q: r.solo.q.filter(function (f) { return !OHNE[f.t]; }), i: 0, ok: 0 };
+    solo = { title: r.solo.title, q: r.solo.q.filter(function (f) { return !OHNE[f.t]; }), i: 0, ok: 0, teil: 0 };
     melden(r.fremd ? r.code : ""); soloFrage();
   }
   function soloFuss(text) { box.innerHTML += (text ? '<button type="button" class="btn big" id="sWeiter">' + text + "</button>" : "") + '<button type="button" class="btn text" id="sEnde">' + (solo.i < solo.q.length ? "Aufhören" : "Zur Startseite des Quiz") + "</button>"; on("sEnde", function () { home(); }); }
@@ -189,9 +189,9 @@
     if (f.t === "zahl") {
       if ((m.v = zahl(x)) === null) { $id("qErr").innerHTML = "Gib eine Zahl ein."; return; }
       g = Math.abs(m.v - f.r); m.ok = g <= Math.abs(f.r) * 0.1 + 1e-9; m.txt = g < 1e-9 ? "Genau richtig!" : m.ok ? "Gut geschätzt!" : "Zu weit daneben";
-    } else { m.ok = x.slice(0).sort().join() === f.r.join(); }
-    if (m.ok) { solo.ok++; }
-    ton(m.ok ? "punkt" : "aus"); v.s = "loesung"; v.me = m; solo.i++;
+    } else { m.ok = x.slice(0).sort().join() === f.r.join(); m.teil = m.ok ? 0 : gute(f, x) / f.r.length; }   // wie qz_anteil() auf dem Server
+    if (m.ok) { solo.ok++; } else if (m.teil) { solo.teil++; }
+    ton(m.ok || m.teil ? "punkt" : "aus"); v.s = "loesung"; v.me = m; solo.i++;
     box.innerHTML = kopf() + '<p class="frage">' + esc(f.q) + "</p>" + loesHtml(f, m); soloFuss(solo.i < solo.q.length ? "Weiter" : "Zum Ergebnis");
     on("sWeiter", solo.i < solo.q.length ? soloFrage : soloErgebnis);
     try { $id("sWeiter").focus(); } catch (e) {}
@@ -199,9 +199,9 @@
   function soloErgebnis() {
     var z = false, i;
     for (i = 0; i < solo.q.length; i++) { if (solo.q[i].t === "zahl") { z = true; } }
-    box.innerHTML = "<h2>" + esc(solo.title) + '</h2><div class="warte"><span>Richtig beantwortet</span><b class="gross">' + solo.ok + "</b><span>von " + solo.q.length + "</span></div>" +
+    box.innerHTML = "<h2>" + esc(solo.title) + '</h2><div class="warte"><span>Richtig beantwortet</span><b class="gross">' + solo.ok + "</b><span>von " + solo.q.length + (solo.teil ? ", dazu " + solo.teil + " teilweise" : "") + "</span></div>" +
       '<p class="muted">' + (z ? "Eine Schätzung zählt, wenn sie höchstens 10 % daneben liegt. " : "") + "Deine Antworten haben dieses Gerät nicht verlassen.</p>"; soloFuss("Noch einmal");
-    on("sWeiter", function () { solo.i = solo.ok = 0; soloFrage(); });
+    on("sWeiter", function () { solo.i = solo.ok = solo.teil = 0; soloFrage(); });
   }
   function amAbend() { try { return !!w.sessionStorage.getItem("ab.nr"); } catch (e) { return false; } }   // siehe assets/abend.js
   function mitmachen(c, name) {
@@ -264,7 +264,7 @@
     if (neu) { wahl = []; sendet = false; }
     s = r.no + "|" + (host ? r.s === "lobby" ? JSON.stringify(r.p) : "" : (r.me.v ? 1 : 0) + "|" + r.da * (r.s === "lobby" ? 1 : 0)) + "|" + (r.s === "frage" && r.vor > 0 ? 0 : 1);
     v = r;
-    if (neu && lastS && r.s === "loesung") { if (host) { ton("bonus"); } else if (r.me.ok !== null && r.me.v !== null) { ton(r.me.ok ? "punkt" : "aus"); } }
+    if (neu && lastS && r.s === "loesung") { if (host) { ton("bonus"); } else if (r.me.ok !== null && r.me.v !== null) { ton(r.me.ok || r.me.teil ? "punkt" : "aus"); } }
     if (neu && lastS && r.s === "ende" && r.mode === "wettbewerb" && host) { ton("sieg"); }
     lastS = r.s;
     if (s !== sig) { sig = s; if (host) { malBeam(); } else { malHandy(neu); } }
@@ -296,18 +296,22 @@
       for (i = 0; i < f.k; i++) { h += '<input type="text" class="qz-wort" maxlength="25" autocomplete="off" aria-label="Antwort ' + (i + 1) + '">'; }
       h += '<button type="button" class="btn big" id="qSend">Abschicken</button>';
     } else {
-      if (f.multi) { h += '<p class="muted">Mehrere Antworten möglich' + (f.t === "wahl" ? ", nur alle richtigen zusammen zählen" : "") + ".</p>"; }
+      if (f.multi) { h += '<p class="muted">Mehrere Antworten möglich' + (f.t !== "wahl" || solo || (v.tp && v.mode !== "wettbewerb") ? "." : v.tp ? ". Jede richtige bringt Teilpunkte." : ", nur alle richtigen zusammen zählen.") + "</p>"; }
       for (i = 0; i < f.o.length; i++) { h += '<button type="button" class="qz-aw qz-f' + i + '" data-i="' + i + '"' + (f.multi ? ' aria-pressed="false"' : "") + '><span class="nr">' + ABC.charAt(i) + '</span><span class="tx">' + esc(f.o[i]) + "</span></button>"; }
       if (f.multi) { h += '<button type="button" class="btn big" id="qSend">Abschicken</button>'; }
     }
     return h + '<p class="err" id="qErr" role="alert"></p>';
   }
+  /* Auswahl mit mehreren richtigen: wie viele Kreuze stimmen */
+  function gute(f, x) { return x.filter(function (i) { return f.r.indexOf(i) >= 0; }).length; }
   function loesHtml(f, m) {
-    var h = "", x;
+    var h = "", x, g;
     if (OHNE[f.t]) { h += '<div class="warte"><b>' + (m.v === null ? "Keine Antwort" : "Danke!") + "</b><span>" + (m.v === null ? "Diesmal warst du nicht dabei." : "Du: " + esc(meine(f, m.v))) + "</span></div>"; }
     else {
-      x = m.txt || (m.v === null ? "Keine Antwort" : m.ok ? "Richtig!" : f.t === "zahl" ? "Daneben" : "Leider falsch");
-      h += '<div class="warte ' + (m.v === null || (f.t === "zahl" && !m.ok) ? "" : m.ok ? "gut" : "schlecht") + '"><b>' + x + "</b>" + (m.v !== null ? "<span>Du: " + esc(meine(f, m.v)) + "</span>" : "") + (m.plus ? "<br><span>+" + tsd(m.plus) + " Punkte</span>" : "") + "</div>" +
+      g = f.multi && m.v !== null && !m.ok && m.teil !== undefined ? gute(f, m.v) : 0;
+      x = m.txt || (m.v === null ? "Keine Antwort" : m.ok ? "Richtig!" : m.teil ? "Teilweise richtig" : f.t === "zahl" ? "Daneben" : "Leider falsch");
+      h += '<div class="warte ' + (m.v === null || (f.t === "zahl" && !m.ok) ? "" : m.ok ? "gut" : m.teil ? "teils" : "schlecht") + '"><b>' + x + "</b>" +
+        (g ? "<span>" + g + " von " + f.r.length + " richtig" + (m.v.length > g ? ", " + (m.v.length - g) + " falsch" : "") + "</span><br>" : "") + (m.v !== null ? "<span>Du: " + esc(meine(f, m.v)) + "</span>" : "") + (m.plus ? "<br><span>+" + tsd(m.plus) + " Punkte</span>" : "") + "</div>" +
         (m.ok ? "" : "<p>Richtig: <b>" + esc(meine(f, f.r)) + "</b></p>");
     }
     if (f.e) { h += '<div class="card" style="white-space:pre-line">' + esc(f.e) + "</div>"; }
@@ -501,7 +505,7 @@
         h += '<p class="loes">' + esc(meine(f, f.r)) + "</p>" + (l.length ? '<p style="text-align:center;margin-bottom:.8em">Eure Schätzungen: ' + (l.length > 1 ? "von " + num(l[0]) + " bis " + num(l[l.length - 1]) + ", in der Mitte " + num(mitte(l)) : num(l[0])) + "</p>" : "");
       } else { h += f.t === "wolke" ? '<div class="wolke" id="qWolke"></div>' : antwortenHtml(f, v.sum); }
       if (f.e) { h += '<p class="erkl">' + esc(f.e) + "</p>"; }
-      info = v.sum.n ? (OHNE[f.t] ? v.sum.n + (v.sum.n === 1 ? " Antwort" : " Antworten") : v.sum.ok + " von " + v.sum.n + " richtig") : "Niemand hat geantwortet";
+      info = v.sum.n ? (OHNE[f.t] ? v.sum.n + (v.sum.n === 1 ? " Antwort" : " Antworten") : v.sum.ok + " von " + v.sum.n + " richtig" + (v.sum.teil ? ", " + v.sum.teil + " teilweise" : "")) : "Niemand hat geantwortet";
       if (v.n >= v.von - 1) { knopf = "Zum Ergebnis"; }
     } else if (v.s === "rang") { h = '<p class="frage">Zwischenstand</p>' + rangHtml(v.top, true); knopf = "Nächste Frage"; }
     else {
