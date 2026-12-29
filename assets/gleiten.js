@@ -1,5 +1,8 @@
 /* edding – Listen und Kacheln gleiten, statt zu springen. ES5; in systemtools-web, WP-web.apps und auf dem Server (/assets/) identisch.
-   Ohne Web Animations (IE11) und bei „Bewegung reduzieren“ passiert die Änderung wie gewohnt sofort.
+   Zwei Wege, gleiches Ergebnis: neue Browser über Web Animations (translate, scale), der IE11 und ältere Browser über CSS-Übergänge
+   (transform). Der zweite Weg ist für schwache Geräte sparsamer: Er bewegt nur, was auf dem Bildschirm ist, und nie Höhen.
+   Bei „Bewegung reduzieren“ am Gerät oder ausgeschaltet (Einstellungen der App-Sammlungen, localStorage ui.gleiten = "0", gilt für beide
+   Sammlungen und die Ranglisten) passiert die Änderung sofort.
 
    Gleiten.los({
      box:    Element mit den Einträgen; darin blenden verschwundene Einträge aus
@@ -22,14 +25,64 @@
   var PLATZ = 80;   // Neues erscheint etwas später, wenn die anderen schon Platz gemacht haben
 
   function ruhig() { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
-  function geht() {
-    return !!(d.documentElement.animate && w.CSS && CSS.supports && CSS.supports("translate", "1px 1px")) && !d.hidden && !ruhig();
+  function ein() { try { return w.localStorage.getItem("ui.gleiten") !== "0"; } catch (e) { return true; } }
+  var STIL = d.documentElement.style;
+  var NEU = !!(d.documentElement.animate && w.CSS && CSS.supports && CSS.supports("translate", "1px 1px"));
+  var ALT = !NEU && "transition" in STIL && "transform" in STIL && !!w.requestAnimationFrame;
+  var RAND = NEU ? 0.5 : 0.15;   // so viele Bildschirmhöhen über und unter dem Bildschirm bewegt sich noch etwas mit
+  var GRENZE = NEU ? 1e9 : 80;   // mehr auf einmal springt im alten Weg lieber, als zu ruckeln
+  function geht() { return (NEU || ALT) && !d.hidden && !ruhig() && ein(); }
+  function drin(el) { return d.documentElement.contains(el); }
+
+  /* Eigene Änderungen an style sollen die Beobachter unten nicht wecken */
+  var beobachter = [];
+  function still() { for (var i = 0; i < beobachter.length; i++) { beobachter[i].takeRecords(); } }
+
+  /* Eine Bewegung starten; bilder: { translate | scale | opacity: [Anfang, Ende] }. Im alten Weg erst Anfang setzen, dann
+     mit anwerfen() für alle auf einmal das Ende, damit der Browser nur einmal rechnen muss. */
+  var wartend = [], offen = [];
+  function form(b, i) { return b.translate ? "translate(" + b.translate[i].replace(" ", ",") + ")" : b.scale ? "scale(" + b.scale[i] + ")" : null; }
+  function spiele(el, bilder, opt) {
+    if (NEU) { return el.animate(bilder, opt); }
+    var st = el.style, vor = el._vor = el._vor || { transition: st.transition, transform: st.transform, opacity: st.opacity },
+      an = { onfinish: null, cancel: function () { ende(true); } }, vorbei = false, uhr;
+    function ende(mitten) {
+      if (vorbei) { return; }
+      vorbei = true; clearTimeout(uhr);
+      st.transform = vor.transform; st.opacity = vor.opacity;
+      /* Mitten in der Bewegung: der eigene Übergang des Elements (z. B. beim Eindrücken) darf den Rückweg nicht nachspielen */
+      if (mitten) { st.transition = "none"; offen.push(el); } else { st.transition = vor.transition; el._vor = null; }
+    }
+    st.transition = "none";
+    if (form(bilder, 0)) { st.transform = form(bilder, 0); }
+    if (bilder.opacity) { st.opacity = bilder.opacity[0]; }
+    wartend.push(function () {
+      if (vorbei) { return; }
+      var t = opt.duration + "ms " + opt.easing + " " + (opt.delay || 0) + "ms";
+      st.transition = "transform " + t + ", opacity " + t;
+      if (form(bilder, 0)) { st.transform = form(bilder, 1); }
+      if (bilder.opacity) { st.opacity = bilder.opacity[1]; }
+      uhr = setTimeout(function () { ende(false); still(); if (an.onfinish) { an.onfinish(); } }, opt.duration + (opt.delay || 0) + 40);
+    });
+    return an;
+  }
+  function anwerfen() {
+    var l = wartend, o = offen, i;
+    if (!l.length && !o.length) { still(); return; }
+    wartend = []; offen = [];
+    i = d.body.offsetHeight + +w.getComputedStyle(d.body).opacity;   // Anfang wirklich anwenden
+    for (i = 0; i < l.length; i++) { l[i](); }
+    for (i = 0; i < o.length; i++) {
+      if (o[i]._vor && /^none/.test(o[i].style.transition)) { o[i].style.transition = o[i]._vor.transition; o[i]._vor = null; }
+    }
+    still();
   }
   function stoppe(el) { if (el._gleiten) { el._gleiten.cancel(); el._gleiten = null; } }
   function bewege(el, bilder, warte) {
     stoppe(el);
     warte = warte || 0;
-    var an = el._gleiten = el.animate(bilder, { duration: MS - warte, delay: warte, fill: "backwards", easing: KURVE });
+    if (bilder.opacity && bilder.opacity[0] === 1) { delete bilder.opacity; }
+    var an = el._gleiten = spiele(el, bilder, { duration: MS - warte, delay: warte, fill: "backwards", easing: KURVE });
     an.onfinish = function () { an.cancel(); if (el._gleiten === an) { el._gleiten = null; } };
   }
 
@@ -39,7 +92,7 @@
     for (i = 0; i < liste.length; i++) {
       r = liste[i].el.getBoundingClientRect();
       if (!r.width && !r.height) { continue; }
-      p = { el: liste[i].el, x: r.left, y: r.top, da: r.bottom > 0 && r.top < vh, nah: r.bottom > -vh / 2 && r.top < vh * 1.5, op: 1 };
+      p = { el: liste[i].el, x: r.left, y: r.top, w: r.width, h: r.height, da: r.bottom > 0 && r.top < vh, nah: r.bottom > -vh * RAND && r.top < vh * (1 + RAND), op: 1 };
       if (genau && p.da) {
         s = w.getComputedStyle(p.el);
         p.op = +s.opacity;
@@ -62,9 +115,10 @@
     var c = p.klon, k;
     c.removeAttribute("id"); c.removeAttribute("href"); c.removeAttribute("hidden");
     for (k in p.stil) { if (Object.prototype.hasOwnProperty.call(p.stil, k)) { c.style[k] = p.stil[k]; } }
+    if (ALT) { c.style.boxSizing = "border-box"; c.style.width = p.w + "px"; c.style.height = p.h + "px"; }   // der IE11 meldet width ohne Innenabstand
     c.style.display = ""; c.style.position = "absolute"; c.style.margin = "0"; c.style.left = p.x + "px"; c.style.top = p.y + "px"; c.style.opacity = "0";
     s.appendChild(c);
-    c.animate({ opacity: [p.op, 0] }, { duration: MS / 2, easing: "ease-out" });
+    spiele(c, { opacity: [p.op, 0] }, { duration: MS / 2, easing: "ease-out" });
   }
   function raeumeAuf(s) {
     setTimeout(function () {
@@ -88,8 +142,9 @@
         if (neu[i].k === h) { w.scrollTo(w.pageXOffset, w.pageYOffset + neu[i].el.getBoundingClientRect().top - vor[h].y); break; }
       }
     }
-    if (!an) { return; }
-    var nach = lage(neu, vh);
+    var nach = an ? lage(neu, vh) : {}, zahl = 0;
+    for (k in nach) { if (nach[k].nah) { zahl++; } }
+    if (!an || zahl > GRENZE) { anwerfen(); return; }
     for (k in nach) {
       if (!Object.prototype.hasOwnProperty.call(nach, k)) { continue; }
       a = nach[k]; b = vor[k];
@@ -109,6 +164,7 @@
     if (s) { schichten.push(s); raeumeAuf(s); }
     /* Ältere, noch ausblendende Schichten hat tun() vielleicht mit entfernt: wieder einsetzen */
     for (i = 0; i < schichten.length; i++) { if (schichten[i].parentNode !== o.box) { o.box.insertBefore(schichten[i], o.box.firstChild); } }
+    anwerfen();
   }
 
   /* ---------- Von selbst ----------
@@ -165,8 +221,10 @@
   }
   function versatz(el) {   // wo ein noch laufendes Element gerade steht
     var t, m;
-    if (!el._gleiten || !el.isConnected) { return [0, 0, 1]; }
-    t = w.getComputedStyle(el); m = /^(-?[\d.]+)px(?: (-?[\d.]+)px)?/.exec(t.translate || "");
+    if (!el._gleiten || !drin(el)) { return [0, 0, 1]; }
+    t = w.getComputedStyle(el);
+    if (!NEU) { m = /^matrix\(([^)]+)\)/.exec(t.transform || ""); m = m ? m[1].split(",") : []; return [+m[4] || 0, +m[5] || 0, +t.opacity]; }
+    m = /^(-?[\d.]+)px(?: (-?[\d.]+)px)?/.exec(t.translate || "");
     return [m ? +m[1] : 0, m && m[2] ? +m[2] : 0, +t.opacity];
   }
   function wachse(el, von, bis) {
@@ -174,10 +232,17 @@
     var alt = el._hoehe ? el._ueber : el.style.overflowY;
     el._ueber = alt; el.style.overflowY = "clip";
     var an = el._hoehe = el.animate({ height: [von + "px", bis + "px"] }, { duration: MS, easing: KURVE });
-    an.onfinish = function () { if (el._hoehe === an) { el._hoehe = null; el.style.overflowY = el._ueber; } };
+    an.onfinish = function () { if (el._hoehe === an) { el._hoehe = null; el.style.overflowY = el._ueber; still(); } };
   }
   /* Kopie eines verschwundenen Blocks. Doppelte ids und Optionsgruppen dürfen dem Original nicht in die Quere kommen */
-  var ERBT = ["font", "color", "background", "border", "borderRadius", "boxShadow", "textAlign", "letterSpacing", "textTransform", "display", "gap", "alignItems", "justifyContent"];
+  var ERBT = ["font", "color", "background", "border", "borderRadius", "boxShadow", "textAlign", "letterSpacing", "textTransform", "display", "gap", "alignItems", "justifyContent"], INNEN = ["padding"];
+  if (!NEU) {   // der IE11 kennt die Kurzformen beim Abfragen nicht
+    ERBT = ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "color", "backgroundColor", "backgroundImage", "borderTopLeftRadius", "borderTopRightRadius",
+      "borderBottomLeftRadius", "borderBottomRightRadius", "boxShadow", "textAlign", "letterSpacing", "textTransform", "display", "alignItems", "justifyContent"];
+    INNEN = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"];
+    ["Top", "Right", "Bottom", "Left"].forEach(function (x) { ERBT.push("border" + x + "Width", "border" + x + "Style", "border" + x + "Color"); });
+  }
+  ERBT = ERBT.concat(INNEN);
   function abbild(s, p, x, y) {
     var c, st = p.stil, i, l;
     if (p.el.querySelector("canvas,video,iframe,audio,script") || /^(TR|TBODY|LI|CANVAS|IFRAME|VIDEO|AUDIO|OPTION)$/.test(p.el.tagName)) { return; }
@@ -188,21 +253,21 @@
       e.removeAttribute("id"); e.removeAttribute("name"); e.removeAttribute("autofocus"); e.removeAttribute("aria-live"); e.removeAttribute("role");
     }
     c.removeAttribute("hidden");
-    if (st) { for (i = 0; i < ERBT.length; i++) { c.style[ERBT[i]] = st[ERBT[i]]; } c.style.padding = st.padding; }
+    if (st) { for (i = 0; i < ERBT.length; i++) { if (st[ERBT[i]]) { c.style[ERBT[i]] = st[ERBT[i]]; } } }
     c.style.boxSizing = "border-box"; c.style.position = "absolute"; c.style.margin = "0"; c.style.opacity = "0";
     c.style.left = x + "px"; c.style.top = y + "px"; c.style.width = p.w + "px"; c.style.height = p.h + "px"; c.style.overflow = "hidden";
     s.appendChild(c);
-    c.animate({ opacity: [1, 0] }, { duration: MS / 2, easing: "ease-out" });
+    spiele(c, { opacity: [1, 0] }, { duration: MS / 2, easing: "ease-out" });
   }
 
   function auto(haupt) {
-    if (!w.MutationObserver || !d.documentElement.animate || !haupt) { return; }
+    if (!w.MutationObserver || !(NEU || ALT) || !haupt) { return; }
     var stand = null, ansteht = 0, bis = 0, breite = 0, uhr = 0;
     function messe() { breite = haupt.clientWidth; stand = vermiss(haupt, haupt.getBoundingClientRect(), 0); }
     /* Laufende Bewegungen beenden, damit die echte Lage gemessen wird; was sie gerade zeigen, in weg merken */
     function anhalten(k, weg) {
       var i, x;
-      if (k.el._hoehe) { weg.push([k, k.el.isConnected ? k.el.getBoundingClientRect().height : k.h]); }
+      if (k.el._hoehe) { weg.push([k, drin(k.el) ? k.el.getBoundingClientRect().height : k.h]); }
       for (i = 0; i < k.kinder.length; i++) {
         x = k.kinder[i];
         x.jetzt = versatz(x.el);
@@ -220,7 +285,7 @@
       for (i = 0; i < alt.kinder.length; i++) { if (!alt.kinder[i].neu) { anders = true; } }
       for (i = 0; i < neu.kinder.length; i++) {
         n = neu.kinder[i]; a = n.alt;
-        if (!a || (!(a.innen && n.innen) && Math.abs(a.h - n.h) > 1)) { anders = true; }
+        if (!a || (!(NEU && a.innen && n.innen) && Math.abs(a.h - n.h) > 1)) { anders = true; }
         if (a && a.jetzt && (a.jetzt[0] || a.jetzt[1] || a.jetzt[2] < 1)) { laeuft = true; }
         /* gleiche Kinder in anderer Reihenfolge */
         if (a && i && neu.kinder[i - 1].alt && (n.y - neu.kinder[i - 1].y) * (a.y - neu.kinder[i - 1].alt.y) < 0) { anders = true; }
@@ -229,7 +294,7 @@
       if (anders || laeuft) {
         for (i = 0; i < neu.kinder.length; i++) {
           n = neu.kinder[i]; a = n.alt;
-          da = r.top + n.y < vh * 1.5 && r.top + n.y + n.h > -vh / 2;
+          da = r.top + n.y < vh * (1 + RAND) && r.top + n.y + n.h > -vh * RAND;
           if (!da) { continue; }
           if (!a) { bewege(n.el, { scale: [0.97, 1], opacity: [0, 1] }, PLATZ); continue; }
           dx = a.x - n.x + (a.jetzt ? a.jetzt[0] : 0); dy = a.y - n.y + (a.jetzt ? a.jetzt[1] : 0);
@@ -243,7 +308,7 @@
           if (!a.neu && r.top + a.y < vh && r.top + a.y + a.h > 0) { abbild(s, a, r.left + a.x, r.top + a.y); }
         }
       }
-      if ((anders || alt.hoehe != null) && frei && neu.el !== haupt && r.top < vh && Math.abs((alt.hoehe || alt.h) - neu.h) > 1) { wachse(neu.el, alt.hoehe || alt.h, neu.h); frei = false; }
+      if (NEU && (anders || alt.hoehe != null) && frei && neu.el !== haupt && r.top < vh && Math.abs((alt.hoehe || alt.h) - neu.h) > 1) { wachse(neu.el, alt.hoehe || alt.h, neu.h); frei = false; }
       /* In einem Kasten, dessen Inhalt gerade umgebaut wird, wachsen die inneren Kästen nicht zusätzlich */
       for (i = 0; i < neu.kinder.length; i++) {
         n = neu.kinder[i]; a = n.alt;
@@ -253,42 +318,46 @@
     function los() {
       ansteht = 0;
       var alt = stand, weg = [], s, i;
-      if (!alt) { messe(); return; }
+      if (!alt) { messe(); stand.w0 = breite; spaeter(); return; }
       anhalten(alt, weg); loesen(alt);
       for (i = 0; i < weg.length; i++) { weg[i][0].hoehe = weg[i][1]; }
       messe();
-      if (!geht() || haupt.clientWidth !== alt.w0) { stand.w0 = haupt.clientWidth; return; }
+      if (!geht() || haupt.clientWidth !== alt.w0) { stand.w0 = haupt.clientWidth; anwerfen(); return; }
       stand.w0 = breite;
       s = neueSchicht(""); s.style.zIndex = "1"; s.className = "gleiten-alt";
       vergleiche(alt, stand, w.innerHeight, s, true);
       if (s.firstChild) { d.body.appendChild(s); schichten.push(s); raeumeAuf(s); }
+      anwerfen();
       bis = Date.now() + MS + 50;
       spaeter();
     }
     /* Aussehen für spätere Kopien merken (nach dem Entfernen lässt es sich nicht mehr abfragen); erst, wenn gerade nichts gleitet */
-    function spaeter() { clearTimeout(uhr); uhr = setTimeout(function () { if (!ansteht) { merkeStil(stand); } }, MS + 80); }
+    function spaeter() { clearTimeout(uhr); uhr = setTimeout(function () { if (!ansteht && stand) { merkeStil(stand); } }, MS + 80); }
     function merkeStil(k) {
       var i, x, st, j;
       for (i = 0; i < k.kinder.length && i < 60; i++) {
-        x = k.kinder[i]; st = w.getComputedStyle(x.el); x.stil = { padding: st.padding };
+        x = k.kinder[i]; st = w.getComputedStyle(x.el); x.stil = {};
         for (j = 0; j < ERBT.length; j++) { x.stil[ERBT[j]] = st[ERBT[j]]; }
         if (x.innen) { merkeStil(x.innen); }
       }
     }
     function nurText(l) { for (var i = 0; i < l.length; i++) { if (l[i].nodeType === 1) { return false; } } return true; }
-    messe(); stand.w0 = breite; spaeter();
-    new MutationObserver(function (l) {
+    if (ein()) { messe(); stand.w0 = breite; spaeter(); }
+    var mo = new MutationObserver(function (l) {
       var i, m, zaehlt = false;
+      if (!ein()) { stand = null; return; }   // ausgeschaltet: nichts messen
       for (i = 0; i < l.length && !zaehlt; i++) {
         m = l[i];
         zaehlt = m.type === "attributes" ? m.target !== haupt && !m.target.ownerSVGElement &&
           (m.attributeName !== "style" || /display/.test(m.oldValue || "") !== /display/.test(m.target.getAttribute("style") || "") || /display/.test(m.oldValue || "")) : !(nurText(m.addedNodes) && nurText(m.removedNodes)) && !m.target.ownerSVGElement;
       }
       if (zaehlt && !ansteht) { ansteht = w.requestAnimationFrame(los); }
-    }).observe(haupt, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["hidden", "class", "style"] });
+    });
+    beobachter.push(mo);
+    mo.observe(haupt, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["hidden", "class", "style"] });
     /* Ohne Umbau verschoben (Text länger, Fenster gedreht, Bild geladen): nur neu merken */
     if (w.ResizeObserver) {
-      new ResizeObserver(function () { if (!ansteht && Date.now() > bis) { messe(); stand.w0 = breite; spaeter(); } }).observe(haupt);
+      new ResizeObserver(function () { if (!ansteht && stand && Date.now() > bis) { messe(); stand.w0 = breite; spaeter(); } }).observe(haupt);
     }
   }
 
@@ -296,11 +365,28 @@
     los: los,
     auto: auto,
     geht: geht,
-    /* ganze Seite weich überblenden (Wechsel zwischen Liste und Kacheln) */
-    blende: function (tun) { if (geht() && d.startViewTransition) { d.startViewTransition(tun); } else { tun(); } },
+    /* el weich überblenden (Wechsel zwischen Liste und Kacheln) */
+    blende: function (tun, el) {
+      if (NEU && geht() && d.startViewTransition) { d.startViewTransition(tun); return; }
+      tun();
+      if (el && geht()) { bewege(el, { opacity: [0, 1] }); anwerfen(); }
+    },
     /* kurzes Aufploppen, z. B. für den Stern */
-    plopp: function (el) { if (el && geht()) { el.animate({ scale: [1, 1.4, 1] }, { duration: MS, easing: "ease-out" }); } },
+    plopp: function (el) {
+      if (!el || !geht()) { return; }
+      if (NEU) { el.animate({ scale: [1, 1.4, 1] }, { duration: MS, easing: "ease-out" }); } else { bewege(el, { scale: [1.4, 1] }); anwerfen(); }
+    },
     /* waagrecht in einer Leiste rollen */
-    rolle: function (el, x, sofort) { if (!sofort && geht() && el.scrollTo) { el.scrollTo({ left: x, behavior: "smooth" }); } else { el.scrollLeft = x; } }
+    rolle: function (el, x, sofort) {
+      var von = el.scrollLeft, t0 = 0;
+      w.cancelAnimationFrame && w.cancelAnimationFrame(el._rollt);
+      if (sofort || !geht()) { el.scrollLeft = x; return; }
+      if (NEU && el.scrollTo) { el.scrollTo({ left: x, behavior: "smooth" }); return; }
+      el._rollt = w.requestAnimationFrame(function bild(t) {
+        t0 = t0 || t; t = Math.min(1, (t - t0) / MS);
+        el.scrollLeft = von + (x - von) * (1 - Math.pow(1 - t, 3));
+        if (t < 1) { el._rollt = w.requestAnimationFrame(bild); }
+      });
+    }
   };
 })(window, document);
