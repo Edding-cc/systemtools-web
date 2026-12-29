@@ -144,7 +144,6 @@
     if (!st) { return; }
     var W = G.W, H = G.H, C = E.c(), k, b, col, sx = 1, base;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = C.sf2; E.rr(ctx, 0, 0, W, H, W * 0.03); ctx.fill();
     if (st.flip > 0) { sx = Math.abs(Math.cos((1 - st.flip) * Math.PI)); }
     ctx.save(); ctx.translate(W / 2, 0); ctx.scale(Math.max(0.03, sx), 1); ctx.translate(-W / 2, 0);
     for (k = 0; k < gaps.length; k++) {                                   // Lücken zwischen den Blasen

@@ -190,9 +190,8 @@
   function lay() { var W = G.W, sp = W * 0.88 / N; return { sp: sp, R: sp * 0.4, x0: (W - sp * N) / 2 + sp / 2, y0: (G.H - sp * N) / 2 + sp / 2 }; }
   function draw() {
     if (!b) { return; }
-    var W = G.W, H = G.H, C = E.c(), L = lay(), r, c, k, x, y, col, rad, pop, sx;
+    var W = G.W, H = G.H, L = lay(), r, c, k, x, y, col, rad, pop, sx;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = C.sf2; E.rr(ctx, 0, 0, W, H, W * 0.03); ctx.fill();
     ctx.fillStyle = shade("#9b5de5", -0.45); E.rr(ctx, W * 0.025, H * 0.035, W * 0.95, H * 0.95, W * 0.09); ctx.fill();
     ctx.fillStyle = shade("#9b5de5", -0.25); E.rr(ctx, W * 0.025, H * 0.02, W * 0.95, H * 0.95, W * 0.09); ctx.fill();
     for (r = 0; r < N; r++) {
