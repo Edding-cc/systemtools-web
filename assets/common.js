@@ -838,3 +838,21 @@ function initFavBtn() {
 }
 if (document.body) initFavBtn(); else addEventListener("DOMContentLoaded", initFavBtn);
 if (document.body) initSndBtn(); else addEventListener("DOMContentLoaded", initSndBtn);
+
+/* ---------- Gleiten statt springen (assets/gleiten.js) ----------
+   Auf Seiten mit Listen und Formularen bewegt sich alles von selbst, wenn etwas dazukommt oder wegfällt. Spiele bewegen ihre Felder selbst.
+   Neue Werkzeug-App: Ordnername hier ergänzen (gleiche Liste in beiden Repos). Die Klasse „gleitet“ hält den Platz der Bildlaufleiste frei. */
+(function (w, d) {
+  var SEITEN = " akku bewegung fps geraete geraeteinfo netzwerk palette rechner sensoren speedtest transkription verknuepfungen datenvolumen " +
+      "ausgaben datum einheiten einmal listen notizen passwort prozent qr stoppuhr terminfinder text textvergleich timer todo trinkgeld uebersetzer wuerfel zaehler " +
+      "befehle buchstabieren lernkarten phishing ports subnetz zahlensysteme gluecksrad social spieleabend turnier einstellungen ",
+    m = /([^\/]+)\/[^\/]*$/.exec(w.location.pathname), src = d.currentScript && d.currentScript.src, s;
+  if (!m || SEITEN.indexOf(" " + m[1] + " ") < 0 || !src || !d.documentElement.animate) { return; }
+  d.documentElement.className += " gleitet";
+  s = d.createElement("script"); s.src = src.replace(/common\.js/, "gleiten.js"); s.async = true;
+  s.onload = function () {
+    function los() { setTimeout(function () { Gleiten.auto(d.querySelector("main")); }, 0); }
+    if (d.readyState === "loading") { d.addEventListener("DOMContentLoaded", los, false); } else { los(); }
+  };
+  d.head.appendChild(s);
+})(window, document);

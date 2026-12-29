@@ -31,6 +31,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
+/* Platz der Bildlaufleiste freihalten, damit die Seite nicht rückt, sobald ihr Inhalt länger oder kürzer als der Bildschirm wird */
+html.gleitet{scrollbar-gutter:stable}html.gleitet.fs{scrollbar-gutter:auto}
 body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--link,var(--accent))}
@@ -263,7 +265,7 @@ html.d-metro .toast{background:var(--accent);color:var(--on-accent)}
 
 /* Metro am Computer: Startseite über die ganze Breite, Kacheln füllen die Zeile */
 @media (min-width:900px){
-  html.d-metro body:has(.tools) .wrap{max-width:none;padding-left:4vw;padding-right:4vw}
+  html.d-metro body:has(.tools,#groups) .wrap{max-width:none;padding-left:4vw;padding-right:4vw}
   html.d-metro .tools{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
   html.d-metro .tool .ic svg{width:40px;height:40px}
   html.d-metro .tool b{font-size:16px}
