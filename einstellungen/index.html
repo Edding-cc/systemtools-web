@@ -49,6 +49,12 @@
       </div>
     </div>
     <div class="card">
+      <h3>Sanfte Bewegungen</h3>
+      <p class="muted" style="font-size:14px;margin:0 0 10px">Favoriten, Filter und Listen gleiten an ihren Platz, statt zu springen. Gilt für alle Werkzeuge und Listen in beiden App-Sammlungen und für die Ranglisten, nicht für Spiele.</p>
+      <div class="seg" id="mvOn"><button data-v="1">An</button><button data-v="0">Aus</button></div>
+      <p class="muted" id="mvNote" style="font-size:14px;margin:10px 0 0" hidden>Auf diesem Gerät ist „Bewegung reduzieren“ eingestellt, darum bewegt sich auch bei „An“ nichts.</p>
+    </div>
+    <div class="card">
       <h3>Rangliste</h3>
       <div id="lbSet"></div>
     </div>
@@ -92,6 +98,11 @@
   };
   sndSeg("#sndOn", SND.on() ? 1 : 0, v => { SND.set({ on: v === "1" }); SND.play("klick"); });
   sndSeg("#sndVol", SND.cfg().vol, v => { SND.set({ vol: +v }); SND.play("zug"); });
+  // Sanfte Bewegungen (assets/gleiten.js): ein Wert für beide App-Sammlungen und die Ranglisten; fehlt = an
+  let mv = null;
+  try { mv = localStorage.getItem("ui.gleiten"); } catch {}
+  sndSeg("#mvOn", mv === "0" ? 0 : 1, v => { try { if (v === "0") localStorage.setItem("ui.gleiten", "0"); else localStorage.removeItem("ui.gleiten"); } catch {} });
+  $("#mvNote").hidden = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   LBC.settings($("#lbSet"));
   ZS.settings($("#zsSet"));
   BL.settings($("#blSet"));

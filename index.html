@@ -151,7 +151,7 @@ const applyView = () => {
   $("#viewBtn").innerHTML = v === "grid" ? ICON_LIST : ICON_GRID;
   $("#viewBtn").setAttribute("aria-label", v === "grid" ? "Als Liste anzeigen" : "Als Kacheln anzeigen");
 };
-$("#viewBtn").onclick = () => { view = (view || (metro() ? "grid" : "list")) === "grid" ? "list" : "grid"; store.set("home.view", view); Gleiten.blende(applyView); };
+$("#viewBtn").onclick = () => { view = (view || (metro() ? "grid" : "list")) === "grid" ? "list" : "grid"; store.set("home.view", view); Gleiten.blende(applyView, box); };
 applyView();
 
 const box = $("#groups");

@@ -846,8 +846,9 @@ if (document.body) initSndBtn(); else addEventListener("DOMContentLoaded", initS
   var SEITEN = " akku bewegung fps geraete geraeteinfo netzwerk palette rechner sensoren speedtest transkription verknuepfungen datenvolumen " +
       "ausgaben datum einheiten einmal listen notizen passwort prozent qr stoppuhr terminfinder text textvergleich timer todo trinkgeld uebersetzer wuerfel zaehler " +
       "befehle buchstabieren lernkarten phishing ports subnetz zahlensysteme gluecksrad social spieleabend turnier einstellungen ",
-    m = /([^\/]+)\/[^\/]*$/.exec(w.location.pathname), src = d.currentScript && d.currentScript.src, s;
-  if (!m || SEITEN.indexOf(" " + m[1] + " ") < 0 || !src || !d.documentElement.animate) { return; }
+    m = /([^\/]+)\/[^\/]*$/.exec(w.location.pathname), src = d.currentScript && d.currentScript.src, s, i;
+  for (i = 0; !src && i < d.scripts.length; i++) { if (/\/common\.js/.test(d.scripts[i].src)) { src = d.scripts[i].src; } }   // IE11 kennt currentScript nicht
+  if (!m || SEITEN.indexOf(" " + m[1] + " ") < 0 || !src) { return; }
   d.documentElement.className += " gleitet";
   s = d.createElement("script"); s.src = src.replace(/common\.js/, "gleiten.js"); s.async = true;
   s.onload = function () {
