@@ -227,6 +227,7 @@ const PRECACHE = [
   "assets/mehrspieler.js",
   "assets/wuerfelspiel.js",
   "assets/bewegung.js",
+  "assets/gleiten.js",
   "assets/duell.js",
   "assets/onlineduell.js",
   "assets/einzel.js",

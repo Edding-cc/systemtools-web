@@ -16,6 +16,10 @@
 <script src="assets/design.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <style>
+/* Platz der Bildlaufleiste immer freihalten: sonst rückt die ganze Seite, sobald die Liste kurz genug für den Bildschirm wird */
+html{scrollbar-gutter:stable}
+#groups{overflow-anchor:none}
+.areas a{transition:scale .12s ease-out,background-color .2s,color .2s,box-shadow .2s,border-color .2s,opacity .2s}
 .qrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}.qrow .search{margin:0;flex:1;min-width:0}
 .qrow .iconbtn{flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -41,6 +45,7 @@ html.d-metro #groups.v-list .tool span{display:block;color:inherit;opacity:.85;f
 
 <script>var ROOT="";</script>
 <script src="assets/common.js"></script>
+<script src="assets/gleiten.js"></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -102,10 +107,15 @@ if (new URLSearchParams(location.search).get("zufall") === "1") {
   store.set("zufall", t.id); location.replace(toolHref(t, "")); return;
 }
 const setArea = (a, push) => {
+  if (!push) return showArea(a, push);
+  // Neue Kacheln kommen von der Seite, auf der ihr Reiter liegt
+  gleite(() => showArea(a, push), { von: a === area ? 0 : a === "spiele" ? 14 : -14 });
+};
+const showArea = (a, push) => {
   area = a; store.set("area", a);
   $$("#areas a").forEach(x => { const on = x.dataset.a === a; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
   // Metro-Pivot auf schmalen Bildschirmen: gewählten Bereich an den Anfang rollen
-  const cur = $(`#areas a[data-a="${a}"]`); $("#areas").scrollLeft = cur ? cur.offsetLeft - $("#areas").offsetLeft : 0;
+  const cur = $(`#areas a[data-a="${a}"]`); Gleiten.rolle($("#areas"), cur ? cur.offsetLeft - $("#areas").offsetLeft : 0, !push);
   $("#areaSub").textContent = AREAS[a].sub;
   if (push) history.replaceState(null, "", "?bereich=" + a);
   draw($("#q").value);
@@ -126,8 +136,9 @@ const FILTERS = [
 ].filter(f => !f.server || (window.UI && UI.onServer));
 let flt = store.get("home.filter", "alle");
 if (!FILTERS.some(f => f.id === flt)) flt = "alle";
-const drawFilters = () => { $("#flt").innerHTML = FILTERS.map(f => `<button type="button" data-f="${f.id}" aria-pressed="${f.id === flt}">${f.label}</button>`).join(""); };
-$("#flt").onclick = e => { const b = e.target.closest("button[data-f]"); if (!b) return; flt = b.dataset.f; store.set("home.filter", flt); drawFilters(); draw($("#q").value); };
+$("#flt").innerHTML = FILTERS.map(f => `<button type="button" data-f="${f.id}">${f.label}</button>`).join("");
+const drawFilters = () => $$("#flt button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === flt));
+$("#flt").onclick = e => { const b = e.target.closest("button[data-f]"); if (!b) return; flt = b.dataset.f; store.set("home.filter", flt); drawFilters(); gleite(() => draw($("#q").value)); };
 drawFilters();
 /* Ansicht: Liste oder Kacheln. Metro zeigt von sich aus Kacheln, die anderen Designs eine Liste. */
 const ICON_GRID = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>';
@@ -140,10 +151,14 @@ const applyView = () => {
   $("#viewBtn").innerHTML = v === "grid" ? ICON_LIST : ICON_GRID;
   $("#viewBtn").setAttribute("aria-label", v === "grid" ? "Als Liste anzeigen" : "Als Kacheln anzeigen");
 };
-$("#viewBtn").onclick = () => { view = (view || (metro() ? "grid" : "list")) === "grid" ? "list" : "grid"; store.set("home.view", view); applyView(); };
+$("#viewBtn").onclick = () => { view = (view || (metro() ? "grid" : "list")) === "grid" ? "list" : "grid"; store.set("home.view", view); Gleiten.blende(applyView); };
 applyView();
 
 const box = $("#groups");
+/* Alles, was sich beim Umschalten verschiebt, gleitet an seinen neuen Platz (assets/gleiten.js) */
+const teile = () => [["sub-" + area, "#areaSub"], ["inst", "#installCard"], ["such", ".qrow"], ["flt", "#flt"], ["leer", "#noHit"]].map(([k, sel]) => ({ k, el: $(sel) }))
+  .concat([...box.querySelectorAll("section h2,section .tool")].map(el => ({ k: el.closest("section").dataset.g + "/" + (el.dataset.id || ""), el })));
+const gleite = (tun, o) => Gleiten.los({ box, klasse: "group tools", liste: teile, tun, ...o });
 /* Innerhalb jeder Gruppe alphabetisch (Umlaute wie der Grundbuchstabe) */
 const byTitle = (a, b) => a.title.localeCompare(b.title, "de");
 /* Lange Wörter in Titeln: genau eine sinnvolle Trennstelle je Wort (|), bei zusammengesetzten Wörtern zwischen den Teilen.
@@ -157,22 +172,38 @@ const draw = q => {
   q = q.trim().toLowerCase();
   const f = FILTERS.find(x => x.id === flt) || FILTERS[0];
   const hits = TOOLS.filter(t => (q ? (t.title + " " + t.desc).toLowerCase().includes(q) : areaOf(t.group) === area) && f.ok(t));
-  const item = t => { const on = isFav(t.id); return `<a class="tool" href="${toolHref(t, "")}"><div class="ic">${ICONS[t.icon] || ICONS.info}</div><div><b>${trenn(esc(t.title))}</b><span>${t.desc}</span></div><i class="fav${on ? " on" : ""}" role="button" tabindex="0" data-fav="${t.id}" aria-pressed="${on}" aria-label="${on ? "Aus Favoriten entfernen" : "Als Favorit markieren"}">${STAR(on)}</i></a>`; };
+  const item = t => { const on = isFav(t.id); return `<a class="tool" data-id="${t.id}" href="${toolHref(t, "")}"><div class="ic">${ICONS[t.icon] || ICONS.info}</div><div><b>${trenn(esc(t.title))}</b><span>${t.desc}</span></div><i class="fav${on ? " on" : ""}" role="button" tabindex="0" data-fav="${t.id}" aria-pressed="${on}" aria-label="${on ? "Aus Favoriten entfernen" : "Als Favorit markieren"}">${STAR(on)}</i></a>`; };
   // Favoriten des gewählten Bereichs stehen oben (nicht bei einer Suche); gespeichert bleiben immer alle
   const favs = q ? [] : favList().map(id => TOOLS.find(t => t.id === id)).filter(t => t && areaOf(t.group) === area && f.ok(t)).sort(byTitle);
-  box.innerHTML = (favs.length ? `<section class="group"><h2>Favoriten</h2><div class="tools">${favs.map(item).join("")}</div></section>` : "") + GROUPS.map(g => {
+  box.innerHTML = (favs.length ? `<section class="group" data-g="Favoriten"><h2>Favoriten</h2><div class="tools">${favs.map(item).join("")}</div></section>` : "") + GROUPS.map(g => {
     const items = hits.filter(t => t.group === g).sort(byTitle);
     if (!items.length) return "";
-    return `<section class="group"><h2>${esc(g)}</h2><div class="tools">${items.map(item).join("")}</div></section>`;
+    return `<section class="group" data-g="${esc(g)}"><h2>${esc(g)}</h2><div class="tools">${items.map(item).join("")}</div></section>`;
   }).join("");
   $("#noHit").hidden = hits.length > 0;
 };
 const instDraw = () => { $("#installCard").hidden = !install.prompt || install.standalone; };
 $("#installBtn").onclick = () => installApp();
-install.subs.add(instDraw); instDraw();
-$("#q").oninput = e => draw(e.target.value);
+install.subs.add(() => gleite(instDraw)); instDraw();
+$("#q").oninput = e => gleite(() => draw(e.target.value));
 /* Stern antippen: Favorit an/aus, ohne die App zu öffnen */
-const favTap = e => { const s = e.target.closest("[data-fav]"); if (!s) return false; e.preventDefault(); e.stopPropagation(); const on = toggleFav(s.dataset.fav); toast(on ? "Zu den Favoriten hinzugefügt" : "Aus den Favoriten entfernt"); draw($("#q").value); return true; };
+const favTap = e => {
+  const st = e.target.closest("[data-fav]"); if (!st) return false;
+  e.preventDefault(); e.stopPropagation();
+  const id = st.dataset.fav, g = st.closest("section").dataset.g, k = g + "/" + id;
+  toast(toggleFav(id) ? "Zu den Favoriten hinzugefügt" : "Aus den Favoriten entfernt");
+  gleite(() => draw($("#q").value), {
+    // Sind die Favoriten nach oben aus dem Bild gerollt, bleibt die angetippte Kachel stehen, statt weggeschoben zu werden
+    halt: () => {
+      const f = box.querySelector('section[data-g="Favoriten"]');
+      const rand = f ? f.getBoundingClientRect().bottom : box.getBoundingClientRect().top;
+      return g !== "Favoriten" && rand < $("#top").offsetHeight ? k : null;
+    }
+  });
+  const neu = teile().find(x => x.k === k);
+  if (neu) Gleiten.plopp(neu.el.querySelector(".fav"));
+  return true;
+};
 box.addEventListener("click", favTap);
 box.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-fav]")) favTap(e); });
 setArea(area, false);
