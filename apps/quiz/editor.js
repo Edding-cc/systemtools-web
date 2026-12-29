@@ -1,5 +1,5 @@
 /* edding – Live-Quiz, Fragen bearbeiten. Reines ES5. Identische Kopie in systemtools-web und WP-web.apps (apps/quiz/); auch die Verwaltung lädt sie.
-   QZED.open(Kasten, Quiz, {save: function (quiz, fertig(fehler)), back: function (), img: function (alt, fertig(kennung)) oder nichts, hin: Hinweis über „Speichern“ oder nichts})
+   QZED.open(Kasten, Quiz, {save: function (quiz, fertig(fehler)), back: function (), img: function (alt, fertig(kennung)) oder nichts, hin: Hinweis über „Speichern“ oder nichts, oben: fertiges HTML für einen Kasten über dem Titel oder nichts})
    Quiz und Fragen wie in api/_quiz.php (qz_clean). Der Server prüft beim Speichern; seine Meldung nennt die Frage, die dann aufklappt. */
 (function (w, d) {
   "use strict";
@@ -59,7 +59,7 @@
         '<button type="button" class="btn tonal" data-a="kopie">Kopieren</button><button type="button" class="btn text" data-a="weg">Löschen</button></div></div></div>';
     }
     function mal(fokus) {
-      var h = '<h2>Quiz bearbeiten</h2><div class="card"><label for="eT">Titel</label><input type="text" id="eT" maxlength="80" autocomplete="off" value="' + esc(z.title) + '"><label for="eM">Art des Quiz</label><select id="eM">' +
+      var h = '<h2>Quiz bearbeiten</h2>' + (o.oben ? '<div class="card">' + o.oben + "</div>" : "") + '<div class="card"><label for="eT">Titel</label><input type="text" id="eT" maxlength="80" autocomplete="off" value="' + esc(z.title) + '"><label for="eM">Art des Quiz</label><select id="eM">' +
         opt("wettbewerb", z.mode, "Wettbewerb: mit Namen, Punkten und Rangliste") + opt("schulung", z.mode, "Schulung: ohne Namen, nur Verteilung der Antworten") + '</select><label class="ck"><input type="checkbox" id="eSolo"' + (z.solo ? " checked" : "") + '> Kann auch allein gespielt werden, jederzeit mit einem festen Code. Umfragen, Wortwolken und Zeitlimits fallen dabei weg.</label></div>', i, e;
       for (i = 0; i < z.q.length; i++) { h += frageHtml(z.q[i], i); }
       h += '<button type="button" class="btn tonal big" id="eNeu"' + (z.q.length < MAX ? "" : " disabled") + '>Frage hinzufügen</button>' + (o.hin ? '<p class="muted">' + esc(o.hin) + "</p>" : "") + '<p class="err" id="eErr" role="alert"></p><div class="row"><button type="button" class="btn" id="eSave">Speichern</button><button type="button" class="btn text" id="eBack">Zurück</button></div>';
