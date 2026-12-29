@@ -354,6 +354,17 @@
   /* Farbwahl für die Startseite: Akzentfarbe, Hell/Dunkel, OLED-Schwarz */
   function palette(el) {
     if (!el) { return; }
+    var picking = false;   // Farbe kommt gerade aus dem Feld „Eigene Farbe“
+    /* Haken und eigene Farbe nachführen, ohne die Knöpfe neu zu bauen */
+    function mark(lab) {
+      var b = el.getElementsByTagName("button"), own = true, i, c;
+      for (i = 0; i < b.length; i++) {
+        c = b[i].getAttribute("data-c");
+        if (c) { b[i].setAttribute("aria-pressed", c === P.accent ? "true" : "false"); if (c === P.accent) { own = false; } }
+      }
+      lab.setAttribute("aria-pressed", own ? "true" : "false");
+      lab.style.background = own ? P.accent : "";
+    }
     function draw() {
       var h = '<div class="ui-row"><span class="ui-lbl">Akzentfarbe</span><div class="ui-swatches" role="group" aria-label="Akzentfarbe">', i;
       for (i = 0; i < PRESETS.length; i++) {
@@ -395,13 +406,16 @@
       }
       var inp = el.querySelector ? el.querySelector('input[type="color"]') : null;
       if (inp) {
-        inp.onchange = function () { setPalette({ accent: this.value }); draw(); };
-        inp.oninput = function () { setPalette({ accent: this.value }); this.parentNode.style.background = this.value; };
+        /* Nie neu zeichnen, solange die Farbauswahl des Browsers offen sein kann: Verschwindet das Feld aus der Seite, schließt sie sich. */
+        inp.oninput = inp.onchange = function () {
+          picking = true; setPalette({ accent: this.value }); picking = false;
+          mark(this.parentNode);
+        };
       }
     }
     draw();
     // Folgt "System" der Hell/Dunkel-Umstellung des Geräts, OLED ein- oder ausblenden
-    listeners.push(function () { draw(); });
+    listeners.push(function () { if (!picking) { draw(); } });
   }
 
   /* ---------- Eindrücken beim Antippen ----------
