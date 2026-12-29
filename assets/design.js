@@ -354,6 +354,17 @@
   /* Farbwahl für die Startseite: Akzentfarbe, Hell/Dunkel, OLED-Schwarz */
   function palette(el) {
     if (!el) { return; }
+    var picking = false;   // Farbe kommt gerade aus dem Feld „Eigene Farbe“
+    /* Haken und eigene Farbe nachführen, ohne die Knöpfe neu zu bauen */
+    function mark(lab) {
+      var b = el.getElementsByTagName("button"), own = true, i, c;
+      for (i = 0; i < b.length; i++) {
+        c = b[i].getAttribute("data-c");
+        if (c) { b[i].setAttribute("aria-pressed", c === P.accent ? "true" : "false"); if (c === P.accent) { own = false; } }
+      }
+      lab.setAttribute("aria-pressed", own ? "true" : "false");
+      lab.style.background = own ? P.accent : "";
+    }
     function draw() {
       var h = '<div class="ui-row"><span class="ui-lbl">Akzentfarbe</span><div class="ui-swatches" role="group" aria-label="Akzentfarbe">', i;
       for (i = 0; i < PRESETS.length; i++) {
@@ -395,13 +406,16 @@
       }
       var inp = el.querySelector ? el.querySelector('input[type="color"]') : null;
       if (inp) {
-        inp.onchange = function () { setPalette({ accent: this.value }); draw(); };
-        inp.oninput = function () { setPalette({ accent: this.value }); this.parentNode.style.background = this.value; };
+        /* Nie neu zeichnen, solange die Farbauswahl des Browsers offen sein kann: Verschwindet das Feld aus der Seite, schließt sie sich. */
+        inp.oninput = inp.onchange = function () {
+          picking = true; setPalette({ accent: this.value }); picking = false;
+          mark(this.parentNode);
+        };
       }
     }
     draw();
     // Folgt "System" der Hell/Dunkel-Umstellung des Geräts, OLED ein- oder ausblenden
-    listeners.push(function () { draw(); });
+    listeners.push(function () { if (!picking) { draw(); } });
   }
 
   /* ---------- Eindrücken beim Antippen ----------
@@ -436,6 +450,56 @@
     var ups = w.PointerEvent ? ["pointerup", "pointercancel"] : ["mouseup", "touchend", "touchcancel"];
     for (var u = 0; u < ups.length; u++) { d.addEventListener(ups[u], function () { setTimeout(untilt, 90); }, false); }
     w.addEventListener("scroll", untilt, false);
+  }
+
+  /* ---------- Metro: zu lange Seitentitel laufen durch wie die Anzeige im Bus ----------
+     Nur wenn der Titel nicht in seine Zeile passt: kurz stehen, einmal durchlaufen, wieder von vorn. Antippen hält an.
+     Bei „Bewegung reduzieren“ läuft nichts, dort bricht der Titel um (site.css). */
+  var still = function () { return mq("(prefers-reduced-motion: reduce)"); };
+  function laufschrift(h) {
+    var box = h.parentNode, st = null, alt = -1, ob = null;
+    function text() { var s = h.querySelector(".lauf-t"); return s ? s.textContent : h.textContent; }
+    function weg() {
+      var t = text();
+      if (h.querySelector(".lauf")) { h.textContent = t; }
+      box.className = box.className.replace(/(^|\s)(laeuft|haelt)(?=\s|$)/g, "");
+      return t;
+    }
+    function los() {
+      if (ob) { ob.disconnect(); }
+      var t = weg(), fs, r, breit, weit, pause, dauer, a, b, i;
+      if (t && !still() && w.getComputedStyle(h).whiteSpace === "nowrap" && !(h.children && h.children.length)) {
+        fs = parseFloat(w.getComputedStyle(h).fontSize);
+        r = d.createRange(); r.selectNodeContents(h); r = r.getBoundingClientRect();
+        if (r.right > box.getBoundingClientRect().right + fs * 0.04) {
+          a = d.createElement("span"); a.className = "lauf"; h.textContent = "";
+          for (i = 0; i < 2; i++) { b = d.createElement("span"); b.className = "lauf-t"; b.appendChild(d.createTextNode(t)); if (i) { b.setAttribute("aria-hidden", "true"); } a.appendChild(b); }
+          h.appendChild(a); box.className += " laeuft";
+          breit = a.children[1].getBoundingClientRect().left - a.children[0].getBoundingClientRect().left;
+          pause = 2; weit = breit / (fs * 1.5); dauer = pause + weit;
+          if (!st) { st = d.createElement("style"); (d.head || d.getElementsByTagName("head")[0]).appendChild(st); }
+          st.textContent = "@keyframes ui-lauf{0%," + (pause / dauer * 100).toFixed(2) + "%{transform:translateX(0)}100%{transform:translateX(-" + breit.toFixed(1) + "px)}}";
+          a.style.animation = "ui-lauf " + dauer.toFixed(2) + "s linear infinite";
+        }
+      }
+      alt = w.innerWidth;
+      if (ob) { ob.observe(h, { childList: true, characterData: true, subtree: true }); }
+    }
+    if (w.MutationObserver) { ob = new w.MutationObserver(los); }   // Titel, die erst ein Skript einsetzt
+    h.addEventListener("click", function () {
+      if (!/(^|\s)laeuft(\s|$)/.test(box.className)) { return; }
+      box.className = /(^|\s)haelt(\s|$)/.test(box.className) ? box.className.replace(/(^|\s)haelt(?=\s|$)/g, "") : box.className + " haelt";
+    }, false);
+    w.addEventListener("resize", function () { if (w.innerWidth !== alt) { los(); } }, false);   // nicht bei jedem Ein- und Ausfahren der Adressleiste
+    w.addEventListener("load", los, false);
+    try { w.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", los); } catch (e) {}
+    los();
+  }
+  if (design === "metro" && d.addEventListener) {
+    d.addEventListener("DOMContentLoaded", function () {
+      var h = d.querySelector(".title h1");
+      if (h) { laufschrift(h); }
+    }, false);
   }
 
   w.UI = {
