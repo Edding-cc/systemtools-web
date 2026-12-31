@@ -97,6 +97,7 @@ const ICONS = {
   luegenbecher: I('<path d="M7.500 3.500q4.500-1.500 9 0L19.500 15q-7.500 3-15 0z"/><path d="M6.200 8.500q5.800 2.200 11.600 0"/><path d="M8 20.500h.01M12 21h.01M16 20.500h.01"/>'),
   maumau: I('<rect x="3.5" y="7" width="9" height="13" rx="1.5" transform="rotate(-10 8 13.5)"/><path d="M12.5 5.200l6 1.100a1.5 1.5 0 0 1 1.2 1.700l-1.8 10a1.5 1.5 0 0 1-1.7 1.200l-1.7-.3"/><path d="M8.2 11l1.8 2.5-1.8 2.5-1.8-2.500z"/>'),
   montagsmaler: I('<path d="M20 4a2.1 2.1 0 0 0-3 0L7.5 13.5l3 3L20 7a2.1 2.1 0 0 0 0-3z"/><path d="M7.5 13.5C5 13.5 5.5 17 3 18.5c2 1.5 7.5 1.5 7.5-2"/><path d="M14 20h7M18 16.5h3"/>'),
+  krakelkette: I('<path d="M3 3.5h9v6.5H7.5L5 12.5V10H3z"/><path d="M13.5 12.5h7.5V20h-7.5z"/><path d="M14.5 18.5l2-2.5 1.3 1.3 1.2-1.3 1.5 2M15.5 6.5H18v3M8.5 17.5H6V15"/>'),
   drumherum: I('<path d="M4 5h16v10h-8l-4 4v-4H4z"/><path d="M8 8.5l3 3M11 8.5l-3 3M14 10h3"/>'),
   funkspruch: I('<path d="M7 9h10v12H7zM9.5 9V3M10 12.5h4M10 16h.01M14 16h.01M10 18.5h.01M14 18.5h.01"/><path d="M14 5.5a3 3 0 0 1 3 0M13.5 2.5a6 6 0 0 1 5 0"/>'),
   wortbombe: I('<circle cx="10" cy="14" r="7"/><path d="M14.5 8.5l1.8-1.8M15 5.5l3 3M17 7q1-3 3.5-2.5M7 12.5q.6-2 2.5-2.6"/><path d="M21.5 2v.01"/>'),
@@ -207,6 +208,7 @@ const TOOLS = [
   { id: "bluescreen", group: "Spiele", dir: "apps", icon: "bluescreen", title: "Bluescreen", desc: "Finde den Trojaner, bevor er eure Rechner infiziert" },
   { id: "quiz", group: "Spiele", dir: "apps", icon: "quiz", title: "Live-Quiz", desc: "Eigene Fragen auf dem Beamer, alle antworten am Handy" },
   { id: "montagsmaler", group: "Spiele", dir: "apps", icon: "montagsmaler", title: "Montagsmaler", desc: "Einer zeichnet, alle raten um die Wette" },
+  { id: "krakelkette", group: "Spiele", dir: "apps", icon: "krakelkette", title: "Krakelkette", desc: "Stille Post mit Bildern: malen, beschreiben, lachen" },
   { id: "drumherum", group: "Spiele", dir: "apps", icon: "drumherum", title: "Drumherum", desc: "Begriffe erklären in zwei Teams, ohne die verbotenen Wörter zu sagen" },
   { id: "funkspruch", group: "Spiele", dir: "apps", icon: "funkspruch", title: "Funkspruch", desc: "Ein Wort, eine Zahl: Zwei Teams suchen ihre geheimen Wörter" },
   { id: "wortbombe", group: "Spiele", dir: "apps", icon: "wortbombe", title: "Wortbombe", desc: "Wort mit der Buchstabenfolge finden, bevor es knallt – online oder auf einem Gerät" },
@@ -697,7 +699,7 @@ const SND = (() => {
 window.SND = SND;   // für ES5-Skripte, die w.SND prüfen (duell.js)
 
 // Apps mit Tönen: Lautsprecher-Knopf in der Kopfzeile
-const SND_APPS = ["spieleabend", "turnier", "bluescreen", "quiz", "montagsmaler", "drumherum", "funkspruch", "wortbombe", "stadtland", "maumau", "luegenbecher", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
+const SND_APPS = ["spieleabend", "turnier", "bluescreen", "quiz", "montagsmaler", "krakelkette", "drumherum", "funkspruch", "wortbombe", "stadtland", "maumau", "luegenbecher", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
   "kaesekaestchen", "weristes", "carrom", "stb", "fuenfwuerfel", "schiffe", "zeichnen", "farbfolge",
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
   "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",
@@ -872,7 +874,7 @@ if (document.body) initSndBtn(); else addEventListener("DOMContentLoaded", initS
    Anleitung.halten(true) hält alles an, was über requestAnimationFrame läuft, bis halten(false) kommt. */
 (function (w, d) {
   var SPIELE = " minesweeper 2048 snake asteroiden bubbles tetris sudoku memory schiebepuzzle tictactoe vierreihe reversi spieleabend turnier imposter " +
-      "stadtland maumau luegenbecher bluescreen quiz montagsmaler drumherum funkspruch wortbombe werwolf ultimate mancala kaesekaestchen ludo backgammon ssp reflex mathe stb leiter " +
+      "stadtland maumau luegenbecher bluescreen quiz montagsmaler krakelkette drumherum funkspruch wortbombe werwolf ultimate mancala kaesekaestchen ludo backgammon ssp reflex mathe stb leiter " +
       "kartoffel tauziehen hockey schlangen zielschiessen schleuder slotcars autoduell taxirennen western sumo saebel kicker carrom weristes messer " +
       "wheelie holzfaeller blockpuzzle ringsort tagesaufgabe parkplatz matheheft popit zahlenpaare popitduell happybirds gravityrun spikes " +
       "brokentiles dame symbole animaltower schach schiffe codeknacken galgen mauerbrecher flattervogel farbfolge lichteraus reaktion solitaer " +
