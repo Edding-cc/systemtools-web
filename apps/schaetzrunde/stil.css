@@ -1,0 +1,52 @@
+/* edding – Schätzrunde. Farben kommen über UI.css aus schaetzrunde.js. Ohne CSS-Variablen, gap und Grid, damit es auch im IE11 passt.
+   Identische Kopie in systemtools-web und WP-web.apps. */
+.sz h2{font-size:19px;margin:16px 0 8px}.sz h3{font-size:16px;margin:14px 0 6px}.sz p{margin:0 0 8px}
+.sz .row{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-align:center;align-items:center;margin:0 -3px}
+.sz .row>*{margin:0 3px 6px}.sz .grow{-ms-flex:1 1 auto;flex:1 1 auto}.sz .btn{min-height:44px}
+.sz .big{display:block;width:100%;min-height:52px;margin:0 0 8px;font-size:17px;border-radius:14px}.sz .mini{min-height:36px;padding:4px 10px;font-size:14px}
+.sz .card{padding:14px;margin:0 0 10px}.sz .muted{opacity:.8;font-size:14px}.sz-mitte{text-align:center}
+.sz input[type=text],.sz input[type=number],.sz select{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 10px;font:inherit;font-size:16px}
+.sz .nums>label{-ms-flex:1 1 130px;flex:1 1 130px;font-size:14px}
+.sz label.ck{display:block;padding:6px 0 6px 26px;text-indent:-26px;cursor:pointer}.sz .ck input{width:18px;height:18px;margin:0 8px 0 0;padding:0;vertical-align:-3px}
+.sz .sz-themen .ck{display:inline-block;width:49%;box-sizing:border-box}@media(min-width:600px){.sz .sz-themen .ck{width:24%}}
+.sz .qr{display:block;width:160px;height:160px;background:#fff;padding:6px;border-radius:8px;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}
+.sz .code{font-size:32px;font-weight:800;letter-spacing:.14em}.sz .err{min-height:18px;font-size:14px}.sz .err:empty{display:none}
+.sz .pl{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:8px 10px;margin:0 0 6px;border-radius:12px;min-height:44px;box-sizing:border-box}
+.sz .pl .nm{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;word-wrap:break-word;overflow-wrap:anywhere}.sz .pl .nm small{display:block;font-size:13px;font-weight:400;opacity:.85}
+.sz .pl .bl-dots{-ms-flex:none;flex:none;margin:-4px -4px -4px 4px}
+.sz .dot{display:inline-block;-ms-flex:none;flex:none;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.sz .sz-tg{display:inline-block;-ms-flex:none;flex:none;font-size:13px;margin-left:6px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.sz .phase{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:10px 14px;border-radius:16px;margin:0 0 10px}
+.sz .phase.mitte{display:block;text-align:center;padding:16px 10px}.sz .phase .tx{-ms-flex:1 1 0px;flex:1 1 0;min-width:0}
+.sz .phase b{display:block;font-size:19px;word-wrap:break-word;overflow-wrap:anywhere}.sz .phase span{font-size:15px}
+.sz .left{-ms-flex:none;flex:none;font-size:28px;font-weight:700;margin-left:8px;font-variant-numeric:tabular-nums}.sz .mitte .left{margin:4px 0 0}
+.sz .fest{position:-webkit-sticky;position:sticky;top:64px;z-index:5}
+.sz .sz-regeln{padding-left:32px}.sz-regeln li{padding:4px 0}
+.sz .sz-gib{text-align:center;padding:22px 14px}.sz .sz-wer{font-size:32px;font-weight:800;line-height:1.2;word-wrap:break-word;overflow-wrap:anywhere}
+
+/* Schätzen */
+.sz p.sz-frage{font-size:25px;font-weight:700;line-height:1.3;margin:14px 0 16px;text-align:center;word-wrap:break-word;overflow-wrap:break-word}.sz p.sz-frage.klein{font-size:19px;margin:8px 0 14px}
+.sz .sz-ein{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:8px 12px 8px 8px;border-radius:16px}
+.sz .sz-ein input{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;width:50%;margin:0;padding:10px 12px;font-size:30px;font-weight:700;text-align:center;border-radius:12px}
+.sz .sz-ein span{-ms-flex:none;flex:none;max-width:40%;margin-left:12px;font-size:20px;font-weight:600}
+.sz .sz-vor{min-height:22px;margin:6px 0 10px;text-align:center;font-size:15px}
+.sz .sz-joker{display:block;width:100%;margin:0 0 8px}
+.sz-namen{text-align:center;margin:0 0 12px}.sz .sz-namen span{display:inline-block;margin:0 2px 5px;padding:3px 9px;border-radius:999px;font-size:14px;opacity:.65}.sz .sz-namen span.ja{opacity:1;font-weight:600}
+
+/* Lösung */
+.sz .sz-loes{text-align:center;font-size:34px;font-weight:800;line-height:1.2;margin:4px 0 6px;word-wrap:break-word;overflow-wrap:anywhere}
+.sz-strahl{position:relative;margin:0 0 8px}
+.sz-chip{position:absolute;visibility:hidden;max-width:110px;box-sizing:border-box;height:24px;line-height:22px;padding:0 8px;border-radius:999px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.sz-strahl i{position:absolute;display:block}.sz-stiel{width:2px;opacity:.45}.sz-punkt{width:10px;height:10px;border-radius:50%;z-index:2}
+.sz-achse{left:0;right:0;height:2px}.sz-ziel{top:0;width:4px;border-radius:2px;z-index:1}
+.sz-ziel b{position:absolute;top:100%;font-style:normal;white-space:nowrap;font-size:14px;line-height:20px;padding:2px 9px;border-radius:999px}
+.sz .sz-eng{position:absolute;left:0;right:0;bottom:0;margin:0;font-size:12px;text-align:center}
+.sz-neu .sz-chip,.sz-neu .sz-stiel,.sz-neu .sz-punkt{animation:sz-rein .5s both}
+.sz-neu .sz-ziel{animation:sz-fall .5s 1s both}.sz-neu .sz-spaet{animation:sz-rein .5s 1.2s both}
+@keyframes sz-rein{from{opacity:0}to{opacity:1}}
+.sz-neu .sz-stiel{animation-name:sz-stiel}@keyframes sz-stiel{from{opacity:0}to{opacity:.45}}
+@keyframes sz-fall{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
+.sz-alle{padding:8px 0;border-top:1px solid rgba(128,128,128,.22)}.sz-alle:first-child{border-top:0}.sz-alle span,.sz-alle b{display:block}
+.sz .chat{max-height:300px;overflow:auto;font-size:15px;margin:0 0 8px}.sz .chat div{padding:3px 0;word-wrap:break-word;overflow-wrap:anywhere}.sz .chat b{margin-right:6px}
+.sz .chat .bl-dots{height:24px;width:32px;line-height:20px;margin-right:4px}
+html.d-metro .sz .pl,html.d-metro .sz .phase,html.d-metro .sz .sz-tg,html.d-metro .sz .btn,html.d-metro .sz input,html.d-metro .sz select,html.d-metro .sz .sz-ein,html.d-metro .sz .sz-chip,html.d-metro .sz .sz-namen span,html.d-metro .sz-ziel b{border-radius:0}
