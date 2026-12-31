@@ -94,6 +94,7 @@ const ICONS = {
   stadtland: I('<path d="M3 20V10l4-3 4 3v10M11 20v-6h4v6M3 20h18"/><path d="M14 9l3-5 4 7"/><path d="M15.5 17.5q1.4-1.2 2.8 0t2.7 0"/>'),
   bluescreen: I('<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4M8 8.2l2 2M10 8.2l-2 2M14 8.2l2 2M16 8.2l-2 2M10 13.4q2-1.4 4 0"/>'),
   quiz: I('<path d="M4 4h16v11h-9l-4 4v-4H4z"/><path d="M9.8 8a2.2 2.2 0 1 1 3.1 2q-.9.4-.9 1.1M12 13h.01"/>'),
+  luegenbecher: I('<path d="M7.500 3.500q4.500-1.500 9 0L19.500 15q-7.500 3-15 0z"/><path d="M6.200 8.500q5.800 2.200 11.600 0"/><path d="M8 20.500h.01M12 21h.01M16 20.500h.01"/>'),
   maumau: I('<rect x="3.5" y="7" width="9" height="13" rx="1.5" transform="rotate(-10 8 13.5)"/><path d="M12.5 5.200l6 1.100a1.5 1.5 0 0 1 1.2 1.700l-1.8 10a1.5 1.5 0 0 1-1.7 1.200l-1.7-.3"/><path d="M8.2 11l1.8 2.5-1.8 2.5-1.8-2.500z"/>'),
   montagsmaler: I('<path d="M20 4a2.1 2.1 0 0 0-3 0L7.5 13.5l3 3L20 7a2.1 2.1 0 0 0 0-3z"/><path d="M7.5 13.5C5 13.5 5.5 17 3 18.5c2 1.5 7.5 1.5 7.5-2"/><path d="M14 20h7M18 16.5h3"/>'),
   drumherum: I('<path d="M4 5h16v10h-8l-4 4v-4H4z"/><path d="M8 8.5l3 3M11 8.5l-3 3M14 10h3"/>'),
@@ -199,6 +200,7 @@ const TOOLS = [
   { id: "turnier", group: "Spiele", dir: "apps", icon: "turnier", title: "Turnier", desc: "4 bis 8 Leute im K.-o.-System, mit Code – z. B. Schach oder 4 Gewinnt" },
   { id: "imposter", group: "Spiele", dir: "apps", icon: "imposter", title: "Imposter", desc: "Einer kennt das Wort nicht – online, am Tisch oder auf einem Gerät" },
   { id: "stadtland", group: "Spiele", dir: "apps", icon: "stadtland", title: "Stadt, Land, Fluss", desc: "Ein Buchstabe, viele Kategorien, auch Quatsch und eigene – online, am Tisch oder auf Papier" },
+  { id: "luegenbecher", group: "Spiele", dir: "apps", icon: "luegenbecher", title: "Lügenbecher", desc: "Verdeckt würfeln, ansagen, schwindeln – online oder allein gegen Bots" },
   { id: "maumau", group: "Spiele", dir: "apps", icon: "maumau", title: "Mau-Mau", desc: "Bube wünscht, Sieben zieht zwei – online oder allein gegen Bots" },
   { id: "bluescreen", group: "Spiele", dir: "apps", icon: "bluescreen", title: "Bluescreen", desc: "Finde den Trojaner, bevor er eure Rechner infiziert" },
   { id: "quiz", group: "Spiele", dir: "apps", icon: "quiz", title: "Live-Quiz", desc: "Eigene Fragen auf dem Beamer, alle antworten am Handy" },
@@ -691,7 +693,7 @@ const SND = (() => {
 window.SND = SND;   // für ES5-Skripte, die w.SND prüfen (duell.js)
 
 // Apps mit Tönen: Lautsprecher-Knopf in der Kopfzeile
-const SND_APPS = ["spieleabend", "turnier", "bluescreen", "quiz", "montagsmaler", "drumherum", "stadtland", "maumau", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
+const SND_APPS = ["spieleabend", "turnier", "bluescreen", "quiz", "montagsmaler", "drumherum", "stadtland", "maumau", "luegenbecher", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
   "kaesekaestchen", "weristes", "carrom", "stb", "fuenfwuerfel", "schiffe", "zeichnen", "farbfolge",
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
   "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",
@@ -866,7 +868,7 @@ if (document.body) initSndBtn(); else addEventListener("DOMContentLoaded", initS
    Anleitung.halten(true) hält alles an, was über requestAnimationFrame läuft, bis halten(false) kommt. */
 (function (w, d) {
   var SPIELE = " minesweeper 2048 snake asteroiden bubbles tetris sudoku memory schiebepuzzle tictactoe vierreihe reversi spieleabend turnier imposter " +
-      "stadtland maumau bluescreen quiz montagsmaler drumherum werwolf ultimate mancala kaesekaestchen ludo backgammon ssp reflex mathe stb leiter " +
+      "stadtland maumau luegenbecher bluescreen quiz montagsmaler drumherum werwolf ultimate mancala kaesekaestchen ludo backgammon ssp reflex mathe stb leiter " +
       "kartoffel tauziehen hockey schlangen zielschiessen schleuder slotcars autoduell taxirennen western sumo saebel kicker carrom weristes messer " +
       "wheelie holzfaeller blockpuzzle ringsort tagesaufgabe parkplatz matheheft popit zahlenpaare popitduell happybirds gravityrun spikes " +
       "brokentiles dame symbole animaltower schach schiffe codeknacken galgen mauerbrecher flattervogel farbfolge lichteraus reaktion solitaer " +
