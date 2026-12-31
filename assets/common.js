@@ -98,6 +98,7 @@ const ICONS = {
   montagsmaler: I('<path d="M20 4a2.1 2.1 0 0 0-3 0L7.5 13.5l3 3L20 7a2.1 2.1 0 0 0 0-3z"/><path d="M7.5 13.5C5 13.5 5.5 17 3 18.5c2 1.5 7.5 1.5 7.5-2"/><path d="M14 20h7M18 16.5h3"/>'),
   drumherum: I('<path d="M4 5h16v10h-8l-4 4v-4H4z"/><path d="M8 8.5l3 3M11 8.5l-3 3M14 10h3"/>'),
   funkspruch: I('<path d="M7 9h10v12H7zM9.5 9V3M10 12.5h4M10 16h.01M14 16h.01M10 18.5h.01M14 18.5h.01"/><path d="M14 5.5a3 3 0 0 1 3 0M13.5 2.5a6 6 0 0 1 5 0"/>'),
+  wortbombe: I('<circle cx="10" cy="14" r="7"/><path d="M14.5 8.5l1.8-1.8M15 5.5l3 3M17 7q1-3 3.5-2.5M7 12.5q.6-2 2.5-2.6"/><path d="M21.5 2v.01"/>'),
   werwolf: I('<path d="M4 20l3-9 2 3 3-8 3 8 2-3 3 9z"/><path d="M10 15h.01M14 15h.01"/>'),
   ultimate: I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M5 5l2 2M7 5L5 7M18 17a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>'),
   mancala: I('<ellipse cx="12" cy="12" rx="10" ry="6"/><circle cx="8" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/>'),
@@ -206,6 +207,7 @@ const TOOLS = [
   { id: "montagsmaler", group: "Spiele", dir: "apps", icon: "montagsmaler", title: "Montagsmaler", desc: "Einer zeichnet, alle raten um die Wette" },
   { id: "drumherum", group: "Spiele", dir: "apps", icon: "drumherum", title: "Drumherum", desc: "Begriffe erklären in zwei Teams, ohne die verbotenen Wörter zu sagen" },
   { id: "funkspruch", group: "Spiele", dir: "apps", icon: "funkspruch", title: "Funkspruch", desc: "Ein Wort, eine Zahl: Zwei Teams suchen ihre geheimen Wörter" },
+  { id: "wortbombe", group: "Spiele", dir: "apps", icon: "wortbombe", title: "Wortbombe", desc: "Wort mit der Buchstabenfolge finden, bevor es knallt – online oder auf einem Gerät" },
   { id: "werwolf", group: "Spiele", dir: "apps", icon: "werwolf", title: "Werwolf", desc: "Das Dorf gegen die Werwölfe – online, am Tisch oder als Spielleiter-Hilfe" },
   { id: "ultimate", group: "Spiele", dir: "apps", icon: "ultimate", title: "Ultimate Tic-Tac-Toe", desc: "Neun Felder in einem – gegen Gerät, Zufall oder Freund" },
   { id: "mancala", group: "Spiele", dir: "apps", icon: "mancala", title: "Mancala", desc: "Steine säen und fangen – gegen Gerät, Zufall oder Freund" },
@@ -693,7 +695,7 @@ const SND = (() => {
 window.SND = SND;   // für ES5-Skripte, die w.SND prüfen (duell.js)
 
 // Apps mit Tönen: Lautsprecher-Knopf in der Kopfzeile
-const SND_APPS = ["spieleabend", "turnier", "bluescreen", "quiz", "montagsmaler", "drumherum", "funkspruch", "stadtland", "maumau", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
+const SND_APPS = ["spieleabend", "turnier", "bluescreen", "quiz", "montagsmaler", "drumherum", "funkspruch", "wortbombe", "stadtland", "maumau", "schach", "dame", "reversi", "mancala", "backgammon", "ludo", "leiter", "tictactoe", "ultimate", "vierreihe",
   "kaesekaestchen", "weristes", "carrom", "stb", "fuenfwuerfel", "schiffe", "zeichnen", "farbfolge",
   "autoduell", "brokentiles", "gravityrun", "happybirds", "hockey", "kartoffel", "kicker", "mathe", "popitduell", "reflex",
   "saebel", "schlangen", "schleuder", "slotcars", "spikes", "sumo", "symbole", "tauziehen", "taxirennen", "western", "zielschiessen",
@@ -868,7 +870,7 @@ if (document.body) initSndBtn(); else addEventListener("DOMContentLoaded", initS
    Anleitung.halten(true) hält alles an, was über requestAnimationFrame läuft, bis halten(false) kommt. */
 (function (w, d) {
   var SPIELE = " minesweeper 2048 snake asteroiden bubbles tetris sudoku memory schiebepuzzle tictactoe vierreihe reversi spieleabend turnier imposter " +
-      "stadtland maumau bluescreen quiz montagsmaler drumherum funkspruch werwolf ultimate mancala kaesekaestchen ludo backgammon ssp reflex mathe stb leiter " +
+      "stadtland maumau bluescreen quiz montagsmaler drumherum funkspruch wortbombe werwolf ultimate mancala kaesekaestchen ludo backgammon ssp reflex mathe stb leiter " +
       "kartoffel tauziehen hockey schlangen zielschiessen schleuder slotcars autoduell taxirennen western sumo saebel kicker carrom weristes messer " +
       "wheelie holzfaeller blockpuzzle ringsort tagesaufgabe parkplatz matheheft popit zahlenpaare popitduell happybirds gravityrun spikes " +
       "brokentiles dame symbole animaltower schach schiffe codeknacken galgen mauerbrecher flattervogel farbfolge lichteraus reaktion solitaer " +

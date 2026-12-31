@@ -1,0 +1,36 @@
+/* edding – Wortbombe. Farben kommen über UI.css aus wortbombe.js. Ohne CSS-Variablen, gap und Grid, damit es auch im IE11 passt.
+   Identische Kopie in systemtools-web und WP-web.apps. */
+.wb h2{font-size:19px;margin:16px 0 8px}.wb h3{font-size:16px;margin:14px 0 6px}.wb p{margin:0 0 8px}
+.wb .row{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-align:center;align-items:center;margin:0 -3px}
+.wb .row>*{margin:0 3px 6px}.wb .grow{-ms-flex:1 1 auto;flex:1 1 auto}.wb .btn{min-height:44px}
+.wb .big{display:block;width:100%;min-height:52px;margin:0 0 8px;font-size:17px;border-radius:14px}
+.wb .card{padding:14px;margin:0 0 10px}.wb .muted{opacity:.8;font-size:14px}
+.wb input[type=text],.wb select{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 10px;font:inherit;font-size:16px}
+.wb label.ck{display:block;padding:6px 0 6px 26px;text-indent:-26px;cursor:pointer}.wb .ck input{width:18px;height:18px;margin:0 8px 0 0;padding:0;vertical-align:-3px}
+.wb .qr{display:block;width:160px;height:160px;background:#fff;padding:6px;border-radius:8px;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}
+.wb .code{font-size:32px;font-weight:800;letter-spacing:.14em}.wb .err{min-height:18px;font-size:14px}.wb .err:empty{display:none}
+.wb .pl{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:8px 10px;margin:0 0 6px;border-radius:12px;min-height:44px;box-sizing:border-box}
+.wb .pl .nm{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis}.wb .pl .nm small{display:block;font-weight:400;opacity:.85;word-wrap:break-word;overflow-wrap:anywhere}
+.wb .pl .btn{min-height:36px;min-width:40px;padding:4px 8px;margin:0 0 0 4px;font-size:14px}.wb .pl .bl-dots{-ms-flex:none;flex:none;margin:-4px -4px -4px 4px}.wb .pl .platz{-ms-flex:none;flex:none;min-width:32px;font-size:18px}
+.wb .dot{display:inline-block;-ms-flex:none;flex:none;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.wb-tg{display:inline-block;-ms-flex:none;flex:none;font-size:13px;font-weight:400;margin-left:6px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.wb .chat{max-height:240px;overflow:auto;font-size:15px;margin:0 0 8px}.wb .chat div{padding:3px 0;word-wrap:break-word;overflow-wrap:anywhere}.wb .chat b{margin-right:6px}
+.wb .chat .bl-dots{height:24px;width:32px;line-height:20px;margin-right:4px}
+.wb-name{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;margin:0 0 6px}.wb .wb-name input{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0}.wb-name .btn{-ms-flex:none;flex:none;margin:0 0 0 6px}
+
+/* Spiel: Mit offener Tastatur bleiben am Handy nur etwa 300 Pixel, Satz, Bombe und Eingabe müssen dort hinein */
+.wb-satz{padding:7px 14px;margin:0 0 4px;border-radius:14px;text-align:center}.wb-satz b{display:block;font-size:20px;line-height:1.3;word-wrap:break-word;overflow-wrap:anywhere}.wb-satz span{font-size:14px}
+.wb-bombe{position:relative;width:148px;height:148px;margin:0 auto 4px}.wb-bombe svg{display:block;width:100%;height:100%;overflow:visible}
+.wb-bombe b{position:absolute;left:8%;top:39%;width:76%;height:38%;line-height:56px;text-align:center;color:#fff;font-size:42px;font-weight:800;letter-spacing:.04em;text-indent:.04em}.wb-bombe .l4{font-size:29px}
+.wb-ein{display:-ms-flexbox;display:flex;margin:0 auto 6px;max-width:460px}.wb .wb-ein input{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0;font-size:20px;border-radius:12px;padding:9px 12px}.wb-ein .btn{-ms-flex:none;flex:none;margin:0 0 0 6px;font-size:17px}
+#gMeld{text-align:center;font-size:16px;font-weight:600}.wb p.wb-letzt{text-align:center;font-size:17px;word-wrap:break-word;overflow-wrap:anywhere}.wb-letzt mark{background:none;font-weight:800;text-decoration:underline}
+.wb-leute{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-pack:center;justify-content:center;margin:6px -3px 8px}
+.wb-sp{margin:3px;padding:5px 11px;border-radius:12px;text-align:center;min-width:84px;max-width:150px;box-sizing:border-box}.wb-sp span{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wb-sp i{font-style:normal;font-size:14px}.wb-sp.raus{opacity:.55}.wb-sp.raus span{text-decoration:line-through}
+.wb .big.wb-weiter{min-height:96px;font-size:26px}
+.wb-bombe.an svg{animation:wbwackeln .9s ease-in-out infinite}.funke{transform-origin:184px 15px;animation:wbfunke .3s linear infinite alternate}.wb-knall svg{animation:wbknall .45s ease-out both}
+@keyframes wbwackeln{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes wbfunke{from{transform:scale(.75) rotate(0)}to{transform:scale(1.15) rotate(20deg)}}
+@keyframes wbknall{from{transform:scale(.2)}60%{transform:scale(1.2)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.wb-bombe.an svg,.funke,.wb-knall svg{animation:none}}
+html.d-metro .wb .big,html.d-metro .wb .pl,html.d-metro .wb-tg,html.d-metro .wb-satz,html.d-metro .wb-sp,html.d-metro .wb .wb-ein input{border-radius:0}
