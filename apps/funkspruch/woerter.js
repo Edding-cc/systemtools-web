@@ -1,0 +1,35 @@
+/* Die 400 Wörter von Funkspruch. Erzeugt von tools/funkspruch/mk_woerter.py, nicht von Hand ändern. */
+window.FUNKSPRUCH_WOERTER = ("Bank Schloss Birne Strom Leiter Mutter Kiefer Ball Blatt Bogen Decke Erde " +
+  "Feder Flügel Gericht Hahn Kapelle Karte Krone Ladung Linse Mandel Maus Netz " +
+  "Note Pass Pfeife Pol Rolle Satz Schalter Schale Scheibe Schild Schimmel Schlange " +
+  "Schuppen Seite Spitze Stamm Steuer Stift Strauß Tafel Tau Ton Tor Veilchen " +
+  "Verband Wanze Weide Zelle Zug Zylinder Absatz Akt Anlage Anhänger Auflauf Auflage " +
+  "Ausguss Bahn Balken Band Bar Barren Batterie Bauer Becken Bein Berliner Besen " +
+  "Birke Block Blüte Boden Bock Boxer Brause Brücke Brille Bruch Brett Buche " +
+  "Bulle Bund Chip Dichtung Docht Drache Drucker Eis Elf Ente Fach Fahne " +
+  "Falle Fliege Flasche Fassung Fessel Finger Fleck Flöte Flur Form Frosch Fuchs " +
+  "Futter Gabel Gang Gehalt Geist Geschoss Gitter Glas Gletscher Glocke Golf Grille " +
+  "Grund Hafen Haken Hammer Hering Heide Heft Heuler Höhle Horn Hut Hütte " +
+  "Igel Insel Jaguar Joker Kabel Kaffee Kamm Kanal Kanone Kappe Karo Kasse " +
+  "Kater Kegel Keller Kern Kerze Kessel Kette Kippe Kissen Klammer Klappe Klatsche " +
+  "Klinge Knie Knoten Kohle Koffer Kolben Komma Kopf Korb Korn Kran Kranz " +
+  "Kraut Krebs Kreis Kreuz Kugel Kuppel Kurve Lager Lampe Laster Latte Lauf " +
+  "Lehre Leine Licht Lied Linie Lösung Löffel Luft Magnet Mantel Mark Marke " +
+  "Maschine Maske Mast Matte Mauer Messe Mine Mittel Mond Moos Motor Muschel " +
+  "Muster Mühle Nadel Nagel Nase Nerv Niete Nuss Ofen Ohr Oper Orange " +
+  "Orden Orgel Otter Pack Panzer Pappe Park Pauke Pause Pfanne Pfau Pferd " +
+  "Pflaster Pfund Pilz Pinsel Pirat Plastik Platte Platz Presse Prinz Probe Pumpe " +
+  "Punkt Puppe Quelle Rad Rahmen Rakete Rasen Raupe Rechen Regal Regen Reif " +
+  "Reihe Reis Riegel Riemen Ring Ritter Rock Rohr Rose Rost Ruder Säge " +
+  "Saft Salat Salz Sand Sattel Schach Schachtel Schaf Schatten Schatz Schaum Schein " +
+  "Schelle Schere Schirm Schlag Schlauch Schleife Schlitten Schlüssel Schnecke Schnee Schnitt Schnur " +
+  "Schraube Schrank Schuh Schule Schuss Schwamm Schwarm Schwein See Segel Seil Sender " +
+  "Sieb Siegel Silber Sirene Sohle Sonne Spange Speiche Speicher Spiegel Spinne Sprosse " +
+  "Sprung Spule Spur Stachel Stab Star Staub Stein Stempel Stern Stich Stiefel " +
+  "Stimme Stock Stoff Stollen Strahl Strand Strecke Strudel Stufe Stuhl Sturm Tablett " +
+  "Takt Tank Tanne Tasche Taste Tasse Taube Teller Tempo Teppich Tisch Topf " +
+  "Trage Traube Treppe Tritt Trommel Tropfen Tube Tuch Turm Tüte Uhr Umschlag " +
+  "Ventil Verkehr Vogel Vorhang Waage Wabe Wache Wagen Wal Walze Wand Wanne " +
+  "Warze Wechsel Welle Wende Wetter Wind Winkel Wirbel Wolf Wolke Wurm Wurzel " +
+  "Würfel Zahn Zapfen Zauber Zaun Zebra Knopf Kanzel Karre Kurbel Lack Leder " +
+  "Loch Messer Nebel Fuge ").replace(/ $/, "").split(" ");

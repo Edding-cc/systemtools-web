@@ -1,0 +1,70 @@
+/* edding – Funkspruch. Farben kommen über UI.css aus funkspruch.js, nur die beiden Teamfarben stehen hier. Ohne CSS-Variablen, gap und Grid,
+   damit es auch im IE11 passt. Identische Kopie in systemtools-web und WP-web.apps. */
+.fu h2{font-size:19px;margin:16px 0 8px}.fu h3{font-size:16px;margin:14px 0 6px}.fu p{margin:0 0 8px}
+.fu .row{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-align:center;align-items:center;margin:0 -3px}
+.fu .row>*{margin:0 3px 6px}.fu .grow{-ms-flex:1 1 auto;flex:1 1 auto}.fu .btn{min-height:44px}
+.fu .big{display:block;width:100%;min-height:52px;margin:0 0 8px;font-size:17px;border-radius:14px}
+.fu .card{padding:14px;margin:0 0 10px}.fu .muted{opacity:.8;font-size:14px}
+.fu input[type=text],.fu select,.fu textarea{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 10px;font:inherit;font-size:16px}
+.fu .nums>label{-ms-flex:1 1 130px;flex:1 1 130px;font-size:14px}
+.fu .qr{display:block;width:160px;height:160px;background:#fff;padding:6px;border-radius:8px;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}
+.fu .code{font-size:32px;font-weight:800;letter-spacing:.14em}.fu .err{min-height:18px;font-size:14px}.fu .err:empty{display:none}
+.fu .pl{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:8px 10px;margin:0 0 6px;border-radius:12px;min-height:44px;box-sizing:border-box}
+.fu .pl .nm{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis}.fu .pl .nm small{display:block;font-weight:400;opacity:.85}
+.fu .pl .btn{min-height:36px;min-width:40px;padding:4px 8px;margin:0 0 0 4px;font-size:14px}.fu .pl .bl-dots{-ms-flex:none;flex:none;margin:-4px -4px -4px 4px}
+.fu .dot{display:inline-block;-ms-flex:none;flex:none;width:8px;height:8px;border-radius:50%;margin-right:8px}
+
+/* Teams */
+.fu-teams .pl{-ms-flex-wrap:wrap;flex-wrap:wrap}.fu-teams .pl .nm{-ms-flex:1 1 84px;flex:1 1 84px}.fu-teams .pl .kn{-ms-flex:0 1 auto;flex:0 1 auto;margin-left:auto;white-space:nowrap;display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center}
+.fu-t0{background:#1d4ed8;color:#fff}.fu-t1{background:#c2410c;color:#fff}
+.fu-teams{display:-ms-flexbox;display:flex;margin:0 -4px}.fu-teams>div{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0 4px 6px}
+.fu-teams .titel{padding:7px 10px;border-radius:12px;font-weight:700;margin:0 0 6px;text-align:center}
+.fu-stand{display:-ms-flexbox;display:flex;margin:0 -4px 8px}
+.fu-stand>div{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0 4px;padding:5px 10px;border-radius:12px;text-align:center;opacity:.8;border:3px solid transparent;box-sizing:border-box}
+.fu-stand>.an{opacity:1;border-color:#fff}
+.fu-stand span{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fu-stand b{font-size:22px;line-height:1.2}
+
+/* Zeichen je Team und Art */
+.fu .z{width:.8em;height:.8em;fill:currentColor;vertical-align:-.04em;-ms-flex:none;flex:none}
+
+/* Anzeige am Funkgerät: in jedem Design dunkel */
+.fu-funk{position:relative;display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;min-height:78px;padding:8px 14px 16px;margin:0 0 8px;border-radius:14px;box-sizing:border-box;background:#10231f;color:#d9fff0;overflow:hidden}
+.fu-funk .t{-ms-flex:1 1 0px;flex:1 1 0;min-width:0}.fu-funk small{display:block;font-size:13px;line-height:1.35;color:#a5dcc8}
+.fu-funk b{display:block;font-size:24px;line-height:1.2;letter-spacing:.02em;word-wrap:break-word;overflow-wrap:anywhere}.fu-funk b.lang{font-size:18px}
+.fu-funk em{font-style:normal;display:inline-block;min-width:1.1em;padding:0 6px;margin-left:4px;border-radius:8px;background:#d9fff0;color:#10231f;text-align:center}
+.fu-funk .zeit{-ms-flex:none;flex:none;font-size:28px;font-weight:800;margin-left:12px;font-variant-numeric:tabular-nums}.fu-funk .zeit.eng{color:#ffb4a8}
+.fu-funk .skala{position:absolute;left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(90deg,#4f9c85 0,#4f9c85 1px,transparent 1px,transparent 9px)}
+.fu-meld,.fu-frage{padding:8px 14px;margin:0 0 8px;border-radius:12px;font-size:15px;line-height:1.35}.fu-meld.m-falle{background:#111;color:#fde047;font-weight:700}
+.fu-frage .fu-knopf{margin:8px -4px 0}
+
+/* Spielfeld: 4 mal 6 */
+.fu-feld{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;margin:0 -3px 8px}
+.fu-feld>div{width:25%;padding:0 3px 6px;box-sizing:border-box}
+.fu-f{position:relative;display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;-ms-flex-pack:center;justify-content:center;width:100%;height:54px;margin:0;padding:2px;border-width:2px;border-style:solid;border-radius:10px;box-sizing:border-box;font:inherit;font-size:14px;font-weight:700;line-height:1.1;text-align:center;overflow:hidden}
+button.fu-f{cursor:pointer;-ms-touch-action:manipulation;touch-action:manipulation}
+.fu-f span{max-width:100%;word-wrap:break-word;overflow-wrap:anywhere}.fu-f.l2{font-size:13px}.fu-f.l3{font-size:11px}
+.fu-f .z{position:absolute;right:4px;top:4px;width:10px;height:10px}
+.fu-f small{position:absolute;left:3px;right:3px;bottom:1px;font-size:11px;font-weight:400;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu-f.wahl{border-width:4px}
+.fu-f.p0{border:4px solid #1d4ed8}.fu-f.p1{border:4px solid #c2410c}.fu-f.p2{border-style:dotted}.fu-f.p3{border:4px dashed #fde047;background:#111;color:#fde047}
+.fu-f.p0 .z,.fu-f.p1 .z{width:14px;height:14px;padding:2px;right:-1px;top:-1px;color:#fff;border-radius:0 0 0 6px}.fu-f.p0 .z{background:#1d4ed8}.fu-f.p1 .z{background:#c2410c}
+.fu-f.a0{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.fu-f.a1{background:#c2410c;color:#fff;border-color:#c2410c}.fu-f.a2{background:#5b6370;color:#fff;border-color:#5b6370}.fu-f.a3{background:#111;color:#fde047;border-color:#fde047}
+.plan .fu-f.auf span{text-decoration:line-through}
+.fu-f.neu{-webkit-animation:fu-auf .45s ease-out;animation:fu-auf .45s ease-out}
+@-webkit-keyframes fu-auf{0%{-webkit-transform:scaleX(.05)}60%{-webkit-transform:scaleX(1.06)}100%{-webkit-transform:none}}
+@keyframes fu-auf{0%{transform:scaleX(.05)}60%{transform:scaleX(1.06)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.fu-f.neu{-webkit-animation:none;animation:none}}
+@media (max-height:690px) and (max-width:699px){.fu-f{height:47px}}
+@media (min-width:700px){.fu-f{height:66px;font-size:18px}.fu-f.l2{font-size:17px}.fu-f.l3{font-size:15px}.fu-f small{font-size:12px}}
+
+.fu-form{display:-ms-flexbox;display:flex;-ms-flex-align:end;align-items:flex-end;margin:0 -3px}.fu-form>*{margin:0 3px}.fu-form label{font-size:14px;-ms-flex:0 0 70px;flex:0 0 70px}.fu-form label.wort{-ms-flex:1 1 0px;flex:1 1 0;min-width:0}
+.fu .fu-form input,.fu .fu-form select{height:46px;margin:2px 0 0}.fu-form .btn{-ms-flex:none;flex:none;min-height:46px}
+#gPlan{-ms-touch-action:none;touch-action:none;-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
+.fu-knopf{display:-ms-flexbox;display:flex;margin:0 -4px 8px}.fu-knopf .btn{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;min-height:52px;margin:0 4px;padding:6px 8px;font-size:16px;border-radius:14px;overflow:hidden;text-overflow:ellipsis}
+.fu-knopf .btn small{display:block;font-size:13px;font-weight:400}.fu-knopf .ja{-ms-flex-positive:1.6;flex-grow:1.6}
+.fu-log{margin:0 0 6px;line-height:1.7}.fu-log .wer{display:inline-block;width:24px;height:24px;line-height:24px;margin-right:8px;border-radius:50%;text-align:center}.fu-log .tg{display:inline-block;margin:0 6px 0 4px}.fu-log .tg .z{margin-right:4px}
+
+/* Eigene Wörter (Dialog) */
+.fu-back{position:fixed;left:0;top:0;right:0;bottom:0;z-index:80;background:rgba(0,0,0,.6);overflow:auto;padding:16px 10px;box-sizing:border-box}
+.fu-dlg{max-width:520px;margin:0 auto;padding:16px;border-radius:18px}.fu-dlg h2{margin-top:0}
+html.d-metro .fu .big,html.d-metro .fu .pl,html.d-metro .fu-teams .titel,html.d-metro .fu-stand>div,html.d-metro .fu-funk,html.d-metro .fu-meld,html.d-metro .fu-frage,html.d-metro .fu-f,html.d-metro .fu-dlg,html.d-metro .fu-knopf .btn{border-radius:0}
