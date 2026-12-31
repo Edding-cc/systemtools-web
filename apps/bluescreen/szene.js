@@ -1,6 +1,6 @@
 /* edding – Bluescreen: Todesszene. Kurzer Film für das Opfer, bevor der Absturzbildschirm kommt. Reines ES5, identische Kopie in beiden Sammlungen.
    SZENE.spielen(canvas, {art: 0–2, opfer: Farbe, ton: fn(name)}, fertig) -> {halt}   art: 0 USB-Stick, 1 Stecker, 2 Magnet
-   Der Trojaner ist nur ein schwarzer Schatten: Wer es war, erfährt auch das Opfer nicht (Entscheidung von Meckes). Der Server schickt es darum auch nicht mit.
+   Der Trojaner ist nur ein schwarzer Schatten: Wer es war, erfährt auch das Opfer nicht (so entschieden). Der Server schickt es darum auch nicht mit.
    SZENE.malen(c, breite, höhe, sekunde, opt) zeichnet ein einzelnes Bild. */
 var SZENE = (function (B) {
   "use strict";

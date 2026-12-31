@@ -1,6 +1,6 @@
 /* Bluescreen: Gewonnen-/Verloren-Bildschirm
    ENDE.spielen(canvas, {sieg: bool, titel, satz, grund, farbe: Akzentfarbe #rrggbb, reihe: [], ruhig: bool (Standbild), ton: fn(name)}) -> {halt}
-   reihe: {col, name, tro, tot, wie, engel, ich}. Man selbst steht immer vorn in der Mitte (Wunsch von Meckes).
+   reihe: {col, name, tro, tot, wie, engel, ich}. Man selbst steht immer vorn in der Mitte (so gewünscht).
    Gewonnen leuchtet in der Akzentfarbe (so weit aufgehellt, dass sie auf Schwarz lesbar ist), verloren immer rot. ENDE.malen(c, breite, höhe, sekunde, opt) zeichnet ein einzelnes Bild. */
 var ENDE = (function (B) {
   "use strict";

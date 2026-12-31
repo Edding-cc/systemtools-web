@@ -1,5 +1,5 @@
 /* QR-Code-Generator (ES5, in beiden Sammlungen gleich). Braucht assets/qrcode.js.
-   In der Mitte steht immer ein Icon, das zeigt, worum es geht (Wunsch von Meckes, 24.12.2026): eigene Symbole, bei Links das Icon der Seite.
+   In der Mitte steht immer ein Icon, das zeigt, worum es geht (Wunsch vom 24.12.2026): eigene Symbole, bei Links das Icon der Seite.
    Das holt api/seitenicon.php und bekommt dafür nur den Namen der Seite. Ohne Server, ohne Internet oder ohne Icon steht dort eine Weltkugel.
    Eingaben werden nirgends gespeichert. Der Code hat immer die höchste Fehlerkorrektur (H), damit das Icon ihn nicht unlesbar macht. */
 (function () {
