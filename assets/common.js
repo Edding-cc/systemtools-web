@@ -308,7 +308,7 @@ function applyTheme() {
   r.dataset.dark = c.dark ? "1" : "0";
   r.classList.toggle("oled", UI.oled && DESIGN === "neutral" && c.dark);
   const map = { "--bg": c.bg, "--surface": c.sf, "--surface-2": c.sf2, "--text": c.tx, "--muted": c.mu, "--border": c.bd,
-    "--accent": c.ac, "--on-accent": c.onac, "--accent-soft": c.acs, "--ok": c.ok, "--err": c.err, "--link": c.link };
+    "--accent": c.ac, "--accent-t": c.act, "--on-accent": c.onac, "--accent-soft": c.acs, "--ok": c.ok, "--err": c.err, "--link": c.link };
   for (const k in map) r.style.setProperty(k, map[k]);
   const mt = $('meta[name="theme-color"]'); if (mt) mt.content = c.bg;
 }

@@ -114,7 +114,7 @@
     ".im .cover{position:fixed;left:0;top:0;right:0;bottom:0;z-index:70;overflow:auto;padding:18vh 20px 20px;text-align:center;font-size:17px}.im .cover span{display:block}.im .cover b.wd{display:block;margin:6px 0}.im .cover .wd{font-size:34px;font-weight:800;line-height:1.2;word-wrap:break-word;overflow-wrap:anywhere}" +
     "html.d-metro .im .pl,html.d-metro .im .phase,html.d-metro .im .rcard,html.d-metro .im .pl .im-tg,html.d-metro .im .btn,html.d-metro .im input,html.d-metro .im select,html.d-metro .im textarea{border-radius:0}";
   function colors(c) {
-    return ".im .pl,.im .rcard{background:" + c.sf2 + "}.im .pl.sel,.im .pl.turn{border-color:" + c.ac + "}.im .pl .im-tg{background:" + c.acs + "}" +
+    return ".im .pl,.im .rcard{background:" + c.sf2 + "}.im .pl.sel,.im .pl.turn{border-color:" + c.act + "}.im .pl .im-tg{background:" + c.acs + "}" +
       ".im .pl .im-tg.w{background:" + c.err + ";color:#fff}.im .dot.on{background:" + c.ok + ";box-shadow:0 0 8px 1px " + c.ok + "}.im .dot.off{background:" + c.mu + "}" +
       ".im .phase{background:" + c.acs + "}.im .err{color:" + c.err + "}.im .code,.im .mine{color:" + c.link + "}.im .cover{background:" + c.bg + ";color:" + c.tx + "}" +
       ".im input[type=text],.im input[type=number],.im select,.im textarea{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}";

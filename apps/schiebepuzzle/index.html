@@ -18,7 +18,7 @@
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chips button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 14px;min-height:36px;font-size:14px;cursor:pointer}
-.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-t)}
 .stats{display:flex;gap:8px;margin-bottom:12px}
 .stats>div{flex:1;min-width:0;background:var(--surface-2);border-radius:12px;padding:6px 4px;text-align:center}
 .stats b{display:block;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -32,7 +32,7 @@
 #pz .t{position:absolute;border-radius:10px;display:grid;place-items:center;font-weight:700;cursor:pointer;background:var(--accent);color:var(--on-accent);transition:left .1s,top .1s,background .15s;font-variant-numeric:tabular-nums}
 #pz .t.ok{background:var(--accent-soft);color:var(--text)}
 #pz.goal .t{opacity:0}
-#pz .ghost{position:absolute;border-radius:10px;display:grid;place-items:center;font-weight:700;border:2px dashed var(--accent);color:var(--text);pointer-events:none}
+#pz .ghost{position:absolute;border-radius:10px;display:grid;place-items:center;font-weight:700;border:2px dashed var(--accent-t);color:var(--text);pointer-events:none}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>

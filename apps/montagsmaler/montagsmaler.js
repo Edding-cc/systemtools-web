@@ -55,7 +55,7 @@
   (function () {
     if (w.UI && w.UI.css) {
       w.UI.css(function (c) {
-        return ".mm .pl,.mm-geraete button{background:" + c.sf2 + "}.mm .mm-tg,.mm-kopf{background:" + c.acs + "}.mm .err{color:" + c.err + "}.mm .code{color:" + c.link + "}.mm .pl.dran,.mm-geraete button[aria-pressed=true]{border-color:" + c.ac + "}" +
+        return ".mm .pl,.mm-geraete button{background:" + c.sf2 + "}.mm .mm-tg,.mm-kopf{background:" + c.acs + "}.mm .err{color:" + c.err + "}.mm .code{color:" + c.link + "}.mm .pl.dran,.mm-geraete button[aria-pressed=true]{border-color:" + c.act + "}" +
           ".mm .mm-tg.ok,.mm-kopf .zeit.eng{color:" + c.ok + "}.mm-kopf .zeit.eng{color:" + c.err + "}.mm-chat .sys{color:" + c.ok + "}.mm-chat .knapp{color:" + c.link + "}.mm-decke{background:" + c.sf + ";color:" + c.tx + "}" +
           ".mm input[type=text],.mm input[type=number],.mm select,.mm textarea{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}";
       });

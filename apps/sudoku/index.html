@@ -18,7 +18,7 @@
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chips button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 14px;min-height:36px;font-size:14px;cursor:pointer}
-.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-t)}
 .stats{display:flex;gap:8px;margin-bottom:12px}
 .stats>div{flex:1;min-width:0;background:var(--surface-2);border-radius:12px;padding:6px 4px;text-align:center}
 .stats b{display:block;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -33,7 +33,7 @@
 .ctl button.down:not(.ac){background:var(--accent-soft)}
 .msg{text-align:center;min-height:1.5em;margin:0 0 8px;font-weight:600}
 #sg{display:grid;grid-template-columns:repeat(9,1fr);width:min(100%,440px);margin:0 auto 12px;border:2px solid var(--muted);container-type:inline-size;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#sg div.c{aspect-ratio:1;display:grid;place-items:center;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface);color:var(--accent);font-weight:600;font-size:6.4cqw;cursor:pointer;overflow:hidden;font-variant-numeric:tabular-nums}
+#sg div.c{aspect-ratio:1;display:grid;place-items:center;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface);color:var(--accent-t);font-weight:600;font-size:6.4cqw;cursor:pointer;overflow:hidden;font-variant-numeric:tabular-nums}
 :root[data-dark="1"] #sg div.c{color:color-mix(in srgb,var(--accent) 45%,#fff)}
 #sg div.c:nth-child(9n){border-right:0}
 #sg div.c:nth-child(n+73){border-bottom:0}

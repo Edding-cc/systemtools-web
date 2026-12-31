@@ -18,7 +18,7 @@
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chips button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 14px;min-height:36px;font-size:14px;cursor:pointer}
-.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-t)}
 .stats{display:flex;gap:8px;margin-bottom:12px}
 .stats>div{flex:1;min-width:0;background:var(--surface-2);border-radius:12px;padding:6px 4px;text-align:center}
 .stats b{display:block;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -36,7 +36,7 @@
 #sPads button{border:0;cursor:pointer;padding:0;font-size:28px;font-weight:700;color:rgba(0,0,0,.35);transition:opacity .08s;touch-action:none}
 #sPads button.dim{opacity:.38}
 #sPads button.lit{opacity:1;box-shadow:0 0 0 4px #ffffff inset}
-#sPads button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#sPads button:focus-visible{outline:3px solid var(--accent-t);outline-offset:2px}
 </style>
 <script>var ROOT="../../";</script>
 <script src="../../assets/common.js"></script>

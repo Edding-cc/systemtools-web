@@ -1,5 +1,6 @@
 :root{
   --accent:#1F3A5F;
+  --accent-t:var(--accent); /* Akzent als Schrift, Linie, Balken: common.js setzt die lesbare Fassung (UI.c.act) */
   --on-accent:#fff;
   --accent-soft:color-mix(in srgb,var(--accent) 14%,var(--bg));
   --bg:#f5f6f8;
@@ -48,10 +49,10 @@ header.top h1{font-size:20px;margin:0;flex:1;overflow:hidden;text-overflow:ellip
 .iconbtn svg{width:24px;height:24px}
 .sub{color:var(--muted);margin:4px 0 16px}
 .search{width:100%;padding:12px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);margin-bottom:16px;outline:none}
-.search:focus{border-color:var(--accent)}
+.search:focus{border-color:var(--accent-t)}
 .tools{display:grid;gap:10px}
 .tool{display:flex;gap:14px;align-items:center;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);text-decoration:none;color:inherit}
-.tool:hover{border-color:var(--accent)}
+.tool:hover{border-color:var(--accent-t)}
 .tool .ic{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;flex:none;color:var(--text)}
 .tool .ic svg{width:24px;height:24px}
 .tool b{display:block;font-weight:600}
@@ -71,7 +72,7 @@ h2{font-size:15px;margin:28px 0 10px;color:var(--muted);font-weight:600;letter-s
 .seg button{border:0;background:none;padding:8px 16px;cursor:pointer;min-height:40px}
 .seg button[aria-pressed="true"]{background:var(--accent-soft);font-weight:600}
 input[type=text],input[type=number],input[type=url],select,textarea{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px;outline:none;width:100%}
-input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent-t)}
 label.fld{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .kv{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:6px 12px;font-size:14px}
 .kv dt{color:var(--muted)}
@@ -94,7 +95,7 @@ label.fld{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
 .switch input:checked{background:var(--accent)}
 .switch input:checked::after{left:21px}
-input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent-t)}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100% - 32px)}
 .toast.show{opacity:1}
 .nope li{margin:4px 0;color:var(--muted);font-size:14px}
@@ -243,7 +244,7 @@ html.d-metro .btn.danger{border-color:var(--err);color:var(--err)}
 html.d-metro .search,html.d-metro input[type=text],html.d-metro input[type=number],html.d-metro input[type=url],html.d-metro select,html.d-metro textarea{border:2px solid transparent}
 html.d-metro[data-dark="1"] :is(.search,input[type=text],input[type=number],input[type=url],select,textarea){background:#d9d9d9;color:#000}
 html.d-metro[data-dark="0"] :is(.search,input[type=text],input[type=number],input[type=url],select,textarea){background:#fff;border-color:#999}
-html.d-metro :is(.search,input,select,textarea):focus{background:#fff;color:#000;border-color:var(--accent)}
+html.d-metro :is(.search,input,select,textarea):focus{background:#fff;color:#000;border-color:var(--accent-t)}
 html.d-metro .seg{border:0;background:none;gap:8px}
 html.d-metro .seg button{border:2px solid var(--text);text-transform:lowercase}
 html.d-metro .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:400}
@@ -251,7 +252,7 @@ html.d-metro .switch input{width:50px;height:24px;background:transparent;border:
 html.d-metro .switch input::after{top:2px;left:2px;width:12px;height:16px;border-radius:0;background:var(--text)}
 html.d-metro .switch input:checked{background:var(--accent);border-color:var(--text)}
 html.d-metro .switch input:checked::after{left:32px}
-html.d-metro .hint{background:none;border-left:3px solid var(--accent);padding:6px 12px}
+html.d-metro .hint{background:none;border-left:3px solid var(--accent-t);padding:6px 12px}
 /* Startseite: Kacheln statt Liste */
 html.d-metro .tools{grid-template-columns:repeat(2,1fr);gap:8px}
 @media (min-width:560px){html.d-metro .tools{grid-template-columns:repeat(4,1fr)}}

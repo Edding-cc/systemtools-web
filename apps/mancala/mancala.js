@@ -183,7 +183,7 @@
   w.addEventListener("resize", function () { if (b) { render(); } }, false);
   if (w.UI && w.UI.css) {
     w.UI.css(function (c) {
-      return ".mc-p,.mc-st{background:" + c.sf2 + ";color:" + c.tx + "}.mc-p.can{box-shadow:inset 0 0 0 2px " + c.ac + ";cursor:pointer}.mc-p.last{background:" + c.acs + "}" +
+      return ".mc-p,.mc-st{background:" + c.sf2 + ";color:" + c.tx + "}.mc-p.can{box-shadow:inset 0 0 0 2px " + c.act + ";cursor:pointer}.mc-p.last{background:" + c.acs + "}" +
         ".mc-p i{background:" + c.mu + "}.mc-st span{color:" + c.mu + "}";
     });
   }

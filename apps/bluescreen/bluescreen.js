@@ -65,7 +65,7 @@
   (function () {
     if (w.UI && w.UI.css) {
       w.UI.css(function (c) {
-        return ".bs .pl{background:" + c.sf2 + "}.bs .bs-tg{background:" + c.acs + "}.bs .err{color:" + c.err + "}.bs .code{color:" + c.link + "}.bs .farben button.wahl{border-color:" + c.ac + "}" +
+        return ".bs .pl{background:" + c.sf2 + "}.bs .bs-tg{background:" + c.acs + "}.bs .err{color:" + c.err + "}.bs .code{color:" + c.link + "}.bs .farben button.wahl{border-color:" + c.act + "}" +
           ".bs input[type=text],.bs input[type=number],.bs select{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}";
       });
     }
