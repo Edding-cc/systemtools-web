@@ -1,12 +1,12 @@
 /* edding – Montagsmaler, Zeichenfläche. Reines ES5 (läuft auch im IE11 auf Windows Phone 8.1).
-   Identische Kopie in systemtools-web und WP-web.apps (apps/montagsmaler/).
+   Identische Kopie in systemtools-web und WP-web.apps (apps/montagsmaler/). Auch Krakelkette lädt diese Datei.
 
    Alle Geräte zeichnen auf 800 × 600 Punkten, angezeigt wird in jeder Größe. So trifft der Fülleimer überall dieselbe Fläche.
    Eine Zeichnung ist eine Liste von Befehlen (gleich in api/montagsmaler.php, mm_ops):
      ["l", Farbe, Dicke, [x, y, …]] neuer Strich   ["+", [x, y, …]] Strich geht weiter   ["f", Farbe, x, y] füllen
      ["u"] letzten Schritt zurücknehmen            ["x"] leeren (lässt sich auch zurücknehmen)
 
-   var m = MALER.neu(canvas);  m.alle(befehle) sofort zeichnen;  m.spiel(befehle) nachzeichnen, als sähe man zu;  m.leer()
+   var m = MALER.neu(canvas);  m.alle(befehle) sofort zeichnen;  m.spiel(befehle[, ms]) nachzeichnen, als sähe man zu;  m.leer()
    m.stift({farbe, dicke, art}) + m.an(true): selbst zeichnen;  m.holen() -> neue Befehle seit dem letzten Aufruf;  m.png() */
 var MALER = (function (w, d) {
   "use strict";
@@ -121,10 +121,10 @@ var MALER = (function (w, d) {
     M.leer = function () { schritte = []; cur = null; haltN = 0; warte = []; neue = []; zieht = null; if (ton) { ton.stop(); ton = null; } weiss(); };
     M.alle = function (ops) { for (var i = 0; i < ops.length; i++) { tu(ops[i]); } };
     M.fertig = function () { var a = warte; warte = []; M.alle(a); };
-    M.spiel = function (ops) {
+    M.spiel = function (ops, ms) {
       if (!ops.length) { return; }
       if (d.hidden) { M.fertig(); M.alle(ops); return; }                 // im Hintergrund läuft kein Bildtakt
-      warte = warte.concat(stuecke(ops)); tempo = warte.length / TAKT;
+      warte = warte.concat(stuecke(ops)); tempo = warte.length / (ms || TAKT);
       if (!laeuft) { laeuft = true; zuletzt = +new Date(); rest = 1; raf(lauf); }
     };
     M.png = function () { return cv.toDataURL("image/png"); };
