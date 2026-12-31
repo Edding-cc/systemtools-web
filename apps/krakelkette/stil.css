@@ -1,0 +1,64 @@
+/* edding – Krakelkette. Farben kommen über UI.css aus krakelkette.js. Ohne CSS-Variablen, gap und Grid, damit es auch im IE11 passt.
+   Identische Kopie in systemtools-web und WP-web.apps. */
+.kk h2{font-size:19px;margin:16px 0 8px}.kk h3{font-size:16px;margin:14px 0 6px}.kk p{margin:0 0 8px}
+.kk .row{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-align:center;align-items:center;margin:0 -3px}
+.kk .row>*{margin:0 3px 6px}.kk .grow{-ms-flex:1 1 0px;flex:1 1 0;min-width:0}.kk .btn{min-height:44px}
+.kk .big{display:block;width:100%;min-height:52px;margin:0 0 8px;font-size:17px;border-radius:14px}
+.kk .card{padding:14px;margin:0 0 10px}.kk .muted{opacity:.8;font-size:14px}
+.kk input[type=text],.kk input[type=number],.kk select,.kk textarea{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 10px;font:inherit;font-size:16px}
+.kk .row>input[type=text]{margin:0 3px 6px}
+.kk .nums>label{-ms-flex:1 1 130px;flex:1 1 130px;font-size:14px}
+.kk .qr{display:block;width:160px;height:160px;background:#fff;padding:6px;border-radius:8px;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}
+.kk .code{font-size:32px;font-weight:800;letter-spacing:.14em}.kk .err{min-height:18px;font-size:14px}.kk .err:empty{display:none}
+.kk .held{display:block;width:100%;height:auto;border-radius:16px;margin:0 0 12px;background:#fff}
+.kk .pl{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:8px 10px;margin:0 0 6px;border-radius:12px;border:2px solid transparent;min-height:40px;box-sizing:border-box}
+.kk .pl .nm{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis}.kk .pl .nm small{font-weight:400;opacity:.8}
+.kk .pl.aus .nm{opacity:.55}
+.kk .pl .platz{-ms-flex:none;flex:none;width:26px;font-weight:700;opacity:.75}
+.kk .kk-tg{font-size:13px;margin-left:6px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.kk .pl .bl-dots{-ms-flex:none;flex:none;margin:-4px -4px -4px 4px}
+
+/* Spiel: links Bild und Bedienung, rechts Nachrichten und Punkte; auf schmalen Schirmen untereinander */
+.kk-kopf{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:8px 12px;margin:0 0 8px;border-radius:14px;min-height:56px;box-sizing:border-box}
+.kk-kopf>div{-ms-flex:1 1 0px;flex:1 1 0;min-width:0}
+.kk-kopf small{display:block;font-size:13px;line-height:1.3;opacity:.85}
+.kk-kopf .zeit{-ms-flex:none;flex:none;font-size:28px;font-weight:800;margin-left:10px;min-width:54px;text-align:right}
+.kk-bild canvas{display:block;width:100%;height:auto;-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
+.kk-gr{font-size:20px;font-weight:700;line-height:1.3;word-wrap:break-word;overflow-wrap:anywhere}.kk-gr.lang{font-size:17px}
+.kk-bild{position:relative;margin:0 auto 8px;border-radius:12px;overflow:hidden;background:#fff}
+.kk-vor{display:block;width:100%;margin:0 0 8px;text-align:left;border-radius:12px!important;font-weight:600;line-height:1.35}
+.kk textarea{resize:vertical;min-height:64px;margin-bottom:8px}#kZahl{-ms-flex:none;flex:none;min-width:84px;text-align:right}
+.kk-satz{font-size:19px;font-weight:600;line-height:1.4;margin:0!important;word-wrap:break-word;overflow-wrap:anywhere}
+/* aufgelöste Kette: Zettel untereinander, dazwischen ein kurzer Strich */
+.kk-kette{padding:2px 0 8px;max-width:640px;margin:0 auto}
+.kk-st{position:relative;padding:12px 14px;margin:0 0 22px;border-radius:14px;border:2px solid transparent}
+.kk-st:after{content:"";position:absolute;left:50%;bottom:-19px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:#a99bc4}.kk-st:last-of-type:after{display:none}
+.kk-st canvas{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
+.kk-von{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;font-size:14px;margin:0 0 6px;min-height:22px}.kk-von span{-ms-flex:1 1 0px;flex:1 1 0;opacity:.85}
+.kk .kk-aus{min-height:30px;padding:2px 6px;font-size:13px;margin:-4px -6px -4px 8px;opacity:.8}
+.kk .kk-herz{margin:10px 0 0}.kk-herz svg,.kk-hn svg{width:20px;height:20px;vertical-align:-4px;margin-right:8px}.kk-herz[aria-pressed=true] svg,.kk-hn svg{fill:currentColor}
+.kk .kk-hn{margin:10px 0 0;font-weight:700}
+.kk-zu>.pl,.kk button.pl{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}.kk button.pl .nm{white-space:normal}.kk .pl .nm small{display:block}.kk-kette:not(:empty){margin-top:10px}
+.kk #kLeute .pl .nm small{display:inline}
+.kk-gross{position:fixed;left:0;top:0;right:0;bottom:0;z-index:80;background:rgba(0,0,0,.88);color:#fff;padding:16px;overflow:auto;text-align:center}
+.kk-gross img{max-width:100%;width:520px;border-radius:8px}.kk-gross .btn{margin:4px}.kk-gross .btn.text{color:#fff}
+.kk-farben{margin:0 -2px 6px;font-size:0}
+.kk-farben button{display:inline-block;width:16.666%;padding:2px;height:38px;border:0;background:none;cursor:pointer;box-sizing:border-box}
+.kk-farben button span{display:block;height:100%;border-radius:9px;border:1px solid rgba(128,128,128,.6);box-sizing:border-box}
+.kk-farben button[aria-pressed=true] span{border:3px solid #fff;box-shadow:0 0 0 3px #111,0 0 0 4px #fff}
+.kk-geraete{display:-ms-flexbox;display:flex;margin:0 -2px 8px}
+.kk-geraete button{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;height:44px;margin:0 2px;padding:0;border:2px solid transparent;border-radius:10px;cursor:pointer;color:inherit;text-align:center;font-size:0}
+.kk-geraete button svg{width:24px;height:24px;vertical-align:middle}
+.kk-geraete button em{display:inline-block;border-radius:50%;vertical-align:middle;background:currentColor}
+.kk-chat{max-height:200px;overflow:auto;font-size:15px;line-height:1.4;padding:8px 12px!important}
+.kk-chat div{padding:3px 0;word-wrap:break-word;overflow-wrap:anywhere}.kk-chat b{margin-right:6px}
+.kk-chat hr{border:0;border-top:2px solid #6b5a85;margin:9px 0}
+@media(min-width:860px){
+  html.kk-an main.wrap{max-width:1180px}
+  .kk-spalten{display:-ms-flexbox;display:flex}
+  .kk-links{-ms-flex:1 1 0px;flex:1 1 0;min-width:0}
+  .kk-rechts{-ms-flex:0 0 320px;flex:0 0 320px;width:320px;margin-left:16px}
+  .kk-farben button{width:8.333%}
+  .kk-chat{max-height:38vh}
+}
+html.d-metro .kk .pl,html.d-metro .kk .kk-tg,html.d-metro .kk .btn,html.d-metro .kk input,html.d-metro .kk select,html.d-metro .kk textarea,html.d-metro .kk-kopf,html.d-metro .kk-bild,html.d-metro .kk-farben span,html.d-metro .kk-geraete button,html.d-metro .kk-st,html.d-metro .kk-st canvas,html.d-metro .kk .held{border-radius:0}html.d-metro .kk .kk-vor{border-radius:0!important}
