@@ -8,7 +8,7 @@
   "use strict";
   var PUBLIC = "https://edding.sytes.net", AB = w.AB, server = !!(AB && w.UI && w.UI.onServer);
   /* So legt der Browser des Gastgebers eine Runde an; das Quiz braucht dazu eins der eigenen Quizze. Alles andere legt der Server an. */
-  var RUNDE = { stadtland: "stadtland", montagsmaler: "montagsmaler", bluescreen: "bluescreen", imposter: "imposter", werwolf: "ww", quiz: "quiz" };
+  var RUNDE = { stadtland: "stadtland", schaetzrunde: "schaetzrunde", montagsmaler: "montagsmaler", bluescreen: "bluescreen", imposter: "imposter", werwolf: "ww", quiz: "quiz" };
   var box = d.getElementById("sa"), v = null, tid = 0, timer = 0, busy = false, view = "", frage = null, frageId = 0, games = {}, los = 0;
   /* Auswahl des Gastgebers: g = Spiel ("" = keins, "eigen" = Brettspiel), aus = {Spieler: 1}, x2, titel, pl = {Spieler: Platz}, quiz = Nummer, quizze = Liste */
   var sel = null, laden = false, zeigCode = false;
@@ -292,7 +292,7 @@
     laden = true; wahl();
     if (games[g].art !== "runde") { melden(); return; }
     if (!api) { api = g; }
-    anlegen(api, g === "quiz" ? { a: "start", id: sel.quiz } : { a: "create", cfg: g === "stadtland" ? ls("sl.cfg") : null }, function (e, r) {
+    anlegen(api, g === "quiz" ? { a: "start", id: sel.quiz } : { a: "create", cfg: g === "stadtland" ? ls("sl.cfg") : g === "schaetzrunde" ? ls("sz.cfg") : null }, function (e, r) {
       if (e) { laden = false; wahl(); err(e); return; }
       if (g === "quiz") { ls("qz.host", r.code + " " + r.key); }
       p.code = r.code; melden();
