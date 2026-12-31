@@ -1,5 +1,5 @@
 /* Text-Vergleich (ES5, in beiden Sammlungen gleich): zwei Codes oder Texte auf Unterschiede prüfen, dazu die Prüfsumme einer Datei (MD5, SHA, SHA-3, BLAKE2b, CRC32).
-   Streng (Wunsch von Meckes, 26.12.2026): Jede Abweichung zählt, nur Leerzeichen und Umbrüche ganz am Anfang und Ende nicht.
+   Streng (Wunsch vom 26.12.2026): Jede Abweichung zählt, nur Leerzeichen und Umbrüche ganz am Anfang und Ende nicht.
    Weichen nur Groß/Klein, Leerraum oder Trennzeichen ab, steht das dabei. Es wird nichts gesendet und nichts gespeichert. */
 (function () {
   "use strict";
@@ -525,7 +525,7 @@
   VERF.BLAKE2b.h[0] ^= 0x01010040;                              // 64 Bytes Ergebnis, kein Schlüssel
   /* Reihenfolge nach Stärke; bei gleicher Länge gilt beim Erkennen das üblichere Verfahren, es steht hier zuerst */
   var NAMEN = ["CRC32", "MD5", "SHA-1", "SHA-224", "SHA-256", "SHA-384", "SHA-512", "SHA3-256", "SHA3-512", "BLAKE2b"];
-  /* Auswahlliste: die gängigen vor den seltenen, jeweils alphabetisch (Wunsch von Meckes, 26.12.2026) */
+  /* Auswahlliste: die gängigen vor den seltenen, jeweils alphabetisch (Wunsch vom 26.12.2026) */
   var AUSWAHL = [["Gängig", ["MD5", "SHA-1", "SHA-256", "SHA-384", "SHA-512"]], ["Seltener", ["BLAKE2b", "CRC32", "SHA-224", "SHA3-256", "SHA3-512"]]];
   function laenge(n) { return VERF[n].w * 8; }
   function mitLaenge(n) { return NAMEN.filter(function (x) { return laenge(x) === n; }); }

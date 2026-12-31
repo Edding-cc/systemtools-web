@@ -6,7 +6,7 @@
    oder gleich ins nächste Spiel. Auf anderen Seiten erscheint nur ein Hinweis, wenn ein Spiel losgeht.
 
    „Noch mal“ (nur der Gastgeber, auf der Karte am Ende oder im Spiel selbst) startet dasselbe Spiel als neues Spiel des Abends, es zählt
-   also mit (Entscheidung von Meckes, 27.12.2026). Bei Spielen mit eigener Lobby bleiben Runde und Einstellungen, niemand wechselt die Seite.
+   also mit (Entscheidung vom 27.12.2026). Bei Spielen mit eigener Lobby bleiben Runde und Einstellungen, niemand wechselt die Seite.
 
    localStorage    ab.id = Nummer des Abends, ab.zeit = zuletzt auf der Seite des Abends oder in einem seiner Spiele (nach 3 Stunden ist Ruhe),
                    ab.name = eigener Nickname

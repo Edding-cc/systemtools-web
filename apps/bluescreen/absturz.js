@@ -12,7 +12,7 @@ var ABSTURZ = (function () {
     if (/Windows/i.test(u)) { return "windows"; }
     return "linux";
   }
-  var KERN = "Dein System wurde zerstört";         // Wortlaut von Meckes
+  var KERN = "Dein System wurde zerstört";         // Wortlaut so vorgegeben
   var TEXT = {
     windows: function () { return '<div class="gross">x_x</div><h2>' + KERN + '</h2><p class="satz">Der Trojaner war schneller. Wir sammeln noch ein paar Erinnerungen, dann geht es als Geist weiter.</p><p class="satz"><span class="zahl">0</span> % gesammelt</p><p class="klein">Stoppcode: TROJANER_WAR_SCHNELLER<br>Fehlerhaftes Modul: vertrauen.sys</p>'; },
     linux: function () { return '<pre>[   42.000001] Trojaner: Zugriff auf Prozess „du“\n[   42.000002] Kernel-Panik\n</pre><h2>' + KERN + '</h2><pre>[   42.000011] Aufrufliste:\n[   42.000012]   allein_im_gang+0x1a\n[   42.000013]   niemandem_bescheid_gesagt+0x2f\n[   42.000014]   trojaner_von_hinten+0x99\n[   42.000020] Starte geist.service … <span class="zahl">0</span> %\n---[ Ende der Panik ]---</pre>'; },
