@@ -122,6 +122,11 @@ const onKey = e => {
   if (e.key === " " || e.key === "Enter") { e.preventDefault(); tap(); }
 };
 addEventListener("keydown", onKey);
+// Spielanleitung offen: laufenden Versuch abbrechen, er zählt nicht
+addEventListener("anleitung", () => {
+  if (!Anleitung.offen || (state !== "wait" && state !== "go")) return;
+  clearTimeout(timer); cancelAnimationFrame(raf); state = "early"; show("", "Angehalten", "Tippe, um diesen Versuch zu wiederholen");
+});
 $("#rRestart").onclick = () => { clearTimeout(timer); cancelAnimationFrame(raf); tries = []; state = "idle"; show("", "Start", "Tippe hier, um zu beginnen"); hud(); };
 $("#rClear").onclick = () => { rec.avg = 0; rec.top = 0; store.set("react.rec", rec); hud(); };
 addEventListener("resize", size);

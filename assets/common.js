@@ -857,3 +857,62 @@ if (document.body) initSndBtn(); else addEventListener("DOMContentLoaded", initS
   };
   d.head.appendChild(s);
 })(window, document);
+
+/* ---------- Spielanleitung (Fragezeichen in der Kopfzeile, Wunsch vom 31.12.2026) ----------
+   Jedes Spiel aus der Liste bekommt neben dem Stern ein Fragezeichen. Ein Tipp lädt assets/anleitung.js und die Anleitung des Spiels
+   (apps/<id>/anleitung.js, Aufbau steht in assets/anleitung.js) und zeigt sie über dem Spiel.
+   Neues Spiel: Ordnername hier ergänzen (gleiche Liste in beiden Repos) und anleitung.js mitliefern.
+   Passt der Titel nicht neben alle Knöpfe, verschwinden in Spielen Stern und Zahnrad (Klasse „eng“); beides gibt es auch auf der Übersicht.
+   Anleitung.halten(true) hält alles an, was über requestAnimationFrame läuft, bis halten(false) kommt. */
+(function (w, d) {
+  var SPIELE = " minesweeper 2048 snake asteroiden bubbles tetris sudoku memory schiebepuzzle tictactoe vierreihe reversi spieleabend turnier imposter " +
+      "stadtland maumau bluescreen quiz montagsmaler drumherum werwolf ultimate mancala kaesekaestchen ludo backgammon ssp reflex mathe stb leiter " +
+      "kartoffel tauziehen hockey schlangen zielschiessen schleuder slotcars autoduell taxirennen western sumo saebel kicker carrom weristes messer " +
+      "wheelie holzfaeller blockpuzzle ringsort tagesaufgabe parkplatz matheheft popit zahlenpaare popitduell happybirds gravityrun spikes " +
+      "brokentiles dame symbole animaltower schach schiffe codeknacken galgen mauerbrecher flattervogel farbfolge lichteraus reaktion solitaer " +
+      "fuenfwuerfel pingpong ",
+    m = /\/apps\/([^\/]+)\/(index\.html)?$/.exec(w.location.pathname), src = d.currentScript && d.currentScript.src, id, hd, b, i,
+    raf = w.requestAnimationFrame, caf = w.cancelAnimationFrame, halt = false, warte = [], nr = 0, laedt = false;
+  for (i = 0; !src && i < d.scripts.length; i++) { if (/\/common\.js/.test(d.scripts[i].src)) { src = d.scripts[i].src; } }   // IE11 kennt currentScript nicht
+  id = m && decodeURIComponent(m[1]);
+  if (!id || SPIELE.indexOf(" " + id + " ") < 0 || !src || !d.addEventListener) { return; }
+  w.Anleitung = {
+    offen: false,
+    halten: function (an) { var l = warte, k; halt = an; if (!an) { warte = []; for (k = 0; k < l.length; k++) { raf.call(w, l[k].f); } } }
+  };
+  if (raf && caf) {
+    w.requestAnimationFrame = function (f) { if (!halt) { return raf.call(w, f); } warte.push({ n: --nr, f: f }); return nr; };
+    w.cancelAnimationFrame = function (n) { var k; if (n >= 0) { caf.call(w, n); return; } for (k = 0; k < warte.length; k++) { if (warte[k].n === n) { warte.splice(k, 1); return; } } };
+  }
+  function lade(url, ok) {
+    var s = d.createElement("script"); s.src = url; s.onload = ok;
+    s.onerror = function () { laedt = false; if (s.parentNode) { s.parentNode.removeChild(s); } toast("Die Anleitung lässt sich gerade nicht laden"); };
+    d.getElementsByTagName("head")[0].appendChild(s);
+  }
+  function zeig() {
+    if (w.Anleitung.auf) { w.Anleitung.auf(); return; }
+    if (laedt) { return; }
+    laedt = true;
+    lade(src.replace(/common\.js/, "anleitung.js"), function () {
+      var auf = w.Anleitung.auf; w.Anleitung.auf = null;   // erst freigeben, wenn auch der Text da ist
+      lade("anleitung.js", function () { laedt = false; w.Anleitung.auf = auf; auf(); });
+    });
+  }
+  function platz() {
+    var h = hd.querySelector("h1");
+    if (!h || !hd.clientWidth) { return; }                  // im Vollbild ist die Kopfzeile weg
+    hd.className = hd.className.replace(/\s*\beng\b/, "");
+    if (h.scrollWidth > h.clientWidth + 1) { hd.className += " eng"; }
+  }
+  function init() {
+    hd = d.querySelector("header.top .wrap");
+    if (!hd) { return; }
+    b = d.createElement("button"); b.type = "button"; b.className = "iconbtn"; b.id = "anlBtn"; b.title = "Spielanleitung"; b.setAttribute("aria-label", "Spielanleitung");
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3 1-1.3 2M12 17h.01"/></svg>';
+    b.onclick = zeig;
+    hd.insertBefore(b, d.getElementById("favBtn") || d.getElementById("fsBtn") || hd.querySelector('a[href$="einstellungen/"]') || null);
+    platz();
+    w.addEventListener("resize", platz, false); w.addEventListener("load", platz, false);
+  }
+  if (d.body) { init(); } else { d.addEventListener("DOMContentLoaded", init, false); }
+})(window, document);

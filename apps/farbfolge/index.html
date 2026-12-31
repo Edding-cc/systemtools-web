@@ -147,6 +147,12 @@ const onKey = e => {
 };
 addEventListener("keydown", onKey);
 addEventListener("resize", size);
+// Spielanleitung offen: Folge anhalten und danach noch einmal von vorn zeigen
+let halt = "";
+addEventListener("anleitung", () => {
+  if (Anleitung.offen) { halt = phase === "show" || phase === "wait" ? phase : ""; if (halt) { clearTimers(); phase = "halt"; setAll("dim"); } }
+  else if (halt && phase === "halt") { if (halt === "wait") next(); else show(); }
+});
 onLeave(() => { removeEventListener("keydown", onKey); removeEventListener("resize", size); });
 size(); hud();
 })();
