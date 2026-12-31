@@ -255,7 +255,7 @@
   $("#ltOver").onchange = function () { rules.over = $("#ltOver").value; store.set("lt.rules", rules); };
   d.addEventListener("keydown", function (e) { var tg = e.target || e.srcElement; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) { return; } if (e.keyCode === 32) { $("#ltRoll").onclick(); if (e.preventDefault) { e.preventDefault(); } } }, false);
   if (w.UI && w.UI.css) {
-    w.UI.css(function (c) { return ".lt-who.on{border-color:" + c.ac + "}.lt-die{background:#fff}"; });
+    w.UI.css(function (c) { return ".lt-who.on{border-color:" + c.act + "}.lt-die{background:#fff}"; });
   }
 
   WS.shake({ can: canRoll, roll: function () { $("#ltRoll").onclick(); }, after: [$("#ltRoll").parentNode] });

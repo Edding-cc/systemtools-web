@@ -385,7 +385,7 @@
     setHtml(q("#saPod"), h); stand(); spiele();
   }
 
-  function farben() { var c = w.UI.c; return ["#f0a30a", "#9aa5b1", "#b8733a", c.ac, "#2e9d4a", "#b02a6f"]; }
+  function farben() { var c = w.UI.c; return ["#f0a30a", "#9aa5b1", "#b8733a", c.act, "#2e9d4a", "#b02a6f"]; }
   /* Jede Lage wird aus der vergangenen Zeit berechnet: auf langsamen Geräten ruckelt es höchstens, dauert aber nicht länger. */
   function konfetti() {
     var raf = w.requestAnimationFrame, cv = d.createElement("canvas"), g = cv.getContext && cv.getContext("2d"), s = [], f = farben(), b = w.innerWidth, h = w.innerHeight, n = w.UI.legacy ? 40 : 130, i, t0 = 0;

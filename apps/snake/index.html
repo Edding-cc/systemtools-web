@@ -18,7 +18,7 @@
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chips button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 14px;min-height:36px;font-size:14px;cursor:pointer}
-.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-t)}
 .stats{display:flex;gap:8px;margin-bottom:12px}
 .stats>div{flex:1;min-width:0;background:var(--surface-2);border-radius:12px;padding:6px 4px;text-align:center}
 .stats b{display:block;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -90,7 +90,7 @@ if (!SPEEDS[speed]) speed = 1;
 let snake, dir, queue, food, score, running = false, dead = false, timer = 0, T = {};
 onLeave(() => clearTimeout(timer));
 
-function theme() { T = { sf2: css("var(--surface-2)"), bd: css("var(--border)"), err: css("var(--err)"), ac: css("var(--accent)"), tx: css("var(--text)") }; }
+function theme() { T = { sf2: css("var(--surface-2)"), bd: css("var(--border)"), err: css("var(--err)"), ac: css("var(--accent-t)"), tx: css("var(--text)") }; }
 function chips() {
   $$("#sSpeed button[data-v]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === speed));
   $("#sWrap").setAttribute("aria-pressed", wrap);

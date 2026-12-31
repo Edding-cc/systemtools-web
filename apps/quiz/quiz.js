@@ -59,7 +59,7 @@
   function colors(c) {
     var f = c.dark ? ["#ff9b94", "#8ec1ff", "#ffcf6b", "#8fe3a8", "#d3b3ff", "#7fe0ee"] : ["#b3261e", "#1f5fbf", "#8a5a00", "#1e6b3a", "#6b3fa0", "#0b6470"], wf = "", i;
     for (i = 0; i < 6; i++) { wf += ".qz-beam .wolke .w" + i + "{color:" + f[i] + "}"; }
-    return wf + ".qz .err{color:" + c.err + "}.qz .warte,.qz .pl{background:" + c.sf2 + "}.qz .warte.gut{background:#1e6b3a;color:#fff}.qz .warte.teils{background:#7a5200;color:#fff}.qz .warte.schlecht{background:#8c2f2a;color:#fff}.qz .balken i,.qz-beam .balken i{background:" + c.ac + "}" +
+    return wf + ".qz .err{color:" + c.err + "}.qz .warte,.qz .pl{background:" + c.sf2 + "}.qz .warte.gut{background:#1e6b3a;color:#fff}.qz .warte.teils{background:#7a5200;color:#fff}.qz .warte.schlecht{background:#8c2f2a;color:#fff}.qz .balken i,.qz-beam .balken i{background:" + c.act + "}" +
       ".qz input[type=text],.qz input[type=number],.qz select,.qz textarea{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}" +
       ".qz button.qz-aw.sel{box-shadow:0 0 0 3px " + c.tx + "}.qz-beam{background:" + c.bg + ";color:" + c.tx + "}.qz-beam .oben,.qz-beam .unten{background:" + c.sf2 + "}.qz-beam .cd{color:" + c.link + "}.qz-beam .erkl,.qz-beam .rg,.qz-beam .leute button{background:" + c.sf2 + "}" +
       ".qz-beam .leute .weg{background:" + c.err + ";color:" + (c.dark ? "#111" : "#fff") + "}.qz-beam .leute .fort{opacity:.45}.qz-beam button.k{background:" + c.ac + ";color:" + c.onac + "}.qz-beam button.k.leise{background:transparent;color:" + c.tx + ";box-shadow:inset 0 0 0 2px " + c.bd + "}";

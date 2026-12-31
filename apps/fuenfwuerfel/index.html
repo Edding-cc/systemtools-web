@@ -18,7 +18,7 @@
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chips button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 14px;min-height:36px;font-size:14px;cursor:pointer}
-.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-t)}
 .stats{display:flex;gap:8px;margin-bottom:12px}
 .stats>div{flex:1;min-width:0;background:var(--surface-2);border-radius:12px;padding:6px 4px;text-align:center}
 .stats b{display:block;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -40,7 +40,7 @@
 #fd .pip{fill:#111}
 #fd .held .face{fill:var(--accent);stroke:var(--accent)}
 #fd .held .pip{fill:var(--on-accent)}
-#fd .hold{display:block;font-size:11px;font-weight:700;height:16px;line-height:16px;color:var(--accent)}
+#fd .hold{display:block;font-size:11px;font-weight:700;height:16px;line-height:16px;color:var(--accent-t)}
 :root[data-dark="1"] #fd .hold{color:color-mix(in srgb,var(--accent) 45%,#fff)}
 #fd button.roll svg{animation:shake .3s}
 @keyframes shake{30%{transform:rotate(-12deg)}70%{transform:rotate(10deg)}}

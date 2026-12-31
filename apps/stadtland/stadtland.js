@@ -108,7 +108,7 @@
     return ".sl .pl{background:" + c.sf2 + "}.sl .sl-tg{background:" + c.acs + "}.sl .sl-tg.p{background:none;border:2px solid " + c.ok + ";padding:1px 7px;font-weight:700}" +
       ".sl .dot.on{background:" + c.ok + ";box-shadow:0 0 8px 1px " + c.ok + "}.sl .dot.off{background:" + c.mu + "}" +
       ".sl .phase{background:" + c.bg + ";background-image:linear-gradient(" + c.acs + "," + c.acs + ")}.sl .err,.sl .eng,.sl .feld small{color:" + c.err + "}.sl .code,.sl .bu{color:" + c.link + "}" +
-      ".sl .stimm{background:" + c.bg + ";color:" + c.tx + ";border-top:2px solid " + c.ac + "}" +
+      ".sl .stimm{background:" + c.bg + ";color:" + c.tx + ";border-top:2px solid " + c.act + "}" +
       ".sl input[type=text],.sl input[type=number],.sl select{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}.sl .feld.falsch input{border-color:" + c.err + "}";
   }
   (function () {

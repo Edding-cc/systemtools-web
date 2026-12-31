@@ -206,7 +206,7 @@
         ctx.strokeStyle = c.err; ctx.lineWidth = Math.max(2, cs * 0.12); ctx.beginPath();
         ctx.moveTo(x - cs * 0.24, y - cs * 0.24); ctx.lineTo(x + cs * 0.24, y + cs * 0.24); ctx.moveTo(x + cs * 0.24, y - cs * 0.24); ctx.lineTo(x - cs * 0.24, y + cs * 0.24); ctx.stroke();
       }
-      if (i === lastShot && p === lastShotOn) { ctx.strokeStyle = c.ac; ctx.lineWidth = 2; ctx.strokeRect(x - cs / 2 + 2, y - cs / 2 + 2, cs - 4, cs - 4); }
+      if (i === lastShot && p === lastShotOn) { ctx.strokeStyle = c.act; ctx.lineWidth = 2; ctx.strokeRect(x - cs / 2 + 2, y - cs / 2 + 2, cs - 4, cs - 4); }
     }
   }
   var lastShotOn = -1;
@@ -215,7 +215,7 @@
     if (csOwn) {
       o = grid(cOwn, csOwn);
       f = fleet[own] || [];
-      for (k = 0; k < f.length; k++) { if (f[k]) { shipShape(cOwn, csOwn, o, f[k], phase === "setup" && sel === k ? c.ac : c.mu, k); } }
+      for (k = 0; k < f.length; k++) { if (f[k]) { shipShape(cOwn, csOwn, o, f[k], phase === "setup" && sel === k ? c.act : c.mu, k); } }
       if (!fleet[own]) { for (k = 0; k < sunk[own].length; k++) { shipShape(cOwn, csOwn, o, fromCells(sunk[own][k]), c.mu, sunkT[own][k]); } }   // beim Zuschauen
       if (phase !== "setup") { marks(cOwn, csOwn, o, shots[own], own); }
     }

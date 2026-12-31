@@ -267,7 +267,7 @@
         return x;
       }
       function schrift(f) { return w.UI.color.lum(f) > 0.18 ? "#000000" : "#ffffff"; }
-      return ".ph-weiss,.ph-tun{background:" + c.acs + ";color:" + c.tx + "}.ph-lauf i{background:" + c.ac + "}" +
+      return ".ph-weiss,.ph-tun{background:" + c.acs + ";color:" + c.tx + "}.ph-lauf i{background:" + c.act + "}" +
         ".ph-mail{background:" + c.sf + ";color:" + c.tx + ";border:1px solid " + c.bd + "}.ph-mail .kopf{border-bottom:1px solid " + c.bd + "}" +
         ".ph-mail .lk{color:" + lesbar(c.link, gruen) + "}.ph-mail .kn{background:" + c.ac + ";color:" + schrift(c.ac) + "}.ph-mail .datei{background:" + c.sf2 + ";border:1px solid " + c.bd + "}" +
         ".ph-mail .ziel{background:" + c.sf2 + ";border-top:1px solid " + c.bd + "}" +

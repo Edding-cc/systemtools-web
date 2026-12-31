@@ -151,7 +151,7 @@
     for (n = 1; n < 5; n++) { px = Math.round(W * n / 5) + .5; x.moveTo(px, 0); x.lineTo(px, H); }   // alle 2 Sekunden
     x.stroke();
     x.strokeStyle = c.mu; x.beginPath(); x.moveTo(0, Math.round(zero) - .5); x.lineTo(W, Math.round(zero) - .5); x.stroke();
-    x.strokeStyle = c.dark ? "#ffffff" : c.ac; x.lineWidth = 2; x.lineJoin = "round"; x.beginPath();
+    x.strokeStyle = c.dark ? "#ffffff" : c.act; x.lineWidth = 2; x.lineJoin = "round"; x.beginPath();
     for (n = 0; n < data.length; n++) {
       s = data[n][k];
       if (!s) { prev = 0; continue; }

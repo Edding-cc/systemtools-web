@@ -174,7 +174,7 @@
   if (w.UI && w.UI.css) {
     w.UI.css(function (c) {
       return ".ut-c{background:" + c.sf2 + ";color:" + c.tx + "}.ut-c.p1,.ut-big.x{color:" + c.link + "}.ut-c.p2{color:" + c.err + "}" +
-        ".ut-sb.act{box-shadow:0 0 0 3px " + c.ac + "}.ut-sb.act .ut-c{background:" + c.acs + "}.ut-c.last{box-shadow:inset 0 0 0 2px " + c.ac + "}" +
+        ".ut-sb.act{box-shadow:0 0 0 3px " + c.act + "}.ut-sb.act .ut-c{background:" + c.acs + "}.ut-c.last{box-shadow:inset 0 0 0 2px " + c.act + "}" +
         ".ut-sb.w1 .ut-big{color:" + c.link + "}.ut-sb.w2 .ut-big{color:" + c.err + "}.ut-sb.w1 .ut-c,.ut-sb.w2 .ut-c,.ut-sb.w3 .ut-c{opacity:.35}";
     });
   }

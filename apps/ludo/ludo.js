@@ -383,7 +383,7 @@
   w.addEventListener("resize", function () { if (pos) { render(); } }, false);
   if (w.UI && w.UI.css) {
     w.UI.css(function (c) {
-      return ".lu-f{border-color:" + c.bd + "}.lu-f.path{background:" + c.sf + "}#luBoard{background:" + c.sf2 + "}.lu-die{background:" + c.sf + "}.lu-die.can{box-shadow:0 0 0 3px " + c.ac + "}" +
+      return ".lu-f{border-color:" + c.bd + "}.lu-f.path{background:" + c.sf + "}#luBoard{background:" + c.sf2 + "}.lu-die{background:" + c.sf + "}.lu-die.can{box-shadow:0 0 0 3px " + c.act + "}" +
         ".lu-pc.can{box-shadow:0 0 0 3px " + c.tx + "}";
     });
   }

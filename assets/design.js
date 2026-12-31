@@ -19,7 +19,8 @@
    Ergebnis:
      <html> bekommt d-holo|d-neutral|d-metro, dev-desktop|dev-mobile|dev-legacy, ui-dark|ui-light,
      dazu „breit“, wenn die Seite laut Verwaltung die ganze Bildschirmbreite nutzt.
-     UI.c      berechnete Farben des aktiven Designs (bg, sf, sf2, tx, mu, bd, ac, onac, acs, link, ok, err, dark)
+     UI.c      berechnete Farben des aktiven Designs (bg, sf, sf2, tx, mu, bd, ac, onac, act, onact, acs, link, ok, err, dark)
+               ac ist die gewählte Akzentfarbe für Flächen (Schrift darauf: onac), act dieselbe als Schrift, Linie oder Balken, bei Bedarf heller oder dunkler
      UI.h      Holo-Farben, im Farbton der Akzentfarbe gedreht (hc Cyan, hp Pink, hg Gold, hv Violett, hi Tinte …)
      CSS-Variablen --ui-* und --h-* (nur neue Browser), UI.css(fn) für Regeln, die auch der IE11 braucht. */
 (function (w, d) {
@@ -80,6 +81,15 @@
   function mix(a, b, t) {
     var x = hexToRgb(a), y = hexToRgb(b);
     return rgbToHex([x[0] * t + y[0] * (1 - t), x[1] * t + y[1] * (1 - t), x[2] * t + y[2] * (1 - t)]);
+  }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  /* Farbe als Schrift oder Linie auf bg: Der Farbton bleibt, nur die Helligkeit wandert, bis der Kontrast 4,5 erreicht ist.
+     Reicht er schon (ab min, sonst 4,5), bleibt die Farbe genau gleich. */
+  function readable(hex, bg, min) {
+    var h = rgbToHsl(hexToRgb(hex)), up = lum(bg) < 0.18, l = h[2], o = hex;
+    if (contrast(o, bg) >= (min || 4.5)) { return o; }
+    while (contrast(o, bg) < 4.5 && (up ? l < 100 : l > 0)) { l += up ? 1 : -1; o = hslToHex(h[0], h[1], l); }
+    return o;
   }
   function validHex(v) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v); }
 
@@ -170,6 +180,11 @@
     t.onac = lum(ac) > 0.4 ? "#111111" : "#ffffff";
     t.acs = design === "metro" ? t.sf2 : design === "holo" ? H.hsoft : mix(ac, t.bg, dark ? 0.30 : 0.14);
     t.link = design === "holo" ? H.hl : dark ? mix(ac, "#ffffff", design === "metro" ? 0.6 : 0.45) : ac;
+    /* Akzentfarbe als Schrift, Linie oder Balken auf dem Hintergrund: act. ac bleibt genau die gewählte Farbe und gehört auf Flächen, mit onac als Schrift darauf. */
+    var min = dark ? 4.5 : 2.8;   // hell weniger streng: Metro-Blau und Orange bleiben so, wie sie sind
+    t.act = readable(ac, t.bg, min);
+    t.onact = t.act === ac ? t.onac : lum(t.act) > 0.18 ? "#111111" : "#ffffff";
+    t.link = readable(t.link, t.bg, min);
     t.dark = dark;
     t.design = design;
     t.accent = P.accent;
@@ -183,9 +198,9 @@
     root.className = (root.className || "").replace(/(^|\s)(d|dev|ui)-[a-z]+/g, "") +
       " d-" + design + " dev-" + device + (C.dark ? " ui-dark" : " ui-light") + (P.oled && design === "neutral" && C.dark ? " ui-oled" : "");
     if (!legacy && root.style.setProperty) {
-      var k, v = { bg: C.bg, sf: C.sf, sf2: C.sf2, tx: C.tx, mu: C.mu, bd: C.bd, ac: C.ac, onac: C.onac, acs: C.acs, link: C.link, ok: C.ok, err: C.err };
+      var k, v = { bg: C.bg, sf: C.sf, sf2: C.sf2, tx: C.tx, mu: C.mu, bd: C.bd, ac: C.ac, onac: C.onac, act: C.act, onact: C.onact, acs: C.acs, link: C.link, ok: C.ok, err: C.err };
       for (k in v) { if (Object.prototype.hasOwnProperty.call(v, k)) { root.style.setProperty("--ui-" + k, v[k]); } }
-      root.style.setProperty("--ui-ac-rgb", rgbStr(C.ac));
+      root.style.setProperty("--ui-ac-rgb", rgbStr(C.ac)); root.style.setProperty("--ui-act-rgb", rgbStr(C.act));
       for (k in H) { if (Object.prototype.hasOwnProperty.call(H, k)) { root.style.setProperty("--h-" + k, H[k]); } }
       for (var i = 0; i < HOLO_RGB.length; i++) { root.style.setProperty("--h-" + HOLO_RGB[i] + "-rgb", rgbStr(H[HOLO_RGB[i]])); }
     }
@@ -511,7 +526,7 @@
     get theme() { return P.theme; }, get oled() { return P.oled; },
     css: function (fn) { cssFns.push(fn); inject(cssFns.length - 1); },
     on: function (fn) { listeners.push(fn); },
-    color: { hexToRgb: hexToRgb, rgbToHex: rgbToHex, rgbToHsl: rgbToHsl, hslToHex: hslToHex, lum: lum, mix: mix }
+    color: { hexToRgb: hexToRgb, rgbToHex: rgbToHex, rgbToHsl: rgbToHsl, hslToHex: hslToHex, lum: lum, mix: mix, contrast: contrast, readable: readable }
   };
 
   /* Live-Anzeige (Besucherzahl, Hinweise auf Spielersuche) nur auf dem eigenen Server, nicht in Verwaltung und Umfragen */
