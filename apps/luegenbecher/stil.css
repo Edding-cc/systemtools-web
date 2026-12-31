@@ -1,0 +1,78 @@
+/* edding – Lügenbecher. Ohne CSS-Variablen, clamp, gap und Grid, damit es auch im IE11 passt. Farben des Designs setzt luegenbecher.js.
+   Identische Kopie in systemtools-web und WP-web.apps. */
+.lue h2{font-size:19px;margin:16px 0 8px}.lue h3{font-size:16px;margin:12px 0 6px}.lue p{margin:0 0 8px}
+.lue .row{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-align:center;align-items:center;margin:0 -3px}
+.lue .row>*{margin:0 3px 6px}.lue .grow{-ms-flex:1 1 auto;flex:1 1 auto}.lue .btn{min-height:44px}
+.lue .big{display:block;width:100%;min-height:52px;margin:0 0 8px;font-size:17px;border-radius:14px}
+.lue .card{padding:14px;margin:0 0 10px}.lue .muted{opacity:.8;font-size:14px}
+.lue .pl{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;padding:9px 10px;margin:0 0 6px;border-radius:12px}
+.lue .pl .nm{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.lue-tg{display:inline-block;-ms-flex:none;flex:none;font-size:13px;margin-left:6px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.lue .dot{display:inline-block;-ms-flex:none;flex:none;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.lue .pl .bl-dots{-ms-flex:none;flex:none;margin:-6px -4px -6px 4px}
+.lue input[type=text],.lue select{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 10px;font:inherit;font-size:16px}
+.lue .nums>label{-ms-flex:1 1 140px;flex:1 1 140px;font-size:14px}
+.lue label.ck{display:block;padding:7px 0 7px 26px;text-indent:-26px;cursor:pointer}.lue .ck input{width:18px;height:18px;margin:0 8px 0 0;padding:0;vertical-align:-3px}
+.lue .qr{display:block;width:160px;height:160px;background:#fff;padding:6px;border-radius:8px;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}
+.lue .code{font-size:32px;font-weight:800;letter-spacing:.14em}.lue .err{min-height:18px;font-size:14px}.lue .err:empty{display:none}
+.lue ul{margin:0 0 8px;padding-left:20px}.lue li{margin:0 0 4px}
+
+/* Würfel und Becher */
+.lue .wf,.lue .bc{display:inline-block;position:relative}.wf-b,.bc-b{display:block;width:100%;height:100%;overflow:visible}
+.lue .szene{height:104px;margin:4px 0 12px;text-align:center;white-space:nowrap}.lue .szene .bc{width:98px;height:94px;margin-right:6px;-ms-transform:rotate(-13deg);transform:rotate(-13deg)}
+.lue .szene .wf{width:44px;height:44px;margin:0 2px;vertical-align:bottom}.lue .szene .wf:nth-child(3){-ms-transform:rotate(9deg);transform:rotate(9deg)}.lue .szene .wf:nth-child(5){-ms-transform:rotate(-7deg);transform:rotate(-7deg)}
+
+/* Spieltisch */
+.lue .tisch{position:relative;padding:10px 8px 12px;border-radius:18px;background:#3b2340;background-image:radial-gradient(ellipse at 50% 36%,#5d3a5c 0,#3f2644 58%,#2c1a31 100%);color:#fbf3ea;margin:0 0 10px;-webkit-user-select:none;-ms-user-select:none;user-select:none}
+.lue .kopf{display:-ms-flexbox;display:flex;-ms-flex-pack:justify;justify-content:space-between;font-size:14px;padding:0 6px 6px;color:#e6d3dc}
+.lue .gegner{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;-ms-flex-pack:center;justify-content:center}
+.lue .sp{position:relative;-ms-flex:0 1 104px;flex:0 1 104px;min-width:0;box-sizing:border-box;margin:0 3px 6px;padding:5px 4px 5px;border-radius:12px;border:2px solid transparent;background:#2f1b34;text-align:center}
+.lue .sp.dran{border-color:#ffcf5c;background:#241228}.lue .sp.weg{opacity:.7}.lue .sp.raus{opacity:.6}
+.lue .sp .nm{font-size:14px;font-weight:600;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lue .bz{position:relative;width:42px;height:40px;margin:1px auto 2px}.lue .bz .bc{width:42px;height:40px}
+.lue .bz .nw{position:absolute;right:-13px;bottom:-2px;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#fdf6e6;color:#2a1a22;font-size:13px;font-weight:700}
+.lue .sg{height:24px;line-height:24px;font-size:13px;color:#e6d3dc;white-space:nowrap;border-radius:8px}.lue .sg b{font-size:15px;margin-right:3px}.lue .sg .wf{width:20px;height:20px;vertical-align:-5px}.lue .sg.jetzt{background:#ffcf5c;color:#2b1a00}
+.lue .sp .lue-wer{position:absolute;left:6px;top:27px;font-style:normal;font-size:12px;line-height:16px;color:#e6d3dc}
+.lue .mitte{text-align:center;min-height:86px;margin:4px 0 2px}.lue .mitte p{margin:2px 0 0;font-size:14px;color:#e6d3dc}
+.lue .gilt{display:inline-block;padding:4px 18px;border-radius:16px;background:#241228;white-space:nowrap}.lue .gilt b{font-size:34px;line-height:52px;margin-right:8px;vertical-align:middle}.lue .gilt .wf{width:46px;height:46px;vertical-align:middle}
+.lue .gilt.leer{white-space:normal;font-size:16px;line-height:24px;padding:12px 18px;margin-top:14px}
+.lue .log{min-height:42px;text-align:center;font-size:15px;line-height:21px}.lue .log div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lue .log .alt{color:#cbb3c4}
+.lue .ich{text-align:center;font-size:16px;line-height:30px;min-height:30px;margin:6px 0 8px}.lue .ich span{display:inline-block;padding:0 14px;border-radius:15px;background:#241228;font-weight:600}.lue .ich .dran{background:#ffcf5c;color:#2b1a00;font-weight:700}.lue .ich .eng{background:#c92f38;color:#fff}
+.lue .mein{text-align:center;min-height:56px}.lue .wuerfe{white-space:nowrap}.lue .wuerfe .wf{width:14.500%;max-width:52px;margin:0 1%;padding-bottom:4px}
+.lue .wuerfe .an{border-bottom:4px solid #ffcf5c;padding-bottom:4px}.lue .wuerfe .wf{border-bottom:4px solid transparent}.lue .wuerfe .wf.an{border-color:#ffcf5c}
+.lue .zu .bc{width:104px;height:100px}.lue .draus{margin:6px 0 10px;font-size:15px;color:#fbf3ea;text-align:center}
+.lue .zu.rollt .bc{-webkit-animation:luerollt .7s linear;animation:luerollt .7s linear}
+@-webkit-keyframes luerollt{0%,100%{-webkit-transform:none}15%{-webkit-transform:translate(-14px,-10px) rotate(-14deg)}30%{-webkit-transform:translate(14px,-14px) rotate(13deg)}45%{-webkit-transform:translate(-12px,-8px) rotate(-11deg)}60%{-webkit-transform:translate(12px,-12px) rotate(10deg)}80%{-webkit-transform:translate(-5px,-3px) rotate(-5deg)}}
+@keyframes luerollt{0%,100%{transform:none}15%{transform:translate(-14px,-10px) rotate(-14deg)}30%{transform:translate(14px,-14px) rotate(13deg)}45%{transform:translate(-12px,-8px) rotate(-11deg)}60%{transform:translate(12px,-12px) rotate(10deg)}80%{transform:translate(-5px,-3px) rotate(-5deg)}}
+.lue .tisch button{-ms-touch-action:manipulation;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;font:inherit;border:0;border-radius:14px}.lue .tisch button:disabled{opacity:.35;cursor:default}.lue .tisch button:focus{outline:0}.lue .tisch button:focus-visible{outline:3px solid #7cc4ff}
+.lue .tisch .wb,.lue .tasten .sag{display:block;width:100%;max-width:420px;min-height:52px;margin:8px auto 0;padding:6px 10px;background:#ffcf5c;color:#2b1a00;font-size:18px;font-weight:700}
+.lue .tasten{max-width:420px;margin:8px auto 0;padding:0 2px}
+.lue .wz{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;-ms-flex-pack:center;justify-content:center;margin:0 0 8px}.lue .wz b{min-width:78px;text-align:center;font-size:32px;line-height:46px}
+.lue .tisch .pm{width:64px;height:46px;padding:0;background:#fbf3ea;color:#3b2340;font-size:26px;font-weight:700;line-height:44px}
+.lue .za{display:-ms-flexbox;display:flex;-ms-flex-pack:center;justify-content:center;margin:0 -3px}.lue .tisch .za button{-ms-flex:0 1 60px;flex:0 1 60px;min-width:0;height:56px;margin:0 3px;padding:6px 0;background:#241228;border:3px solid transparent;box-sizing:border-box}
+.lue .za .wf-b{width:38px;height:38px;margin:0 auto}.lue .tisch .za button[aria-pressed=true]{border-color:#ffcf5c;background:#5d3a5c}
+.lue .zw{display:-ms-flexbox;display:flex;margin:8px -3px 0}.lue .zw button{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;min-height:50px;margin:0 3px;padding:4px 6px;font-size:17px;font-weight:700}.lue .zf{background:#c92f38;color:#fff}.lue .ge{background:#fbf3ea;color:#3b2340}
+
+/* Aufgedeckt */
+.lue .auf{text-align:center;padding:14px 10px}.lue .auf h3{font-size:20px;margin:8px 0 4px}.lue .auf p{font-size:15px;margin:0 0 10px;color:#f3e6ec}
+.lue .re{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;min-height:42px;margin:0 0 4px;padding:3px 8px;border-radius:10px;background:#2f1b34;text-align:left}.lue .re.opfer{background:#6b1f33}
+.lue .re .nm{-ms-flex:0 0 29%;flex:0 0 29%;box-sizing:border-box;padding-right:6px;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lue .re .rw{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;white-space:nowrap}
+.lue .re .wf{width:15%;max-width:34px;margin-right:1.600%;vertical-align:middle}.lue .re .nicht{opacity:.38}.lue .re .dz{-ms-flex:0 0 26px;flex:0 0 26px;text-align:right;font-size:17px;font-weight:700}
+.lue .auf.neu .rw{-webkit-animation:lueauf .28s ease-out both;animation:lueauf .28s ease-out both}@-webkit-keyframes lueauf{0%{opacity:0;-webkit-transform:translateY(10px)}100%{opacity:1;-webkit-transform:none}}@keyframes lueauf{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+.lue .phase{padding:16px 10px;border-radius:16px;margin:0 0 10px;text-align:center}.lue .phase b{display:block;font-size:21px}.lue .phase span{font-size:15px}
+
+/* Chat, wie in assets/mehrspieler.js */
+.lue .ch{margin:0 0 10px;border:1px solid rgba(128,128,128,.3);border-radius:12px}
+.lue .ch-t{display:-ms-flexbox;display:flex;-ms-flex-align:center;align-items:center;width:100%;min-height:44px;padding:6px 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.lue .ch-s{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;margin:0 8px;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lue .ch-n{font-style:normal;font-size:13px;font-weight:700;min-width:20px;line-height:20px;padding:0 6px;margin-left:8px;border-radius:10px;text-align:center;box-sizing:border-box}
+.lue .ch-k{padding:0 12px 6px}.lue .ch-k>p{font-size:14px}.lue .ch-l{height:150px;overflow:auto;-webkit-overflow-scrolling:touch;font-size:15px;line-height:1.35;margin:0 0 8px;padding:6px 8px;border-radius:8px;background:rgba(128,128,128,.12)}
+.lue .ch-l div{padding:3px 0;word-wrap:break-word;overflow-wrap:break-word}.lue .ch-l b{margin-right:6px}.lue .ch-l small{display:block;font-size:12px;opacity:.75}.lue .ch-l .bl-dots{height:24px;width:32px;line-height:20px;margin-right:4px}
+.lue .ch-r{display:-ms-flexbox;display:flex;margin:0 0 8px}.lue .ch-r input{-ms-flex:1 1 0px;flex:1 1 0;min-width:0;width:auto;margin:0 6px 0 0}
+
+@media(max-width:599px){.lue .viele .sp{-ms-flex:0 1 23.500%;flex:0 1 23.500%;margin:0 .6% 5px;padding:4px 2px}.lue .viele .nm{font-size:12px}.lue .viele .lue-wer{left:3px;font-size:11px}.lue .viele .sg{font-size:12px}.lue .viele .sg b{font-size:14px;margin-right:2px}}
+@media(max-width:374px){.lue .tisch .za button{margin:0 2px}.lue .za .wf-b{width:34px;height:34px}}
+@media(min-width:600px){.lue .sp{-ms-flex-preferred-size:122px;flex-basis:122px}.lue .tisch{padding:14px 16px 18px}.lue .re{max-width:520px;margin-left:auto;margin-right:auto}}
+html.d-metro .lue .tisch{background-image:none}
+html.d-metro .lue .tisch,html.d-metro .lue .sp,html.d-metro .lue .pl,html.d-metro .lue-tg,html.d-metro .lue .btn,html.d-metro .lue input,html.d-metro .lue select,html.d-metro .lue .phase,html.d-metro .lue .ch,html.d-metro .lue .tisch button,html.d-metro .lue .gilt,html.d-metro .lue .ich span,html.d-metro .lue .sg,html.d-metro .lue .re{border-radius:0}
+@media(prefers-reduced-motion:reduce){.lue .zu.rollt .bc,.lue .auf.neu .rw{-webkit-animation:none;animation:none}}
